@@ -24,7 +24,7 @@ export const palette = {
 
 const light = {
   background: palette.paper[50], // warm paper, never pure white as a page
-  wash: palette.marigold[50], // the warm tint at the top of a screen, fading into the paper (Markon's wash)
+  wash: palette.marigold[50], // the warm tint at the top of a screen, fading into the paper
   glowWarm: palette.marigold[200], // Atoms' ambient light: amber from the top left of a screen
   glowCool: palette.violet[100], // and lilac from the right
   warmFrom: palette.amber[200], // warm button, top

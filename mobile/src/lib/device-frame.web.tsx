@@ -1,5 +1,4 @@
-// The web build as a phone, after Markon's prototype shell (app-shell/phone-frame.tsx, device-switcher.tsx,
-// device-chrome.tsx, touch-cursor.tsx). On a phone or tablet the app fills the browser. On a desktop it sits in a
+// The web build as a phone. On a phone or tablet the app fills the browser. On a desktop it sits in a
 // device-sized frame with that OS's status bar and home indicator drawn in, a device picker above, scaled to fit.
 import { useTheme } from '@soloyolo/design-system'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
@@ -103,7 +102,7 @@ function Stage({ children }: { children: ReactNode }) {
 
       <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, paddingBottom: 24 }}>
         <div ref={wrapperRef} style={{ position: 'relative', width: (device.width + BEZEL * 2) * scale, height: (device.height + BEZEL * 2) * scale, flexShrink: 0 }}>
-          {/* zoom, not transform: zoom scales layout itself, so scroll, sticky and hit-testing stay true (Markon learnt this in Safari). */}
+          {/* zoom, not transform: zoom scales layout itself, so scroll, sticky and hit-testing stay true (Safari gets this wrong with transform). */}
           <div ref={frameRef} style={{
             zoom: scale, width: device.width, height: device.height, position: 'relative', overflow: 'hidden',
             // contain: paint makes fixed-position layers (sheets, dialogs) fill the frame, like a real screen.

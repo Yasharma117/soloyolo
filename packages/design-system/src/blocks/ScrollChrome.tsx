@@ -9,7 +9,7 @@ import { Text } from '../components/Text/Text'
 import { useTheme } from '../theme'
 
 /**
- * Scroll-aware screen chrome, from Markon's Screen (app-shell/screen.tsx): the top bar is clear while the page sits
+ * Scroll-aware screen chrome: the top bar is clear while the page sits
  * at rest so the wash shows through, and fills in, with the title, once content scrolls under it.
  *
  *   const chrome = useScrollChrome()

@@ -39,7 +39,7 @@ export default function PersonScreen() {
   const thread = useData<Message[]>(`/api/thread/${id}`)
   const person = p.data
   const chrome = useScrollChrome()
-  // pinned in the top bar, so it never scrolls away on a long timeline (Markon's inline header: back stays put)
+  // pinned in the top bar, so it never scrolls away on a long timeline (back stays put)
   const close = <IconButton icon="chevron-down" label="Close" onPress={() => (router.canGoBack() ? router.back() : router.replace('/people'))} />
   if (!person) {
     return (

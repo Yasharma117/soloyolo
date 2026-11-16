@@ -16,7 +16,7 @@ export default function Today() {
   const mode = useMode()
   const marks = useMarks()
   const chrome = useScrollChrome()
-  // ?state=empty|error|loading shows that state on demand, for review (Markon's page-state; listed in /screens)
+  // ?state=empty|error|loading shows that state on demand, for review (listed in /screens)
   const { state: preview } = useLocalSearchParams<{ state?: 'empty' | 'error' | 'loading' }>()
   const live = useData<TodaySummary>('/api/today')
   const s = preview === 'loading' ? { data: null, error: null, loading: true }

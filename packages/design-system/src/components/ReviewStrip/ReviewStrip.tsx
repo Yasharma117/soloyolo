@@ -3,8 +3,8 @@ import { useTheme } from '../../theme'
 import { Text } from '../Text/Text'
 
 /**
- * A quiet line under something soloyolo isn't sure of, with a coloured bar on the left and one action (from Markon's
- * review-banner, which sits under an extracted value that needs a person to check it). Here: a bank SMS or a group
+ * A quiet line under something soloyolo isn't sure of, with a coloured bar on the left and one action.
+ * Here: a bank SMS or a group
  * chat suggests a promise is settled, but only you close it.
  */
 export function ReviewStrip({ message, actionLabel, onAction, tone = 'info' }: {

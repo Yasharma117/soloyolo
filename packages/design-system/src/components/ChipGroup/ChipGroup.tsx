@@ -5,7 +5,7 @@ import { Text } from '../Text/Text'
 export type ChipOption<T extends string> = { value: T; label: string; count?: number; disabled?: boolean }
 
 /**
- * Pick one of a few. The chosen chip is filled, the rest outlined (from Markon's chip-group). `scroll` keeps it to
+ * Pick one of a few. The chosen chip is filled, the rest outlined. `scroll` keeps it to
  * one line that slides sideways, for filters above a list; without it the chips wrap.
  */
 export function ChipGroup<T extends string>({ options, value, onChange, scroll, label }: {

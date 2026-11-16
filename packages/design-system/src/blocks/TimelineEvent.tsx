@@ -6,7 +6,7 @@ import { useTheme } from '../theme'
 import { ago } from './types'
 
 /**
- * One message in a person's timeline, laid out like Markon's activity feed: a marker on a dotted rail, who and when,
+ * One message in a person's timeline, laid out as an activity feed: a marker on a dotted rail, who and when,
  * then the message in a bubble cut square where it leaves the rail. `isSource` marks the message a promise came from.
  * Pass `last` on the final event so the rail stops there.
  */

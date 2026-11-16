@@ -20,8 +20,7 @@ export type ReasonSheetProps<K extends string> = {
 
 /**
  * Asks why after the action, never before it. The action is saved the moment it's taken, so the
- * question costs one tap or none. Markon guards an action behind a required reason for its audit
- * trail; here the reason is optional and feeds the record of what closes promises off the chat.
+ * question costs one tap or none. The reason is optional and feeds the record of what closes promises off the chat.
  */
 export function ReasonSheet<K extends string>({ open, title, subtitle, reasons, onPick, onSkip }: ReasonSheetProps<K>) {
   const t = useTheme()

@@ -4,8 +4,8 @@ import type { ColorTokens } from '../../tokens'
 import { Text } from '../Text/Text'
 
 /**
- * The one place a promise's state gets its words and its colour (from Markon's status-badge: "single source of
- * truth for every status label; do not define local maps in pages"). Add a state here, never in a screen.
+ * The one place a promise's state gets its words and its colour.
+ * Add a state here, never in a screen.
  */
 export const STATUS = {
   today: { label: 'On today', color: 'accent' },

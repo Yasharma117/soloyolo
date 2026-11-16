@@ -9,7 +9,7 @@ import { useTheme } from '../theme'
 
 export type TabItem = { key: string; label: string; icon: IconName; iconActive: IconName; dot?: boolean }
 
-// Markon's floating dock (app-shell/bottom-nav.tsx, after Kuvera): one dock across the bottom, the active tab opens
+// A floating dock: one dock across the bottom, the active tab opens
 // into a soft pill with its label beside the icon, the others are icons only. On a change the pill slides and
 // stretches to the new tab, the old label folds away, the new one fades in a beat later, and the icon pops.
 const GROW = 2.2 // the active tab's share of the dock against 1 for the others
@@ -52,7 +52,7 @@ function Tab({ item, on, share, onPress }: { item: TabItem; on: boolean; share: 
   )
 }
 
-/** The app's tab bar: a floating dock with a sliding pill (from Markon's floating dock). */
+/** The app's tab bar: a floating dock with a sliding pill. */
 export function FloatingTabBar({ items, active, onSelect }: { items: TabItem[]; active: string; onSelect: (key: string) => void }) {
   const t = useTheme()
   const insets = useSafeAreaInsets()
@@ -75,7 +75,7 @@ export function FloatingTabBar({ items, active, onSelect }: { items: TabItem[]; 
       <View accessibilityRole="tablist" onLayout={(e) => setInner(e.nativeEvent.layout.width - PAD * 2)}
             style={{ height: 64, flexDirection: 'row', alignItems: 'center', padding: PAD, borderRadius: t.radius.pill,
                      borderWidth: StyleSheet.hairlineWidth, borderColor: t.color.border, shadowColor: t.color.shadow, ...t.shadow.floating }}>
-        {/* glass, as in Markon's dock: the page blurs behind a near-opaque tint, so the bar reads over any content */}
+        {/* glass: the page blurs behind a near-opaque tint, so the bar reads over any content */}
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: t.radius.pill, overflow: 'hidden' }]}>
           <BlurView intensity={40} tint={t.scheme === 'dark' ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
           <View style={[StyleSheet.absoluteFill, { backgroundColor: t.color.surfaceFloating }]} />

@@ -16,8 +16,8 @@ export type Option<T extends string> = {
 }
 
 /**
- * One choice from a short list, one per line inside one card, a radio on the left (from Markon's
- * option-radio-group). Use it when the options need a word of explanation; when they don't, use ChipGroup.
+ * One choice from a short list, one per line inside one card, a radio on the left.
+ * Use it when the options need a word of explanation; when they don't, use ChipGroup.
  */
 export function OptionList<T extends string>({ options, value, onChange, label }: {
   options: Option<T>[]; value: T; onChange: (v: T) => void; label: string

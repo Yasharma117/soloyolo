@@ -1,4 +1,4 @@
-// Result screens, one route, the state in ?tone= (as Markon drives state variants by search param).
+// Result screens, one route, the state in ?tone=.
 import { StatusScreen, type StatusTone } from '@soloyolo/design-system'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 

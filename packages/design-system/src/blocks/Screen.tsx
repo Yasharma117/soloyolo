@@ -1,4 +1,4 @@
-// The skeleton of a full screen (after Markon's Screen): a header with an optional back button and a
+// The skeleton of a full screen: a header with an optional back button and a
 // title block, a scrolling body, and a footer that sticks to the bottom with the screen's one primary action.
 import type { ReactNode } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'

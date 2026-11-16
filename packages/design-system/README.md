@@ -29,7 +29,7 @@ Plain, warm, specific. The app talks like a friend who remembers, not a task man
 - **No emoji** in the interface. They appear only inside quoted messages, as people wrote them.
 - **Hinglish stays as written** in quotes. Don't translate people.
 
-### Writing rules by component (tightened from Markon's UX-writing spec)
+### Writing rules by component
 
 | Where | Rule | Example |
 |---|---|---|

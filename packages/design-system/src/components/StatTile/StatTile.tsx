@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native'
 import { useTheme } from '../../theme'
 import { Text } from '../Text/Text'
 
-/** A number with its label above and a hint below (from Markon's stat-tile). `plain` drops the card, for use inside one. */
+/** A number with its label above and a hint below. `plain` drops the card, for use inside one. */
 export function StatTile({ label, value, hint, tone = 'primary', plain }: {
   label: string; value: string; hint?: string; tone?: 'primary' | 'accent' | 'success' | 'danger'; plain?: boolean
 }) {
