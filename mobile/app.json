@@ -11,9 +11,14 @@
       "infoPlist": {
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
-        }
+        },
+        "NSLocalNetworkUsageDescription": "soloyolo connects to the soloyolo server you run on your own computer over your local network."
       },
-      "bundleIdentifier": "dev.soloyolo.app"
+      "bundleIdentifier": "dev.soloyolo.app",
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -23,7 +28,8 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "dev.soloyolo.app"
+      "package": "dev.soloyolo.app",
+      "versionCode": 1
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -39,7 +45,8 @@
           "sitemap": false
         }
       ],
-      "expo-font"
+      "expo-font",
+      "./plugins/with-release-signing"
     ],
     "scheme": "soloyolo"
   }
