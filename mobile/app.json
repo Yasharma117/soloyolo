@@ -46,7 +46,9 @@
         }
       ],
       "expo-font",
-      "./plugins/with-release-signing"
+      "./plugins/with-release-signing",
+      "expo-secure-store",
+      "./plugins/with-cleartext"
     ],
     "scheme": "soloyolo"
   }

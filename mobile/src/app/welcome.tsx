@@ -2,13 +2,14 @@
 // code WhatsApp gives, typed on your phone) and exports found in Downloads are read from here (spike/setup.py);
 // Your own Telegram chats link here (code, then password if set). Reading the chats for promises starts here too, and says when it sends text to Claude. Telegram is still paired on the Mac. With a soloyolo too old for /api/setup, each step shows what to run instead.
 // ?state=new previews it with nothing set up.
-import { Banner, Button, InlineError, Loader, NavList, Row, Stack, Text, NetworkIcon, OnboardingStep, PairingCode, Screen, SectionCard, StepHeader, TextField, formatCount, formatRelative, plural, useTheme, useToast, type StepState } from '@soloyolo/design-system'
+import { Banner, Button, ConfirmDialog, InlineError, QRCode, Loader, NavList, Row, Stack, Text, NetworkIcon, OnboardingStep, PairingCode, Screen, SectionCard, StepHeader, TextField, formatCount, formatRelative, plural, useTheme, useToast, type StepState } from '@soloyolo/design-system'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { View } from 'react-native'
-import { liveToken, refresh, setupAct, useData } from '../lib/api'
-import { NETWORK_NAMES, type LiveStatus, type SetupStatus, type Status } from '../lib/types'
+import { Platform, View } from 'react-native'
+import { liveToken, phoneCode, refresh, revokePhone, setupAct, useData } from '../lib/api'
+import { NETWORK_NAMES, type LiveStatus, type PhoneCode, type PhoneStatus, type SetupStatus, type Status } from '../lib/types'
 
+const SCAN = (url: string) => [`Or open soloyolo on your phone, tap Connect and type ${url}.`, 'Then type this code. It works once, for 10 minutes.']
 const ON_PHONE = ['On your phone, open WhatsApp, then Linked devices.', 'Tap Link a device, then Link with phone number instead.', 'Type this code. It works for a few minutes.']
 
 export default function Welcome() {
@@ -24,6 +25,21 @@ export default function Welcome() {
   const [tgCode, setTgCode] = useState('')
   const extension = useData<LiveStatus>('/api/live/status').data
   const [token, setToken] = useState<string | null>(null)
+  // The Phone card: only in the browser on the computer soloyolo runs on (a phone can't pair more phones).
+  const phones = useData<PhoneStatus>('/api/phone').data
+  const [shown, setShown] = useState<{ code: PhoneCode; had: number } | null>(null) // the code on screen, and how many phones there were then
+  const [revoking, setRevoking] = useState<PhoneStatus['devices'][number] | null>(null)
+  const paired = phones?.devices.length ?? 0
+  const pcode = shown && paired <= shown.had ? shown.code : null // a phone used it: stop showing it
+  const justPaired = !!shown && paired > shown.had
+  const showCode = async () => {
+    try { setShown({ code: await phoneCode(), had: paired }) } catch (e) { toast.show(e instanceof Error && e.message ? e.message : 'Couldn’t make a code. Check soloyolo is running, then try again.') }
+  }
+  useEffect(() => { // the code dies after 10 minutes; don't leave a dead one up
+    if (!shown) return
+    const id = setTimeout(() => setShown(null), shown.code.expires_in * 1000)
+    return () => clearTimeout(id)
+  }, [shown])
   // a token alone isn't pairing: until the extension has reported once, keep showing how to pair it
   const heard = Object.values(extension?.networks ?? {}).some((x) => x && (x.enabled !== null || x.ok || x.error))
   const s = preview === 'new' ? { networks: [], telegram: false } : live
@@ -41,7 +57,7 @@ export default function Welcome() {
   const unread = preview === 'new' ? 0 : setup?.unread ?? 0
   const tg = setup?.telegram
   const tgAsks = tg?.state === 'code' || tg?.state === 'password' || tg?.state === 'checking'
-  const waiting = wa?.state === 'starting' || wa?.state === 'code' || read?.state === 'reading' || tg?.state === 'starting' || tg?.state === 'checking'
+  const waiting = !!pcode || wa?.state === 'starting' || wa?.state === 'code' || read?.state === 'reading' || tg?.state === 'starting' || tg?.state === 'checking'
   useEffect(() => {
     if (!waiting) return
     const id = setInterval(refresh, 2000)
@@ -180,6 +196,53 @@ export default function Welcome() {
             )}
           </SectionCard>
         ) : null}
+        {phones && Platform.OS === 'web' && preview !== 'new' ? (
+          <SectionCard title="Phone">
+            <Stack pad="lg" gap="md">
+              {!phones.on ? (
+                <>
+                  <Text variant="body" tone="secondary">Use soloyolo on your phone. Stop soloyolo on this computer and start it again with this, then come back here.</Text>
+                  <Text variant="small" selectable style={{ fontWeight: '600' }}>python -m spike serve --phone</Text>
+                  <Text variant="small" tone="tertiary">Tailscale keeps the connection private and works away from home. docs/PHONE.md has the steps.</Text>
+                </>
+              ) : !phones.url ? (
+                <Text variant="body" tone="secondary">soloyolo couldn’t tell this computer’s address. Start it again with --url and the address your phone should use.</Text>
+              ) : pcode ? (
+                <>
+                  <QRCode rows={pcode.qr} label="QR code to connect your phone" />
+                  <Text variant="small" tone="secondary" align="center">Point your phone’s camera at it and tap the link.</Text>
+                  <PairingCode code={pcode.code} steps={SCAN(pcode.url)} />
+                  <Button label="New code" onPress={showCode} />
+                </>
+              ) : (
+                <>
+                  <Text variant="body" tone="secondary">
+                    {`Your phone reaches this computer${phones.how === 'tailscale' ? ' over Tailscale' : phones.how === 'lan' ? ' on this Wi-Fi' : ''} at ${phones.url}.`}
+                  </Text>
+                  {phones.how === 'lan' ? <Text variant="small" tone="tertiary">Tailscale is safer and works away from home. docs/PHONE.md has the steps.</Text> : null}
+                  {justPaired ? <Text variant="bodyStrong" tone="success">Phone connected.</Text> : null}
+                  <Button label={justPaired ? 'Pair another phone' : 'Show code'} variant={justPaired ? 'secondary' : 'primary'} onPress={showCode} />
+                </>
+              )}
+            </Stack>
+            {paired ? (
+              <NavList rows={phones.devices.map((d) => ({
+                key: d.id, icon: 'phone-portrait-outline' as const, label: d.name,
+                description: `Connected ${formatRelative(d.created)}. Last seen ${formatRelative(d.last_seen)}.`,
+                value: 'Disconnect', onPress: () => setRevoking(d),
+              }))} />
+            ) : null}
+          </SectionCard>
+        ) : null}
+        <ConfirmDialog open={!!revoking} title={`Disconnect ${revoking?.name ?? 'phone'}?`} destructive
+                       body="It stops reaching soloyolo on this computer at once. To use it again, scan a new code."
+                       confirmLabel={`Disconnect ${revoking?.name ?? 'phone'}`} onCancel={() => setRevoking(null)}
+                       onConfirm={async () => {
+                         const d = revoking
+                         setRevoking(null)
+                         if (!d) return
+                         try { await revokePhone(d.id); toast.show(`${d.name} disconnected`) } catch { toast.show('Couldn’t disconnect it. Check soloyolo is running, then try again.') }
+                       }} />
         {files.length ? (
           <SectionCard title="Exports in Downloads">
             <NavList rows={files.map((f) => ({

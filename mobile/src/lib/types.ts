@@ -108,3 +108,11 @@ export type ReadPass = { state: 'idle' | 'reading' | 'done' | 'error'; extractor
 /** The browser extension's sync, per network (spike/live.py). Times are epoch seconds, null until set. */
 export type LiveNetwork = { enabled: boolean | null; ok: number | null; summary: string | null; you: string | null; error: string | null; failed: number | null }
 export type LiveStatus = { paired: boolean; networks: Partial<Record<'linkedin' | 'instagram' | 'x', LiveNetwork>> }
+
+/** /api/phone: whether soloyolo listens beyond this computer (serve --phone), where, and the phones paired with it. */
+export type PhoneStatus = {
+  on: boolean; url: string | null; how: 'tailscale' | 'lan' | 'given' | 'none' | null
+  devices: { id: string; name: string; created: number; last_seen: number }[]
+}
+/** A one-time pairing code, its deep link and the QR code of that link (rows of '1' and '0'). */
+export type PhoneCode = { code: string; url: string; link: string; expires_in: number; qr: string[] }

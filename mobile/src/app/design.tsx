@@ -1,7 +1,7 @@
 // The design system's catalog: every token, component and block, live, in either theme.
 // Like a Storybook that runs on the phone. Open it from Sources → Design system.
 import {
-  ActionMenu, SegmentedControl, TextField, Toggle, EdgeRow, ImportProgress, MergeSuggestion, OnboardingStep, WeekReview,
+  ActionMenu, QRCode, SegmentedControl, TextField, Toggle, EdgeRow, ImportProgress, MergeSuggestion, OnboardingStep, WeekReview,
   AVATAR_SIZE, Avatar, Badge, Banner, BottomSheet, ChipGroup, ConfirmDialog, InlineError, NetworkIcon, OptionList, ReasonSheet, ReviewStrip, STATUS, StatRow, StatTile, StatusBadge, type Status, CountUp, FadeIn, KeyValueList, Loader, NavList, SectionCard, Stagger, StatusScreen, StepHeader,
   formatCompact, formatDate, formatINR, formatRelative, Button, Chip, Divider, EmptyState, Facepile, Icon, IconButton, ListRow, PageTitle, PersonHeader,
   PersonRow, PromiseCard, PromiseRow, QuietPile, ReasonChips, Row, SearchField, SectionLabel, Skeleton, SourceRow, Stack, Surface, Tabs,
@@ -118,6 +118,9 @@ function Catalog() {
         <Specimen name="TextField">
           <TextField label="Note" multiline maxLength={200} value={note} onChangeText={setNote} placeholder="Met at Kabir’s, works at Razorpay" hint="Only you see notes." />
           <TextField label="Name" value="" placeholder="Rohan Mehta" error="Add a name, or go back." />
+        </Specimen>
+        <Specimen name="QRCode (pairing a phone; dark on white in both themes)">
+          <QRCode rows={SAMPLE_QR} size={160} label="Sample QR code" />
         </Specimen>
         <Specimen name="ActionMenu (long-press a card)">
           <Row><Button label="Open menu" onPress={() => setMenu(true)} /></Row>
@@ -260,6 +263,47 @@ function Catalog() {
     </View>
   )
 }
+
+// a real code for a sample link (spike/qr.py made it), so the specimen scans
+const SAMPLE_QR = [
+  '1111111001010001001011111100101111111',
+  '1000001000001011101101100111101000001',
+  '1011101011110001000111111010101011101',
+  '1011101010000100011110001110101011101',
+  '1011101011101101000101111010001011101',
+  '1000001011000101101001101011001000001',
+  '1111111010101010101010101010101111111',
+  '0000000011010000000111001000000000000',
+  '1011111001011100001010000111001111100',
+  '0110010111010101100001111000110000100',
+  '1111011111101110001010001011100101111',
+  '1000110001111100101001111010000001010',
+  '0000111011111000111001100111101110110',
+  '1011110111011110010011010010100000100',
+  '1111111000100011010001101011100111001',
+  '1010100111111100111101100011001110000',
+  '0100111110011110100001000100001001101',
+  '0010010010100001001011011010110101000',
+  '1100101111101101101101001101010110011',
+  '1101000100101011001111100000110001010',
+  '0111111011100111011110000111001010101',
+  '0101000000100000001100010100100100110',
+  '1111101111111101101010101011111000101',
+  '0000100011000011000010000011010110001',
+  '0110011001010001001011101011001110101',
+  '1011110101101001110001000100010001010',
+  '1011101100111100010011100011110101011',
+  '1010010110110000101001111001110101011',
+  '1001111111000110111000000101111110111',
+  '0000000011011010010101110011100011110',
+  '1111111001101111010001001000101010001',
+  '1000001011000001011111101010100010011',
+  '1011101010100101100001011011111111101',
+  '1011101010111101001011100101011011001',
+  '1011101011000001101100001011010100111',
+  '1000001000111111000111011010111111001',
+  '1111111010010111111101101111000111111',
+]
 
 export default function DesignScreen() {
   const outer = useTheme()

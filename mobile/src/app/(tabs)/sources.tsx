@@ -1,9 +1,9 @@
 import { Button, ChipGroup, NavList, PageTitle, SectionCard, SectionLabel, SourceRow, StatRow, StatTile, Surface, Text, TopBar, Wash, formatCompact, useScrollChrome, useTheme, type IconName } from '@soloyolo/design-system'
 import { useRouter } from 'expo-router'
-import { View } from 'react-native'
+import { Platform, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { serverUrl, useData, useMode } from '../../lib/api'
+import { useConnection, useData, useMode } from '../../lib/api'
 import { useAppearance, type Appearance } from '../../lib/appearance'
 import { ago, type MergePair, type Status } from '../../lib/types'
 
@@ -14,6 +14,7 @@ export default function Sources() {
   const insets = useSafeAreaInsets()
   const router = useRouter()
   const mode = useMode()
+  const conn = useConnection()
   const chrome = useScrollChrome()
   const look = useAppearance()
   const { data: s } = useData<Status>('/api/status')
@@ -51,7 +52,7 @@ export default function Sources() {
     <View style={{ flex: 1, backgroundColor: t.color.background }}>
     <Animated.ScrollView showsVerticalScrollIndicator={false} onScroll={chrome.onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 130 }}>
       <Wash />
-      <PageTitle title="Sources" subtitle={mode === 'live' ? `Where soloyolo reads from. Connected to your Mac (${serverUrl}).` : 'Where soloyolo reads from. Showing the demo: your Mac isn’t reachable.'} />
+      <PageTitle title="Sources" subtitle={mode === 'live' ? `Where soloyolo reads from. Connected to ${conn.url}.` : 'Where soloyolo reads from. Showing the demo: soloyolo on your computer isn’t reachable.'} />
       {s ? (
         <View style={{ marginTop: t.space.md }}>
           <StatRow>
@@ -67,6 +68,8 @@ export default function Sources() {
           { icon: 'people-outline', label: 'Same person?', description: 'Chats that look like one person', value: pairs?.length ? String(pairs.length) : undefined, onPress: () => router.push('/merges') },
           { icon: 'sparkles', label: 'This week', description: 'What closed and what went quiet', onPress: () => router.push('/week') },
           { icon: 'settings-outline', label: 'Set up', description: 'WhatsApp, Telegram and your exports', onPress: () => router.push('/welcome') },
+          ...(Platform.OS === 'web' ? [] : [{ icon: 'desktop-outline' as const, label: 'Your soloyolo', description: conn.paired ? conn.url : 'Connect this phone to your computer',
+              value: conn.lost ? 'Disconnected' : undefined, onPress: () => router.push('/pair') }]),
         ]} />
       </SectionCard>
       <SectionLabel>Messages</SectionLabel>

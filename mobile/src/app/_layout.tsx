@@ -21,6 +21,7 @@ function Navigation() {
             <Stack.Screen name="screens" options={{ presentation: 'modal' }} />
             <Stack.Screen name="status" />
             <Stack.Screen name="welcome" />
+            <Stack.Screen name="pair" />
             <Stack.Screen name="import" />
             <Stack.Screen name="merges" />
             <Stack.Screen name="week" />

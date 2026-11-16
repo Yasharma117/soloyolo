@@ -1,4 +1,5 @@
-"""The local viewer. Binds to 127.0.0.1 only: this is your message history.
+"""The local viewer. Binds to 127.0.0.1 only, unless you start it with --phone: this is your message history.
+With --phone it also listens beyond this Mac, and anything not from this Mac needs a paired phone's token (phone.py).
 
 It reads everything and writes three things: your own marks on items (done, not needed, still on,
 snooze), which chats are muted (a bot or an assistant, not a person), and your yes or no when two
@@ -17,7 +18,7 @@ from urllib.parse import urlsplit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import identity, live, nudge, priority, setup
+from . import identity, live, nudge, phone, priority, qr, setup
 from .store import Store
 
 INDEX = Path(__file__).with_name("viewer.html")
@@ -31,6 +32,9 @@ REASONS = {"off_chat": "done off the chat", "not_needed": "no longer needed",
            "let_go": "let it go", "misread": "not a real promise"}
 # What the Chrome extension posts (live.py). /api/linkedin/sync is where its first version posted.
 LIVE_ROUTES = {"/api/live/sync": "sync", "/api/linkedin/sync": "linkedin", "/api/live/status": "status"}
+# Set by a proxy in front of this server (`tailscale serve`, nginx): such a request came from elsewhere, even
+# though it reaches us over loopback.
+PROXY_HEADERS = ("X-Forwarded-For", "X-Forwarded-Host", "Forwarded", "X-Real-IP", "Tailscale-User-Login")
 # app.html is written as a page body (so the same file publishes as a demo); the server adds the document.
 APP_HEAD = (b'<!doctype html><html lang="en"><head><meta charset="utf-8">'
             b'<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"></head><body>')
@@ -145,12 +149,47 @@ def insight(store, now: float | None = None, days: int = 30) -> dict:
 
 
 class Handler(BaseHTTPRequestHandler):
-    def __init__(self, *args, db: str, port: int, **kwargs):
+    def __init__(self, *args, db: str, port: int, remote: dict | None = None, **kwargs):
         self.db = db
         # Binding to 127.0.0.1 isn't enough: a web page can rebind its own domain to 127.0.0.1 and read
-        # this server as same-origin. Only answer requests addressed to the loopback names.
+        # this server as same-origin. Without a token, only answer requests addressed to the loopback names.
         self.allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+        self.remote = remote  # {"url", "how"} when started with --phone, else None
+        self.device: str | None = None  # the paired phone this request came from, if it came from one
         super().__init__(*args, **kwargs)
+
+    def _peer_is_loopback(self) -> bool:
+        return self.client_address[0].startswith("127.") or self.client_address[0] == "::1"
+
+    def _local(self) -> bool:
+        """From this Mac, addressed to this Mac, and not relayed by a proxy: the browser app, as it always was."""
+        return (self._peer_is_loopback() and self.headers.get("Host", "") in self.allowed_hosts
+                and not any(self.headers.get(h) for h in PROXY_HEADERS))
+
+    def _gate(self) -> bool:
+        """True when the request may go on; otherwise it's been answered. Anything not local needs --phone and
+        a device token, whatever its Host: a rebinding page can't know the token, so the token is the Host check.
+        The one exception is trading a pairing code for a token."""
+        self.device = None
+        if self._local():
+            return True
+        if self.remote is None:
+            self._send(b"forbidden host", "text/plain", 403)
+            return False
+        route = urlsplit(self.path).path
+        if self.command == "POST" and route == "/api/phone/pair":
+            return True
+        if not route.startswith("/api/"):
+            self._send(b"not here: open the soloyolo app on your phone", "text/plain", 404)
+            return False
+        self.device = phone.check(self.db, self.headers.get("Authorization"))
+        if not self.device:
+            self._send(b"not paired: scan the code on your computer's Set up screen", "text/plain", 401)
+            return False
+        if route in ("/api/phone", "/api/phone/code", "/api/phone/revoke", "/api/live/token"):
+            self._send(b"only from the computer soloyolo runs on", "text/plain", 403)  # a phone can't pair more phones or read the extension token
+            return False
+        return True
 
     def log_message(self, *_):  # keep message text out of the terminal log
         pass
@@ -164,8 +203,8 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self) -> None:
-        if self.headers.get("Host", "") not in self.allowed_hosts:
-            return self._send(b"forbidden host", "text/plain", 403)
+        if not self._gate():
+            return
         path = urlsplit(self.path).path
         if not path.startswith("/api/") and path != "/viewer":
             # every other path is a screen of the app (/welcome, /person/3), so a reload lands back on it
@@ -179,6 +218,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(setup.get(self.db).status())
         if path == "/api/live/status":  # how the extension's sync is going, per network
             return self._json(live.status(self.db))
+        if path == "/api/phone":  # the setup screen's Phone card
+            return self._json({"on": self.remote is not None, "url": (self.remote or {}).get("url"),
+                               "how": (self.remote or {}).get("how"), "devices": phone.devices(self.db)})
         store = Store(self.db)
         try:
             nets = _networks(store)
@@ -223,13 +265,13 @@ class Handler(BaseHTTPRequestHandler):
         # Same checks as GET, plus: a cross-site page can submit a form to localhost, but it can't send
         # application/json without a CORS preflight, which this server never answers. Origin, when the
         # browser sends one, must be this server.
+        if not self._gate():
+            return
         host = self.headers.get("Host", "")
-        if host not in self.allowed_hosts:
-            return self._send(b"forbidden host", "text/plain", 403)
         if urlsplit(self.path).path in LIVE_ROUTES:
             return self._live(LIVE_ROUTES[urlsplit(self.path).path])
         origin = self.headers.get("Origin")
-        if origin is not None and origin != f"http://{host}":
+        if origin is not None and origin not in (f"http://{host}", f"https://{host}"):
             return self._send(b"forbidden origin", "text/plain", 403)
         if self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json":
             return self._send(b"json only", "text/plain", 415)
@@ -237,7 +279,8 @@ class Handler(BaseHTTPRequestHandler):
         if route == "/api/live/token":  # the app shows it, to paste into the extension; made on first ask
             return self._json({"token": live.token(self.db, create=True)})
         if route not in ("/api/mark", "/api/mute", "/api/merge", "/api/merge/undo",
-                         "/api/setup/whatsapp", "/api/setup/sync", "/api/setup/import", "/api/setup/read", "/api/setup/telegram", "/api/setup/telegram-code"):
+                         "/api/setup/whatsapp", "/api/setup/sync", "/api/setup/import", "/api/setup/read", "/api/setup/telegram", "/api/setup/telegram-code",
+                         "/api/phone/pair", "/api/phone/code", "/api/phone/revoke"):
             return self._send(b"not found", "text/plain", 404)
         try:
             length = int(self.headers.get("Content-Length", "0"))
@@ -247,6 +290,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(b"bad length", "text/plain", 400)
         if route == "/api/mute":
             return self._mute(length)
+        if route.startswith("/api/phone/"):
+            return self._phone(route.rsplit("/", 1)[1], length)
         if route.startswith("/api/setup/"):
             return self._setup(route.rsplit("/", 1)[1], length)
         if route.startswith("/api/merge"):
@@ -331,6 +376,38 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, KeyError, TypeError) as err:
             return self._send((str(err) or "bad request").encode(), "text/plain", 400)
 
+    def _phone(self, what: str, length: int) -> None:
+        """Show a pairing code (from the Mac), trade one for a device token (from the phone), or revoke a phone."""
+        try:
+            req = json.loads(self.rfile.read(length))
+            if not isinstance(req, dict):
+                raise ValueError
+        except ValueError:
+            return self._send(b"bad request", "text/plain", 400)
+        if what == "pair":
+            if not isinstance(req.get("code"), str) or not isinstance(req.get("name", ""), str):
+                return self._send(b"bad request", "text/plain", 400)
+            try:
+                out = phone.pair(self.db, req["code"], req.get("name") or "Phone")
+            except ValueError as err:
+                return self._send(str(err).encode(), "text/plain", 403)
+            return self._json(out)
+        if what == "revoke":
+            if not isinstance(req.get("id"), str):
+                return self._send(b"bad request", "text/plain", 400)
+            return self._json({"ok": True}) if phone.revoke(self.db, req["id"]) else self._send(b"no such phone", "text/plain", 404)
+        if self.remote is None:
+            return self._send(b"Your phone can't reach this computer yet. Stop soloyolo and start it with: python -m spike serve --phone",
+                              "text/plain", 409)
+        url = self.remote.get("url")
+        if not url:
+            return self._send(b"Couldn't tell this computer's address. Start soloyolo with --url http://<address>:8765",
+                              "text/plain", 409)
+        code = phone.new_code(self.db)
+        deep = phone.link(url, code)
+        return self._json({"code": code, "url": url, "link": deep, "expires_in": phone.CODE_TTL,
+                           "qr": ["".join("1" if v else "0" for v in row) for row in qr.matrix(deep)]})
+
     def _merge(self, length: int, undo: bool) -> None:
         """Your answer to "same person?", or taking a yes back. Only a pair soloyolo asked about can be merged."""
         try:
@@ -403,9 +480,19 @@ class Handler(BaseHTTPRequestHandler):
         self._send(json.dumps(data).encode(), "application/json")
 
 
-def serve(db: str, port: int = 8765) -> None:
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), partial(Handler, db=db, port=port))
+def serve(db: str, port: int = 8765, phone_on: bool = False, bind: str | None = None, url: str | None = None) -> None:
+    remote = None
+    if phone_on:
+        how = "given"
+        if not url:
+            url, how = phone.guess_url(port)
+        remote = {"url": url.rstrip("/") if url else None, "how": how}
+        phone.set_url(db, remote["url"])
+    host = bind or ("0.0.0.0" if phone_on else "127.0.0.1")
+    httpd = ThreadingHTTPServer((host, port), partial(Handler, db=db, port=port, remote=remote))
     print(f"soloyolo viewer on http://127.0.0.1:{port}  (Ctrl-C to stop)")
+    if remote:
+        print(phone.banner(db, remote["url"], remote["how"]))
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

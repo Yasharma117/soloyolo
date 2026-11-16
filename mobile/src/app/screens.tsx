@@ -17,6 +17,7 @@ const GROUPS: { title: string; rows: { label: string; href: Href; value?: string
   ] },
   { title: 'Setup and review', rows: [
     { label: 'Set up, where you are', href: '/welcome' }, { label: 'Set up, nothing done yet', href: '/welcome?state=new' },
+    { label: 'Connect to soloyolo', href: '/pair' },
     { label: 'Import, starting', href: '/import?at=start', value: 'sample' }, { label: 'Import, halfway', href: '/import?at=half', value: 'sample' }, { label: 'Import, finished', href: '/import?at=end', value: 'sample' },
     { label: 'Same person?', href: '/merges' }, { label: 'Same person?, none', href: '/merges?state=empty' }, { label: 'Same person?, failed to load', href: '/merges?state=error' },
     { label: 'This week', href: '/week' }, { label: 'This week, nothing', href: '/week?state=empty' },

@@ -65,6 +65,8 @@ const light = {
   inverse: palette.paper[900], // the selected tab, primary buttons
   onInverse: palette.paper[50],
   onColor: palette.white, // text on a colored fill
+  qrInk: palette.paper[900], // a QR code is dark on white in both themes, or cameras miss it
+  qrPaper: palette.white,
   shadow: palette.shadow,
 }
 
@@ -113,6 +115,8 @@ const dark: ColorTokens = {
   inverse: palette.night[900],
   onInverse: palette.night[0],
   onColor: palette.white,
+  qrInk: palette.paper[900],
+  qrPaper: palette.white,
   shadow: '#000000',
 }
 

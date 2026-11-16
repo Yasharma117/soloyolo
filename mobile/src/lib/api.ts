@@ -1,32 +1,40 @@
-// One data layer for every screen. It talks to `python -m spike serve` on your Mac when it can
+// One data layer for every screen. It talks to your soloyolo server (`python -m spike serve`) when it can
 // reach it, and otherwise to the made-up demo, and says which.
 //
-// The iOS Simulator shares the Mac's network, so 127.0.0.1:8765 reaches the server directly.
-// In a browser on the Mac, open http://127.0.0.1:8765 (scripts/build-app.sh builds the app the server serves).
-// A phone can't (the server only listens on the Mac itself); set EXPO_PUBLIC_SOLOYOLO_URL once
-// there's a private route to the Mac (Tailscale), until then a phone shows the demo.
+// In a browser the app is served by soloyolo itself, so the server is wherever the page came from.
+// On a phone it's the server you paired with (pair.tsx, docs/PHONE.md): its address and a device token, saved
+// by connection.ts and sent as a Bearer token. Not paired yet, it tries EXPO_PUBLIC_SOLOYOLO_URL or
+// 127.0.0.1:8765 (the iOS Simulator shares the Mac's network), so development works as before.
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import { Platform } from 'react-native'
+import * as connection from './connection'
 import { demo } from './demo'
 import type { ReasonKey } from './reasons'
-import type { Item, Mark } from './types'
+import type { Item, Mark, PhoneCode } from './types'
 
-// In a browser the app is served by soloyolo itself (spike/server.py), so the server is wherever the page came from.
 const here = typeof window !== 'undefined' && window.location?.origin?.startsWith('http') ? window.location.origin : null
-const BASE = (process.env.EXPO_PUBLIC_SOLOYOLO_URL ?? here ?? 'http://127.0.0.1:8765').replace(/\/$/, '')
+const FALLBACK = (process.env.EXPO_PUBLIC_SOLOYOLO_URL ?? here ?? 'http://127.0.0.1:8765').replace(/\/$/, '')
 
 export type Mode = 'checking' | 'live' | 'demo'
+/** Where this app is pointed. `lost`: the server no longer knows this phone (revoked), so it has to pair again. */
+export type Connection = { url: string; paired: boolean; lost: boolean; demoChosen: boolean; loaded: boolean }
 
 let mode: Mode = 'checking'
 let version = 0
+let token: string | null = null
+let conn: Connection = { url: FALLBACK, paired: false, lost: false, demoChosen: false, loaded: false }
 const listeners = new Set<() => void>()
 const emit = () => listeners.forEach((l) => l())
 
+const auth = (): Record<string, string> => (token ? { Authorization: `Bearer ${token}` } : {})
+
 async function probe(): Promise<void> {
   const ctl = new AbortController()
-  const timer = setTimeout(() => ctl.abort(), 1500)
+  const timer = setTimeout(() => ctl.abort(), 2500)
   try {
-    const r = await fetch(`${BASE}/api/today`, { signal: ctl.signal })
+    const r = await fetch(`${conn.url}/api/today`, { signal: ctl.signal, headers: auth() })
     mode = r.ok && (r.headers.get('content-type') ?? '').includes('json') ? 'live' : 'demo'
+    if (r.status === 401 && conn.paired) conn = { ...conn, lost: true }
   } catch {
     mode = 'demo'
   } finally {
@@ -34,18 +42,70 @@ async function probe(): Promise<void> {
   }
   emit()
 }
-const ready = probe()
+
+async function start(): Promise<void> {
+  const { saved, demo: demoChosen } = await connection.load()
+  if (saved) token = saved.token
+  conn = { url: saved?.url ?? FALLBACK, paired: !!saved, lost: false, demoChosen, loaded: true }
+  await probe()
+}
+let ready = start()
+
+/** Trade a one-time code from your computer for a device token, then use that server from now on. */
+export async function pair(url: string, code: string): Promise<void> {
+  const ctl = new AbortController()
+  const timer = setTimeout(() => ctl.abort(), 10000)
+  let r: Response
+  try {
+    r = await fetch(`${url}/api/phone/pair`, {
+      method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, name: Platform.OS === 'ios' ? 'iPhone' : 'Android phone' }),
+    })
+  } catch {
+    throw new Error(`Couldn’t reach soloyolo at ${url}. Check it’s running with --phone and this phone is on the same Tailscale or Wi-Fi.`)
+  } finally {
+    clearTimeout(timer)
+  }
+  if (!r.ok) throw new Error(r.status === 403 ? await r.text() : `soloyolo at ${url} answered ${r.status}. Is it started with --phone?`)
+  const out = (await r.json()) as { token: string }
+  await connection.save({ url, token: out.token })
+  token = out.token
+  conn = { url, paired: true, lost: false, demoChosen: false, loaded: true }
+  mode = 'checking'
+  ready = probe()
+  await ready
+  version++
+  emit()
+}
+
+/** Forget the server this phone paired with. */
+export async function disconnect(): Promise<void> {
+  await connection.forget()
+  token = null
+  conn = { ...conn, url: FALLBACK, paired: false, lost: false }
+  ready = probe()
+  await ready
+  version++
+  emit()
+}
+
+/** Use the made-up demo, and stop asking to connect on launch. */
+export async function chooseDemo(): Promise<void> {
+  await connection.chooseDemo()
+  conn = { ...conn, demoChosen: true }
+  emit()
+}
 
 async function get<T>(path: string): Promise<T> {
   await ready
   if (mode !== 'live') return demo.get<T>(path)
-  const r = await fetch(`${BASE}${path}`)
+  const r = await fetch(`${conn.url}${path}`, { headers: auth() })
   if (!r.ok) throw new Error(`${r.status} ${await r.text()}`)
   return (await r.json()) as T
 }
 
 async function post<T = unknown>(path: string, body: object): Promise<T> {
-  const r = await fetch(`${BASE}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const r = await fetch(`${conn.url}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...auth() }, body: JSON.stringify(body) })
   if (!r.ok) throw new Error(await r.text())
   return (await r.json()) as T
 }
@@ -101,6 +161,18 @@ export async function liveToken(): Promise<string> {
   return token
 }
 
+/** A one-time code (and its QR) for pairing a phone. Only from the computer soloyolo runs on. */
+export async function phoneCode(): Promise<PhoneCode> {
+  await ready
+  return post<PhoneCode>('/api/phone/code', {})
+}
+
+export async function revokePhone(id: string): Promise<void> {
+  await post('/api/phone/revoke', { id })
+  version++
+  emit()
+}
+
 export async function setupAct(what: 'whatsapp' | 'sync' | 'import' | 'read' | 'telegram' | 'telegram-code', body: { phone?: string; file?: string; extractor?: string; code?: string } = {}): Promise<void> {
   await ready
   if (mode === 'live') await post(`/api/setup/${what}`, body)
@@ -123,6 +195,10 @@ export function useMode(): Mode {
   return useSyncExternalStore(subscribe, () => mode)
 }
 
+export function useConnection(): Connection {
+  return useSyncExternalStore(subscribe, () => conn)
+}
+
 /** Load a path; reloads after any mark, mute or refresh. */
 export function useData<T>(path: string) {
   const v = useSyncExternalStore(subscribe, () => version)
@@ -138,4 +214,3 @@ export function useData<T>(path: string) {
   return state
 }
 
-export const serverUrl = BASE

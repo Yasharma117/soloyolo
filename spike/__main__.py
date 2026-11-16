@@ -254,6 +254,14 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--stale-hours", type=float, default=12, help="warn when the newest live message is older")
     s = sub.add_parser("serve", help="open the local viewer")
     s.add_argument("--port", type=int, default=8765)
+    s.add_argument("--phone", action="store_true",
+                   help="also listen beyond this Mac, for the phone app (needs pairing; see docs/PHONE.md)")
+    s.add_argument("--bind", help="with --phone: the address to listen on (default 0.0.0.0; 127.0.0.1 behind tailscale serve)")
+    s.add_argument("--url", help="with --phone: the address your phone uses, when it isn't the one soloyolo finds")
+    ph = sub.add_parser("phone", help="pair your phone with a running `serve --phone`, list paired phones, or revoke one")
+    ph.add_argument("--list", action="store_true", help="list paired phones")
+    ph.add_argument("--revoke", metavar="ID", help="revoke a paired phone (\"all\" for every one)")
+    ph.add_argument("--url", help="the address your phone uses (default: the one serve --phone found)")
 
     a = ap.parse_args(argv)
     if a.cmd == "demo":
@@ -374,7 +382,22 @@ def main(argv: list[str] | None = None) -> int:
                 daily.write_private(a.out, text)
         elif a.cmd == "serve":
             from .server import serve
-            serve(a.db, a.port)
+            serve(a.db, a.port, a.phone, a.bind, a.url)
+        elif a.cmd == "phone":
+            from . import phone
+            if a.revoke:
+                print("Revoked. That phone has to pair again." if phone.revoke(a.db, a.revoke) else f"No paired phone {a.revoke}.")
+            elif a.list:
+                for d in phone.devices(a.db):
+                    print(f"{d['id']}  {d['name']}  paired {time.strftime('%Y-%m-%d', time.localtime(d['created']))}"
+                          f"  last seen {time.strftime('%Y-%m-%d %H:%M', time.localtime(d['last_seen']))}")
+                if not phone.devices(a.db):
+                    print("No paired phones.")
+            else:
+                url = a.url or phone.saved_url(a.db)
+                if not url:
+                    ap.error("start the server with `python -m spike serve --phone` first, or pass --url")
+                print(phone.banner(a.db, url, "given"))
     finally:
         store.close()
     return 0
