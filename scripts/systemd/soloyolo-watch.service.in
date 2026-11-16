@@ -1,0 +1,17 @@
+# Template: scripts/install-linux.sh fills in the placeholders and writes it to ~/.config/systemd/user.
+# One extraction pass over the chats that changed. Started by soloyolo-watch.timer; systemd never runs
+# two at once, and soloyolo-job.sh's lock keeps it apart from the digest's pass.
+[Unit]
+Description=soloyolo reading pass
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash @JOB@ watch
+StandardOutput=append:@DATA@/logs/watch.log
+StandardError=append:@DATA@/logs/watch.log
+Environment="PATH=@PATH@" "LANG=C.UTF-8" "PYTHONUNBUFFERED=1"
+Environment="SOLOYOLO_REPO=@REPO@" "SOLOYOLO_DATA=@DATA@" "SOLOYOLO_PYTHON=@PYTHON@"
+Environment="SOLOYOLO_CONNECTORD=@CONNECTORD@" "SOLOYOLO_EXTRACTOR=@EXTRACTOR@" "SOLOYOLO_TOP=@TOP@"
+Environment="SOLOYOLO_NOTIFY=0" "SOLOYOLO_PORT=@PORT@"
+WorkingDirectory=@REPO@
+UMask=0077

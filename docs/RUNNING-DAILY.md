@@ -15,13 +15,15 @@ servers. Built: `spike/telegram.py` (`python -m spike telegram pair|send|poll|li
 
 ## Setting up from the app (built: `spike/setup.py`)
 
-`scripts/setup-mac.sh` once, then `scripts/build-app.sh`, then `python -m spike --db ~/.soloyolo/soloyolo.db serve`
-and open **http://127.0.0.1:8765/welcome** in a browser on the Mac. From there:
+Run the one-line install (`install.sh`, see "Your steps" below). It starts the server as a background service
+(`com.soloyolo.serve`) and opens **http://127.0.0.1:8765/welcome**. From a checkout, without the installer:
+`scripts/setup-mac.sh`, `scripts/build-app.sh`, then `python -m spike --db ~/.soloyolo/soloyolo.db serve`. From there:
 
 - **Link WhatsApp:** type your number, and the screen shows the 8-character code to enter on your phone (WhatsApp →
   Linked devices → Link a device → Link with phone number instead). The server runs `connectord link` for this and
-  keeps it running afterwards, since the same process syncs. It stops when `serve` stops; once WhatsApp is linked,
-  `scripts/install-mac.sh` hands syncing to launchd. Only one connectord may run: if launchd's is up, the app says so.
+  keeps it running afterwards, since the same process syncs. The `com.soloyolo.connectord` agent waits while nothing
+  is linked or the app's own connectord runs. When `serve` restarts, its connectord stops and the agent takes over
+  within a minute. Only one connectord may run: if the agent's is up, the app says so.
 - **Read an export:** a LinkedIn, Instagram, X or WhatsApp export saved to `~/Downloads` under the name the network
   gave it shows up on the screen; pick it to read it. The app can only name a file the server found there.
 - **Find your promises:** when chats have messages no pass has read, the screen (and Today) says how many, and
@@ -36,12 +38,20 @@ and open **http://127.0.0.1:8765/welcome** in a browser on the Mac. From there:
 
 | Agent | Runs | When | If it dies |
 |---|---|---|---|
-| `com.soloyolo.connectord` | `connectord --data ~/.soloyolo sync` | at login, forever (`KeepAlive`) | launchd restarts it, at most once a minute (`ThrottleInterval 60`) |
+| `com.soloyolo.serve` | `python -m spike serve` (the app, 127.0.0.1:8765) | at login, forever (`KeepAlive`) | launchd restarts it after 10 s |
+| `com.soloyolo.connectord` | `connectord --data ~/.soloyolo sync`, once an account is linked | at login, forever (`KeepAlive`) | launchd restarts it, at most once a minute (`ThrottleInterval 60`) |
 | `com.soloyolo.watch` | `python -m spike watch --once --top 15` | every 30 min (`StartInterval`) | the next interval runs it again |
 | `com.soloyolo.digest` | one pass, then `python -m spike digest --out …` | 07:30 local (`StartCalendarInterval`) | runs the next morning |
 
-- All three call `scripts/soloyolo-job.sh {sync,watch,digest}`, which rotates logs and holds one lock so
-  watch and digest never extract at the same time. launchd itself never runs two copies of one job.
+- All of them call `scripts/soloyolo-job.sh {serve,sync,watch,digest,telegram}`, which rotates logs and holds one
+  lock so watch and digest never extract at the same time. launchd itself never runs two copies of one job.
+- The job script reads `~/.soloyolo/env` last (KEY=value lines, mode 600, never run as a script). `install.sh`
+  writes the reader there: `SOLOYOLO_EXTRACTOR`, and for Ollama or an API key `SOLOYOLO_LLM_URL`, `_MODEL` and `_KEY`.
+  To change the reader, edit it (it applies at the next pass) or re-run the install with `SOLOYOLO_READER=ask`.
+- **Linux** (`scripts/install-linux.sh`): the same jobs as systemd user units in `~/.config/systemd/user`
+  (`soloyolo-serve`, `soloyolo-connectord`, `soloyolo-telegram` services, and `soloyolo-watch`, `soloyolo-digest`
+  timers). The digest timer is `Persistent`, so a missed morning runs at boot. The installer turns on linger,
+  so they run while you're logged out. If that needs root, it prints the one `sudo loginctl enable-linger` line.
 - **Backoff:** launchd has no exponential backoff, only the 60 s floor. That's enough: a crash loop costs
   one restart a minute. whatsmeow reconnects with its own backoff after a connection drops.
 - **Gap found:** if connectord's *first* connect fails (no Wi-Fi at login), it stays up doing nothing.
@@ -49,7 +59,8 @@ and open **http://127.0.0.1:8765/welcome** in a browser on the Mac. From there:
   The watch job checks: if the last status in `connectord.log` is `error`, it runs `launchctl kickstart -k`.
   A proper fix (exit non-zero on a failed connect in `sync`) belongs in connectord, outside this step.
 - Only one connectord per device. Stop `link` (Ctrl-C) before installing, or the two sessions fight.
-- The viewer stays manual: `python -m spike --db ~/.soloyolo/soloyolo.db serve` (127.0.0.1 only).
+- The viewer is the `com.soloyolo.serve` agent, on 127.0.0.1 only. On a headless Linux box, reach it with
+  `ssh -L 8765:127.0.0.1:8765 you@box` and open http://127.0.0.1:8765/welcome on your own computer.
 
 ## Data and permissions
 
@@ -75,14 +86,15 @@ and open **http://127.0.0.1:8765/welcome** in a browser on the Mac. From there:
 
 ## Logs and uninstall
 
-- `~/.soloyolo/logs/{connectord,watch,digest,launchd}.log`, rotated at 5 MB (one `.1` kept).
+- `~/.soloyolo/logs/{serve,connectord,watch,digest,telegram,launchd}.log`, rotated at 5 MB (one `.1` kept).
 - connectord writes every live message, text included, to stderr as an `event` line. The job script
   drops those lines before the log. `watch.log` still prints new item lines ("new: <name>: …"), so treat
   logs like the store.
 - State: `launchctl print gui/$(id -u)/com.soloyolo.connectord`. Run now: `launchctl kickstart gui/$(id -u)/com.soloyolo.digest`.
-- `scripts/uninstall-mac.sh` stops and removes the agents and keeps the data. `PURGE=1` also deletes
-  `~/.soloyolo`. Then on the phone: **WhatsApp → Linked devices → the device → Log out**. Deleting local keys
-  doesn't unlink you.
+- `~/.soloyolo/app/uninstall.sh` stops and removes the agents (or units), the code and the venv, and keeps the
+  data. `--purge` also deletes `~/.soloyolo`. From a checkout, `scripts/uninstall-mac.sh` (with `PURGE=1`) does
+  the same for the agents. Then on the phone: **WhatsApp → Linked devices → the device → Log out**. Deleting local
+  keys doesn't unlink you.
 
 ## Delivering the morning message
 
@@ -128,15 +140,23 @@ the display is off** on, or schedule a wake: `sudo pmset repeat wakeorpoweron MT
 closed MacBook this isn't reliable. A Mac mini or an always-on box is the real answer, later.
 The digest uses the Mac's time zone: keep it on Asia/Kolkata.
 
-## Your steps on the Mac
+## Your steps on the Mac (or a Linux box)
 
 ```bash
-git clone <repo> ~/soloyolo && cd ~/soloyolo
-scripts/setup-mac.sh       # checks python3, go, claude; makes .venv; builds connectord; prints the rest
+curl -fsSL https://raw.githubusercontent.com/Yasharma117/soloyolo/main/install.sh | bash
 ```
 
-It then prints the three remaining steps: link WhatsApp with a pairing code, `telegram pair`, and
-`scripts/install-mac.sh` (or `SOLOYOLO_DIGEST_AT=07:15 SOLOYOLO_TOP=10 scripts/install-mac.sh`).
+Python 3.10 or newer is the only prerequisite (`brew install python` if the Mac's is older). The installer
+downloads the latest release into `~/.soloyolo/app` (connectord prebuilt, the app prebuilt, each file checked
+against `SHA256SUMS`) and makes `~/.soloyolo/venv`. It asks which reader to use, installs the agents and opens
+the setup page. There you link WhatsApp, Telegram and the browser extension, and run the first reading pass.
+The morning message on Telegram is still `~/.soloyolo/venv/bin/python -m spike --db ~/.soloyolo/soloyolo.db
+telegram pair`, run from `~/.soloyolo/app`.
 
-Settings are environment variables, listed at the top of `scripts/install-mac.sh`. Re-run it after you
-change one or move the checkout. It's idempotent.
+Settings are environment variables, passed through the pipe: `curl … | SOLOYOLO_DIGEST_AT=07:15 SOLOYOLO_TOP=10
+bash`. The installer's own settings are at the top of `install.sh`; the agents' settings are at the top of
+`scripts/install-mac.sh`. Re-run the line after you change one, or to update. It's idempotent and keeps your
+data and reader.
+
+From a checkout (for development): `scripts/setup-mac.sh` checks python3, go and claude, makes `.venv` and
+builds connectord. Then `scripts/install-mac.sh` installs the same agents, pointed at the checkout.

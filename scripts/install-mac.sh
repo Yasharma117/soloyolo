@@ -1,8 +1,10 @@
 #!/bin/bash
-# Install (or update) soloyolo's three launchd agents for the logged-in user. Safe to re-run:
+# Install (or update) soloyolo's launchd agents for the logged-in user. Safe to re-run:
 # each run rewrites the plists from scripts/launchd/*.plist.in and reloads them.
+# install.sh (the one-line install) calls this; scripts/install-linux.sh is the systemd counterpart.
 #
-#   com.soloyolo.connectord  connectord sync, always on, restarted if it exits
+#   com.soloyolo.serve       the app and its setup screen on http://127.0.0.1:SOLOYOLO_PORT, always on
+#   com.soloyolo.connectord  connectord sync, always on once an account is linked, restarted if it exits
 #   com.soloyolo.watch       one extraction pass every SOLOYOLO_WATCH_MINUTES
 #   com.soloyolo.digest      the morning message at SOLOYOLO_DIGEST_AT (the Mac's local time)
 #   com.soloyolo.telegram    applies your taps on it, once `python -m spike telegram pair` is done
@@ -12,10 +14,12 @@
 #   SOLOYOLO_DATA           store, device keys, logs              [~/.soloyolo]
 #   SOLOYOLO_PYTHON         a Python with spike/requirements.txt  [$REPO/.venv/bin/python, else python3]
 #   SOLOYOLO_CONNECTORD     the built connectord binary           [$REPO/connectord/connectord]
-#   SOLOYOLO_EXTRACTOR      claude-code | heuristic | api         [claude-code]
+#   SOLOYOLO_EXTRACTOR      claude-code | heuristic | api | open-model | council  [claude-code]
+#                           ($SOLOYOLO_DATA/env, written by install.sh, overrides it at run time)
 #   SOLOYOLO_TOP            at most this many chats per pass      [15]
 #   SOLOYOLO_WATCH_MINUTES  minutes between passes                [30]
 #   SOLOYOLO_DIGEST_AT      HH:MM                                 [07:30]
+#   SOLOYOLO_PORT           the app's port on 127.0.0.1           [8765]
 #   SOLOYOLO_NOTIFY         1 = also show a macOS notification    [1]
 #   SOLOYOLO_PATH           PATH for the jobs (must find claude)  [claude's and python's dirs + system]
 #   SOLOYOLO_AGENTS_DIR     where plists go                       [~/Library/LaunchAgents]
@@ -38,10 +42,11 @@ TOP=${SOLOYOLO_TOP:-15}
 WATCH_MINUTES=${SOLOYOLO_WATCH_MINUTES:-30}
 DIGEST_AT=${SOLOYOLO_DIGEST_AT:-07:30}
 NOTIFY=${SOLOYOLO_NOTIFY:-1}
+PORT=${SOLOYOLO_PORT:-8765}
 AGENTS=${SOLOYOLO_AGENTS_DIR:-$HOME/Library/LaunchAgents}
 DRY_RUN=${DRY_RUN:-0}
 JOB=$HERE/soloyolo-job.sh
-LABELS="com.soloyolo.connectord com.soloyolo.watch com.soloyolo.digest com.soloyolo.telegram"
+LABELS="com.soloyolo.serve com.soloyolo.connectord com.soloyolo.watch com.soloyolo.digest com.soloyolo.telegram"
 
 die() { echo "install-mac: $*" >&2; exit 1; }
 
@@ -58,7 +63,8 @@ done
 [ -x "$PYTHON" ] || die "no Python at '$PYTHON' (set SOLOYOLO_PYTHON)"
 "$PYTHON" -c 'import pydantic' 2>/dev/null || die "$PYTHON lacks pydantic: $PYTHON -m pip install -r $REPO/spike/requirements.txt"
 [ -x "$CONNECTORD" ] || die "no connectord at $CONNECTORD: (cd connectord && go build -o connectord ./cmd/connectord)"
-case $EXTRACTOR in claude-code | heuristic | api) ;; *) die "SOLOYOLO_EXTRACTOR must be claude-code, heuristic or api" ;; esac
+case $EXTRACTOR in claude-code | heuristic | api | open-model | council) ;; *) die "SOLOYOLO_EXTRACTOR must be claude-code, heuristic, api, open-model or council" ;; esac
+case $PORT in '' | *[!0-9]*) die "SOLOYOLO_PORT must be a whole number" ;; esac
 case $TOP in '' | *[!0-9]*) die "SOLOYOLO_TOP must be a whole number" ;; esac
 case $WATCH_MINUTES in '' | *[!0-9]*) die "SOLOYOLO_WATCH_MINUTES must be a whole number" ;; esac
 [ "$WATCH_MINUTES" -ge 5 ] || die "SOLOYOLO_WATCH_MINUTES must be at least 5"
@@ -79,7 +85,7 @@ fi
 if [ "$EXTRACTOR" = claude-code ] && ! PATH=$JOB_PATH command -v claude >/dev/null; then
 	die "claude (Claude Code CLI) is not on SOLOYOLO_PATH=$JOB_PATH. Install it, run \`claude\` once to log in, then re-run"
 fi
-[ -f "$DATA/soloyolo.db" ] || echo "install-mac: note: no store at $DATA/soloyolo.db yet. Link first: $CONNECTORD --data $DATA link --phone <your number>"
+[ -f "$DATA/soloyolo.db" ] || echo "install-mac: note: nothing linked yet. Link WhatsApp or Telegram from http://127.0.0.1:$PORT/welcome"
 
 # --- render ------------------------------------------------------------------------------------
 # A value goes into XML (escape & < >), through sed (escape \ & and the | delimiter).
@@ -102,6 +108,7 @@ for label in $LABELS; do
 		-e "s|@EXTRACTOR@|$EXTRACTOR|g" \
 		-e "s|@TOP@|$TOP|g" \
 		-e "s|@NOTIFY@|$NOTIFY|g" \
+		-e "s|@PORT@|$PORT|g" \
 		-e "s|@PATH@|$(esc "$JOB_PATH")|g" \
 		-e "s|@WATCH_SECONDS@|$((WATCH_MINUTES * 60))|g" \
 		-e "s|@DIGEST_HOUR@|$DIGEST_HOUR|g" \
@@ -138,8 +145,9 @@ for label in $LABELS; do
 done
 cat <<EOF
 
-Installed. connectord is syncing now; a pass runs every $WATCH_MINUTES min; the digest at $DIGEST_AT.
-  Logs:     $DATA/logs/{connectord,watch,digest}.log
+Installed. The app is on http://127.0.0.1:$PORT; connectord syncs once an account is linked;
+a pass runs every $WATCH_MINUTES min; the digest at $DIGEST_AT.
+  Logs:     $DATA/logs/{serve,connectord,watch,digest}.log
   Digest:   $DATA/digest/today.txt
   Run now:  launchctl kickstart $domain/com.soloyolo.digest
   Remove:   $HERE/uninstall-mac.sh

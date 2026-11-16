@@ -1,0 +1,22 @@
+# Template: scripts/install-linux.sh fills in the placeholders and writes it to ~/.config/systemd/user.
+# Always on: waits until an account is linked, then syncs; restarted whenever it exits, at most once a
+# minute, and never given up on (StartLimitIntervalSec=0), like launchd's KeepAlive + ThrottleInterval.
+[Unit]
+Description=soloyolo connectord sync (WhatsApp, Telegram)
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/bin/bash @JOB@ sync
+Restart=always
+RestartSec=60
+StandardOutput=append:@DATA@/logs/launchd.log
+StandardError=append:@DATA@/logs/launchd.log
+Environment="PATH=@PATH@" "LANG=C.UTF-8" "PYTHONUNBUFFERED=1"
+Environment="SOLOYOLO_REPO=@REPO@" "SOLOYOLO_DATA=@DATA@" "SOLOYOLO_PYTHON=@PYTHON@"
+Environment="SOLOYOLO_CONNECTORD=@CONNECTORD@" "SOLOYOLO_EXTRACTOR=@EXTRACTOR@" "SOLOYOLO_TOP=@TOP@"
+Environment="SOLOYOLO_NOTIFY=0" "SOLOYOLO_PORT=@PORT@"
+WorkingDirectory=@REPO@
+UMask=0077
+
+[Install]
+WantedBy=default.target

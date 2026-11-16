@@ -23,6 +23,7 @@
 		<key>LANG</key><string>en_US.UTF-8</string>
 		<key>SOLOYOLO_DATA</key><string>@DATA@</string>
 		<key>SOLOYOLO_CONNECTORD</key><string>@CONNECTORD@</string>
+		<key>SOLOYOLO_PYTHON</key><string>@PYTHON@</string><!-- to see whether anything is linked yet -->
 	</dict>
 	<key>WorkingDirectory</key><string>@DATA@</string>
 	<key>Umask</key><integer>63</integer><!-- 077: files it creates are yours only -->

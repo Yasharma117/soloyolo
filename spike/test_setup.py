@@ -105,7 +105,7 @@ class SetupTest(unittest.TestCase):
         setup._SETUPS.clear()
         code, s = self.post("whatsapp", {"phone": "919800000000"})
         self.assertEqual((code, s["whatsapp"]["state"], s["ready"]), (200, "error", False))
-        self.assertIn("setup-mac.sh", s["whatsapp"]["message"])
+        self.assertIn("install line", s["whatsapp"]["message"])
         setup._SETUPS.clear()
 
     def test_import_reads_an_export_from_downloads(self):

@@ -44,7 +44,7 @@ READERS = ("claude-code", "heuristic")  # Claude through your Claude Code login,
 READ_TOP = 15  # chats per pass, most active first: what the launchd job reads too (SOLOYOLO_TOP)
 READ_MIN = 4  # shorter threads are never read (`watch --min-messages`), so they don't count as waiting
 IDLE_READ = {"state": "idle", "extractor": None, "total": 0, "done": 0, "failed": 0, "new": 0, "message": None, "finished": None}
-NOT_BUILT = "connectord isn't built yet. Run scripts/setup-mac.sh on your Mac, then try again."
+NOT_BUILT = "connectord isn't installed yet. Run the install line from the README again, then try again."
 
 
 class Setup:

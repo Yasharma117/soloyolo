@@ -4,6 +4,7 @@ import json
 import os
 import plistlib
 import shutil
+import sqlite3
 import stat
 import subprocess
 import sys
@@ -302,7 +303,7 @@ class MacScriptsTest(unittest.TestCase):
     def test_install_renders_valid_plists_with_escaped_paths(self):
         self.sh("install-mac.sh")
         got = self.plists()
-        self.assertEqual(set(got), {"com.soloyolo.connectord.plist", "com.soloyolo.watch.plist",
+        self.assertEqual(set(got), {"com.soloyolo.serve.plist", "com.soloyolo.connectord.plist", "com.soloyolo.watch.plist",
                                     "com.soloyolo.digest.plist", "com.soloyolo.telegram.plist"})
         sync, watch, dig = (got[f"com.soloyolo.{n}.plist"] for n in ("connectord", "watch", "digest"))
         self.assertEqual(sync["ProgramArguments"], ["/bin/bash", str(SCRIPTS / "soloyolo-job.sh"), "sync"])
@@ -379,7 +380,31 @@ class MacScriptsTest(unittest.TestCase):
         self.assertIn("skipped", p.stdout)
         self.assertTrue((self.data / ".extract.lock").exists())  # not ours to remove
 
+    def link_account(self):
+        """What connectord leaves once a link finished: an account row with the network's id for you."""
+        self.data.mkdir(parents=True, exist_ok=True)
+        conn = sqlite3.connect(self.data / "soloyolo.db")
+        conn.execute("CREATE TABLE IF NOT EXISTS account (network TEXT, remote_user TEXT)")
+        conn.execute("INSERT INTO account VALUES ('whatsapp', '919800000000@s.whatsapp.net')")
+        conn.commit()
+        conn.close()
+
+    def test_sync_waits_until_an_account_is_linked(self):
+        # Before the app's setup screen has linked anything, a running connectord would make it refuse to link.
+        p = subprocess.Popen(["bash", str(SCRIPTS / "soloyolo-job.sh"), "sync"], env=self.env(),
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        try:
+            with self.assertRaises(subprocess.TimeoutExpired):
+                p.wait(timeout=2)
+        finally:
+            os.killpg(p.pid, 9)
+            p.wait()
+        log = (self.data / "logs" / "connectord.log").read_text()
+        self.assertIn("waiting", log)
+        self.assertNotIn("account.status", log)  # connectord never started
+
     def test_sync_log_drops_message_text_and_keeps_status(self):
+        self.link_account()
         self.sh("soloyolo-job.sh", "sync")
         log = self.data / "logs" / "connectord.log"
         for _ in range(50):  # the filter runs beside connectord and may finish a moment later

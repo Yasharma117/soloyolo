@@ -1,14 +1,16 @@
 #!/bin/bash
-# What each launchd agent runs: soloyolo-job.sh {sync|watch|digest|telegram}. Settings come from the
-# environment the plist sets (scripts/install-mac.sh writes it). Works on bash 3.2 (macOS /bin/bash).
+# What each background job runs: soloyolo-job.sh {sync|watch|digest|telegram|serve}. Settings come from
+# the environment the launchd plist or systemd unit sets (scripts/install-mac.sh, scripts/install-linux.sh),
+# then from $SOLOYOLO_DATA/env (below). Works on bash 3.2 (macOS /bin/bash).
 #
-#   sync    connectord, always on. Live-message lines carry message text, so they are dropped
-#           before the log; status and errors are kept.
+#   sync    connectord, always on, once an account is linked. Live-message lines carry message text, so
+#           they are dropped before the log; status and errors are kept.
 #   watch   one extraction pass over the chats that changed, if no other pass is running.
 #   digest  one fresh pass, then the morning message to $DATA/digest/today.txt, and a local
 #           macOS notification when SOLOYOLO_NOTIFY=1. With Telegram paired, also sends it there
 #           (the 1-3 item lines only, never message text).
 #   telegram  applies your taps on that message as they come; exits cleanly if not paired.
+#   serve   the app and its setup screen on http://127.0.0.1:$SOLOYOLO_PORT (8765).
 set -euo pipefail
 
 DATA=${SOLOYOLO_DATA:?SOLOYOLO_DATA is not set}
@@ -17,6 +19,28 @@ LOGS="$DATA/logs"
 LABEL_SYNC=com.soloyolo.connectord
 umask 077
 mkdir -p "$LOGS" "$DATA/digest"
+
+# $DATA/env holds the reader chosen at install (install.sh), and an API key if there is one: that's why it
+# is mode 600 and read here rather than written into the plist or unit. It is read as KEY=value lines and
+# never run as a script. It comes last, so a reader changed there takes effect at the next pass without
+# reinstalling. Only SOLOYOLO_* (not SOLOYOLO_DATA, already decided) and OPENROUTER_API_KEY are taken.
+load_env() {
+	local f=${SOLOYOLO_ENV_FILE:-$DATA/env} line key val
+	[ -f "$f" ] || return 0
+	while IFS= read -r line || [ -n "$line" ]; do
+		case $line in '' | '#'*) continue ;; esac
+		key=${line%%=*}
+		val=${line#*=}
+		[ "$key" != "$line" ] || continue
+		case $key in SOLOYOLO_DATA | *[!A-Z0-9_]*) continue ;; SOLOYOLO_* | OPENROUTER_API_KEY) ;; *) continue ;; esac
+		case $val in # one pair of surrounding quotes, if there are
+		\"*\") val=${val#\"}; val=${val%\"} ;;
+		\'*\') val=${val#\'}; val=${val%\'} ;;
+		esac
+		export "$key=$val"
+	done <"$f"
+}
+load_env
 
 stamp() { date '+%Y-%m-%d %H:%M:%S'; }
 
@@ -63,17 +87,40 @@ kick_sync_if_stuck() {
 	local last
 	[ -f "$LOGS/connectord.log" ] || return 0
 	last=$(grep -o '"state":"[a-z_]*"' "$LOGS/connectord.log" | tail -n 1 || true)
-	if [ "$last" = '"state":"error"' ] && command -v launchctl >/dev/null 2>&1; then
+	[ "$last" = '"state":"error"' ] || return 0
+	if command -v launchctl >/dev/null 2>&1; then
 		echo "$(stamp) connectord's last status was an error; restarting it"
 		echo "$(stamp) restarted by watch after a connect error" >>"$LOGS/connectord.log"
 		launchctl kickstart -k "gui/$(id -u)/$LABEL_SYNC" || true
+	elif command -v systemctl >/dev/null 2>&1; then
+		echo "$(stamp) connectord's last status was an error; restarting it"
+		echo "$(stamp) restarted by watch after a connect error" >>"$LOGS/connectord.log"
+		systemctl --user restart soloyolo-connectord.service || true
 	fi
+}
+
+# The app's setup screen links WhatsApp or Telegram by running a connectord of its own, which keeps
+# syncing afterwards, and it refuses to link while any other connectord runs (two sessions of one device
+# fight). So this job waits until an account is linked and no other connectord is up. When the app's stops
+# (the server restarted), this one takes over within a minute. Without SOLOYOLO_PYTHON (a plist from before
+# this check) it can't read the store, and starts as it always did.
+sync_ready() {
+	if command -v pgrep >/dev/null 2>&1 && pgrep -x connectord >/dev/null 2>&1; then return 1; fi
+	[ -n "${SOLOYOLO_PYTHON:-}" ] || return 0
+	[ -f "$DB" ] || return 1
+	"$SOLOYOLO_PYTHON" -c 'import sqlite3, sys
+c = sqlite3.connect("file:" + sys.argv[1] + "?mode=ro", uri=True)
+sys.exit(0 if c.execute("SELECT 1 FROM account WHERE length(remote_user) > 0").fetchone() else 1)' "$DB" 2>/dev/null
 }
 
 case "${1:-}" in
 sync)
 	rotate "$LOGS/connectord.log"
 	bin=${SOLOYOLO_CONNECTORD:?SOLOYOLO_CONNECTORD is not set}
+	if ! sync_ready; then
+		echo "$(stamp) waiting: nothing linked yet, or the app's own connectord is syncing" >>"$LOGS/connectord.log"
+		while ! sync_ready; do sleep 30; done
+	fi
 	echo "$(stamp) connectord starting" >>"$LOGS/connectord.log"
 	# exec: connectord itself is the process launchd watches and restarts. grep -v drops the
 	# per-message "event" notifications (they hold message text); everything else is kept.
@@ -110,8 +157,13 @@ telegram)
 	fi
 	cd "${SOLOYOLO_REPO:?}" && exec "${SOLOYOLO_PYTHON:?}" -m spike --db "$DB" telegram listen
 	;;
+serve)
+	rotate "$LOGS/serve.log"
+	echo "$(stamp) serve starting" >>"$LOGS/serve.log"
+	cd "${SOLOYOLO_REPO:?}" && exec "${SOLOYOLO_PYTHON:?}" -m spike --db "$DB" serve --port "${SOLOYOLO_PORT:-8765}"
+	;;
 *)
-	echo "usage: $0 {sync|watch|digest|telegram}" >&2
+	echo "usage: $0 {sync|watch|digest|telegram|serve}" >&2
 	exit 2
 	;;
 esac
