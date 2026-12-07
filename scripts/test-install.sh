@@ -6,6 +6,9 @@
 set -euo pipefail
 
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+# The throwaway HOME must be the only home in play. The installers follow XDG_CONFIG_HOME (as they should), and
+# CI runners set it, so left alone the units would be written into the runner's real config, not the fake HOME.
+unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 fails=0
