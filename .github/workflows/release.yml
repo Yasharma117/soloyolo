@@ -1,0 +1,119 @@
+name: Release
+
+# What install.sh downloads: connectord for each platform, the web app, the code, and SHA256SUMS over all
+# of them (install.sh refuses any file whose checksum doesn't match). The Android APK is attached to the
+# same release by mobile.yml.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, e.g. v0.1.0 (created at this commit if it doesn't exist yet)"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  connectord:
+    name: connectord ${{ matrix.goos }}-${{ matrix.goarch }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { goos: darwin, goarch: arm64 }
+          - { goos: darwin, goarch: amd64 }
+          - { goos: linux, goarch: arm64 }
+          - { goos: linux, goarch: amd64 }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: connectord/go.mod
+          cache-dependency-path: connectord/go.sum
+      # Pure Go (the SQLite driver is modernc.org/sqlite), so one Linux runner cross-compiles all four.
+      # The Go linker ad-hoc signs darwin/arm64 binaries, which is what Apple silicon needs to run them.
+      - name: build
+        working-directory: connectord
+        env:
+          CGO_ENABLED: "0"
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+        run: |
+          mkdir -p ../dist
+          go build -trimpath -ldflags="-s -w" -o "../dist/connectord-$GOOS-$GOARCH" ./cmd/connectord
+      - uses: actions/upload-artifact@v4
+        with:
+          name: connectord-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: dist/
+          if-no-files-found: error
+
+  web:
+    name: web app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci # the workspace: mobile/ and packages/design-system
+      - run: bash scripts/build-app.sh
+      - run: mkdir -p dist && cp mobile/dist-web/app.html dist/soloyolo-web.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    name: publish
+    needs: [connectord, web]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release and upload to it
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: check the tag
+        run: |
+          echo "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$' ||
+            { echo "tag must look like v1.2.3 (got $TAG)"; exit 1; }
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: package the code, write SHA256SUMS
+        run: |
+          chmod 755 dist/connectord-*
+          bash scripts/package-release.sh dist "$TAG"
+      - name: test install.sh against these exact files
+        run: |
+          home=$(mktemp -d)
+          HOME=$home SOLOYOLO_RELEASE_DIR=$PWD/dist SOLOYOLO_READER=later DRY_RUN=1 bash install.sh
+          "$home/.soloyolo/app/connectord/connectord" --help 2>&1 | grep -q -- -data
+      - name: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # mobile.yml may have made the release first (it attaches the APK): then upload into it.
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes \
+              --target "$GITHUB_SHA" ||
+              gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+          fi

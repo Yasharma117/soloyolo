@@ -1,0 +1,11 @@
+# Template: scripts/install-linux.sh fills in the placeholders and writes it to ~/.config/systemd/user.
+# Every @WATCH_MINUTES@ minutes, counted from the end of the last pass; the first 5 minutes after start.
+[Unit]
+Description=soloyolo reading pass every @WATCH_MINUTES@ min
+
+[Timer]
+OnActiveSec=5min
+OnUnitInactiveSec=@WATCH_MINUTES@min
+
+[Install]
+WantedBy=timers.target
