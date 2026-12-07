@@ -75,8 +75,9 @@ extract_pass() {
 	echo "$(stamp) pass (${SOLOYOLO_EXTRACTOR:-heuristic})"
 	# A failed person (a usage limit, a timeout) keeps its old items and stays "changed", so the
 	# next pass retries it. Never fatal here.
+	# "$@": the digest passes --quiet 0, so the morning message counts chats that are still moving.
 	(cd "$repo" && "$py" -m spike --db "$DB" watch --once --extractor "${SOLOYOLO_EXTRACTOR:-heuristic}" \
-		--top "${SOLOYOLO_TOP:-15}") || echo "$(stamp) pass exited $?"
+		--top "${SOLOYOLO_TOP:-15}" --quiet "${SOLOYOLO_QUIET_MINUTES:-60}" "$@") || echo "$(stamp) pass exited $?"
 	rmdir "$LOCK" 2>/dev/null || true
 	trap - EXIT
 }
@@ -135,7 +136,7 @@ watch)
 	;;
 digest)
 	rotate "$LOGS/digest.log"
-	extract_pass
+	extract_pass --quiet 0
 	out="$DATA/digest/today.txt"
 	(cd "${SOLOYOLO_REPO:?}" && "${SOLOYOLO_PYTHON:?}" -m spike --db "$DB" digest --out "$out" >/dev/null)
 	cp "$out" "$DATA/digest/$(date +%Y-%m-%d).txt"

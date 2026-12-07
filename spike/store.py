@@ -227,16 +227,54 @@ class Store:
         ).fetchall()
         return rows[::-1]
 
-    def mark_read(self, person_id: int) -> None:
-        """Nothing in the window to read (every message is older): don't count them as changed again."""
+    def thread_since(self, person_id: int, after_id: int, context: int, limit: int | None = None,
+                     since: float | None = None, keep: Iterable[int] = ()) -> list[sqlite3.Row]:
+        """What a re-read needs, oldest first: the messages stored after `after_id` (the newest `limit` of them,
+        none before `since`), the `context` messages just before the first of those, and the messages whose ids
+        are in `keep` (the sources of open items, so the reader can see what it is asked to keep or drop).
+        Empty when nothing new is in the window."""
+        new = self.conn.execute(
+            "SELECT id, ts, from_me, text FROM message WHERE person_id = ? AND id > ? AND ts >= ?"
+            " ORDER BY ts DESC, id DESC LIMIT ?", (person_id, after_id, since or 0, limit or -1)).fetchall()
+        if not new:
+            return []
+        first = min(r["ts"] for r in new)
+        before = self.conn.execute(
+            "SELECT id, ts, from_me, text FROM message WHERE person_id = ? AND id <= ? AND ts <= ? AND ts >= ?"
+            " ORDER BY ts DESC, id DESC LIMIT ?", (person_id, after_id, first, since or 0, max(context, 0))).fetchall()
+        keep = [int(i) for i in keep]
+        kept = self.conn.execute(
+            f"SELECT id, ts, from_me, text FROM message WHERE person_id = ? AND id IN ({','.join('?' * len(keep))})",
+            (person_id, *keep)).fetchall() if keep else []
+        rows = {r["id"]: r for r in [*kept, *before, *new]}
+        return sorted(rows.values(), key=lambda r: (r["ts"], r["id"]))
+
+    def last_read(self, person_id: int) -> int | None:
+        """The newest message id the last read of this person covered; None if never read."""
+        row = self.conn.execute("SELECT last_message_id FROM extraction_run WHERE person_id = ?", (person_id,)).fetchone()
+        return row[0] if row else None
+
+    def newest_id(self, person_id: int) -> int | None:
+        return self.conn.execute("SELECT MAX(id) FROM message WHERE person_id = ?", (person_id,)).fetchone()[0]
+
+    def mark_read(self, person_id: int, up_to: int | None = None) -> None:
+        """Nothing worth reading (every message is older than the window, or the new ones can't hold an item):
+        don't count them as changed again. `up_to`: the newest id that was looked at (default: the newest)."""
+        up_to = up_to if up_to is not None else self.newest_id(person_id)
         with self.conn:
-            self.conn.execute(
-                "UPDATE extraction_run SET last_message_id = (SELECT MAX(id) FROM message WHERE person_id = ?)"
-                " WHERE person_id = ?", (person_id, person_id))
+            self.conn.execute("UPDATE extraction_run SET last_message_id = ? WHERE person_id = ?", (up_to, person_id))
             self.conn.execute(
                 "INSERT OR IGNORE INTO extraction_run(person_id, extractor, ran_at, last_message_id)"
-                " SELECT ?, 'none: nothing recent', ?, MAX(id) FROM message WHERE person_id = ?",
-                (person_id, time.time(), person_id))
+                " VALUES (?, 'none: nothing recent', ?, ?)", (person_id, time.time(), up_to))
+
+    def unread(self) -> list[sqlite3.Row]:
+        """Everyone with messages newer than their last read: person_id, the time of their chat's latest message
+        (`last_ts`) and of the oldest one not yet read (`first_unread_ts`). By row id, as changed_ids."""
+        return self.conn.execute(
+            "SELECT m.person_id, MAX(m.ts) AS last_ts,"
+            " MIN(CASE WHEN r.last_message_id IS NULL OR m.id > r.last_message_id THEN m.ts END) AS first_unread_ts"
+            " FROM message m LEFT JOIN extraction_run r ON r.person_id = m.person_id"
+            " GROUP BY m.person_id HAVING r.last_message_id IS NULL OR MAX(m.id) > r.last_message_id").fetchall()
 
     def changed_ids(self) -> list[int]:
         """People with messages newer than their last extraction read (or never extracted).

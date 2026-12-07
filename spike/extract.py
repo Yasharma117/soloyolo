@@ -67,6 +67,42 @@ def render(thread: Sequence) -> str:
     return "\n".join(line(m) for m in thread)
 
 
+# --- what can't start an item -----------------------------------------------------------
+# Most bursts in a busy chat are greetings, thanks, laughter, a photo or a sticker. None of those can start a
+# promise or an ask, so a chat whose new messages are all like that isn't sent to the reader, as long as it
+# has no open item a "thanks" or a photo might close. Deliberately narrow: "ok", "sure", "done", "haan", "great",
+# 👍 and 🙏 can accept an offer, which makes a promise, so they are always read; so is any script this list
+# doesn't know (a Devanagari "ठीक है" is "ok").
+_MARKERS = re.compile(r"\[[^\]\n]{1,40}\]")  # [photo], [call], [voice note], [sticker]
+_YES_EMOJI = re.compile("[\U0001F44D\U0001F44C✅\U0001F91D\U0001F197\U0001F4AF\U0001F64F]")  # 👍 👌 ✅ 🤝 🆗 💯 🙏
+_SMALL_TALK = {
+    "hi", "hey", "hello", "hiya", "yo", "gm", "gn", "morning", "good morning", "good night", "good evening",
+    "good afternoon", "night", "thanks", "thank you", "thank you so much", "thanks a lot", "thanks so much", "thx",
+    "ty", "tysm", "welcome", "you re welcome", "your welcome", "namaste", "happy birthday", "hbd", "many happy returns",
+    "congrats", "congratulations", "same to you", "lol", "lmao", "rofl",
+}  # not "great", "cool" or "nice": each can accept an offer ("Want an intro to Priya?" "Great!")
+_LAUGH = re.compile(r"^(?:a?(?:h+a+)+h*|(?:h+e+)+h*|(?:h+i+){2,}|l+o+l+|lm+f?a+o+)$")
+
+
+def small_talk(text: str | None) -> bool:
+    """True when a message can't start a promise or an ask: only markers, emoji or punctuation, or only a
+    greeting, thanks or laughter (in Latin script)."""
+    if not text:
+        return True
+    if _YES_EMOJI.search(text):
+        return False
+    rest = _MARKERS.sub(" ", text)
+    if any(ch.isalnum() and not ch.isascii() for ch in rest):
+        return False  # letters outside ASCII: a script the list below doesn't cover
+    words = re.findall(r"[a-z0-9]+", rest.lower())
+    if not words:
+        return True
+    phrase = " ".join(words)
+    squeeze = re.sub(r"(.)\1+", r"\1", phrase)  # "hiii", "thankss", "gooood morning"
+    return phrase in _SMALL_TALK or squeeze in {re.sub(r"(.)\1+", r"\1", s) for s in _SMALL_TALK} \
+        or all(_LAUGH.match(w) for w in words)
+
+
 # --- heuristic -------------------------------------------------------------------------
 _PROMISE = re.compile(
     r"\b(i'll|i will|i'm going to|im going to|let me|i can|will do|i'll make sure to)\s+"

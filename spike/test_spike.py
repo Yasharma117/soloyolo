@@ -594,6 +594,111 @@ class LiveStoreTest(unittest.TestCase):
             st.close()
 
 
+class ReadVolumeTest(unittest.TestCase):
+    """What a live pass sends: a chat once it has gone quiet, only what's new in it, and nothing for small talk."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.st = Store(Path(self.tmp.name) / "s.db")
+        self.now = time.time()
+        self.n = 0
+
+    def tearDown(self):
+        self.st.close()
+        self.tmp.cleanup()
+
+    def add(self, handle, ago, text, me=False):
+        M = type("M", (), {})
+        m = M()
+        self.n += 1
+        m.guid, m.handle, m.ts, m.from_me, m.text = f"g{self.n}", handle, self.now - ago, me, text
+        self.st.add_messages("whatsapp", [m], {handle: handle.title()})
+
+    def pid(self, handle):
+        return next(p["id"] for p in self.st.people() if p["name"] == handle.title())
+
+    def run_pass(self, results=(), **kw):
+        """One extract pass with a reader that takes earlier items; returns the threads it was sent."""
+        from spike.__main__ import extract
+        sent = []
+
+        class Fake(HeuristicExtractor):
+            remote = False
+            name = "fake"
+
+            def extract(self, thread, prior=None):
+                sent.append([m["text"] for m in thread])
+                return results[len(sent) - 1] if len(results) >= len(sent) else Extraction(commitments=[], topics=[])
+        stats = {}
+        with mock.patch("sys.stdout"):
+            extract(self.st, "heuristic", 1000, changed=True, ex=Fake(), stats=stats, **kw)
+        return sent, stats
+
+    def test_small_talk(self):
+        from spike.extract import small_talk
+        for text in ["hi", "Hiii!!", "Good morning 🌞", "gm", "thanks", "Thank you so much!", "hahaha", "lol 😂", "[photo]",
+                     "[sticker]", "🎉🎉", "", "Happy birthday!!", "[call]"]:
+            self.assertTrue(small_talk(text), text)
+        for text in ["ok", "sure", "done", "👍", "🙏", "great!", "ठीक है", "haan", "I'll send it", "[photo] here's the lease",
+                     "can you call me", "thanks, will send tonight", "hi, can you send the deck?"]:
+            self.assertFalse(small_talk(text), text)
+
+    def test_reads_a_chat_once_it_goes_quiet_or_has_waited_too_long(self):
+        from spike.__main__ import settled
+        self.add("busy", 600, "are we still on for friday")          # 10 minutes ago: still moving
+        self.add("done", 7200, "I'll send the deck tonight")          # 2 hours ago: quiet
+        self.add("chatty", 8 * 3600, "can you send the lease")        # unread for 8 hours...
+        self.add("chatty", 60, "also the receipt")                    # ...but still moving
+        ready, moving = settled(self.st, quiet=3600, max_wait=6 * 3600, now=self.now)
+        self.assertEqual(sorted(ready), sorted([self.pid("done"), self.pid("chatty")]))
+        self.assertEqual(moving, 1)
+        self.assertEqual(len(settled(self.st, quiet=0, max_wait=None, now=self.now)[0]), 3)
+
+    def test_a_reread_sends_only_whats_new_with_context_and_open_sources(self):
+        for i in range(50):
+            self.add("sam", 20 * 86400 - i * 3600, f"old {i}")
+        self.add("sam", 9 * 86400, "I'll send the lease", me=True)
+        for i in range(10):
+            self.add("sam", 8 * 86400 - i, f"later {i}")
+        first, _ = self.run_pass(context=5)
+        self.assertEqual(len(first[0]), 61)  # never read before: the whole window
+        lease_id = next(m["id"] for m in self.st.thread(self.pid("sam")) if m["text"] == "I'll send the lease")
+        lease = Commitment(kind="promise", owner="me", action="Send the lease", due=None, status="open",
+                           source_message_id=lease_id, done_message_id=None)
+        self.st.replace_extraction(self.pid("sam"), [lease.model_dump()], [], "fake",
+                                   last_message_id=self.st.newest_id(self.pid("sam")))
+        self.add("sam", 3600, "new one")
+        sent, stats = self.run_pass(context=5)
+        self.assertEqual(sent[0], ["I'll send the lease", "later 5", "later 6", "later 7", "later 8", "later 9", "new one"])
+        self.assertEqual((stats["read"], stats["messages"]), (1, 7))
+        self.assertEqual(self.run_pass(context=5)[0], [])  # nothing new since: not read again
+
+    def test_small_talk_is_not_sent_unless_an_item_is_open(self):
+        self.add("ravi", 7200, "Good morning!")
+        self.add("ravi", 7100, "[photo]")
+        sent, stats = self.run_pass(context=30)
+        self.assertEqual((sent, stats["small_talk"]), ([], 1))
+        self.assertEqual(self.st.changed_ids(), [])  # marked read: not looked at again
+        self.add("ravi", 7000, "can you send the photos from goa?")
+        ask = Commitment(kind="ask", owner="me", action="Send Ravi the Goa photos", due=None, status="open",
+                         source_message_id=self.st.newest_id(self.pid("ravi")), done_message_id=None)
+        sent, _ = self.run_pass([Extraction(commitments=[ask], topics=[])], context=30)
+        self.assertEqual(len(sent), 1)
+        self.add("ravi", 60, "[photo]")  # could be the photos: read, because the ask is open
+        sent, _ = self.run_pass(context=30)
+        self.assertEqual(sent[0][-1], "[photo]")
+
+    def test_an_old_dated_message_from_history_sync_is_not_reread_every_pass(self):
+        self.add("papa", 3600, "I'll send the PG address tonight")
+        self.assertEqual(len(self.run_pass()[0]), 1)
+        self.add("papa", 400 * 86400, "from last year")  # history sync: a new row with an old date, outside the window
+        self.assertEqual(len(self.run_pass(context=30)[0]), 0)  # nothing in the window is new: marked read, no call
+        self.assertEqual(self.st.changed_ids(), [])
+        self.add("papa", 401 * 86400, "from the year before")
+        self.assertEqual(len(self.run_pass()[0]), 1)  # a full read re-reads the window once...
+        self.assertEqual(self.st.changed_ids(), [])  # ...and then not every pass, as it did before
+
+
 class ClosureTest(unittest.TestCase):
     """The cross-chat pass suggests; it never closes, never re-asks, and only sends what it must."""
 

@@ -12,7 +12,7 @@ from pathlib import Path
 from . import (chatdb, closure, fixture, instagram_export, json_import, linkedin_export, linkedin_live, nudge, priority,
                reconcile, sms, whatsapp_export, x_export)
 from .council import Council
-from .extract import ClaudeCodeExtractor, ClaudeExtractor, HeuristicExtractor, OpenModelExtractor
+from .extract import ClaudeCodeExtractor, ClaudeExtractor, HeuristicExtractor, OpenModelExtractor, small_talk
 from .store import Store
 
 DEFAULT_DB = "soloyolo.db"
@@ -33,38 +33,89 @@ EXTRACTORS = {"heuristic": HeuristicExtractor, "claude-code": ClaudeCodeExtracto
 WINDOW_DAYS = 60
 
 
+def settled(store: Store, quiet: float, max_wait: float | None, now: float | None = None) -> tuple[list[int], int]:
+    """(people whose chat has gone quiet, how many changed chats are still moving).
+
+    A chat is read once it has gone `quiet` seconds without a message, so a conversation is read once per
+    burst instead of once per pass it changed in. One that never stops moving is read anyway once its oldest
+    unread message is `max_wait` seconds old. History sync delivers old messages: those are quiet already."""
+    now = now or time.time()
+    ready, moving = [], 0
+    for r in store.unread():
+        if not quiet or r["last_ts"] <= now - quiet or (max_wait and (r["first_unread_ts"] or now) <= now - max_wait):
+            ready.append(r["person_id"])
+        else:
+            moving += 1
+    return ready, moving
+
+
 def extract(store: Store, kind: str, window: int, only: int | None = None, top: int | None = None,
-            changed: bool = False, min_messages: int = 1, ex=None, days: float = WINDOW_DAYS) -> int:
+            changed: bool = False, min_messages: int = 1, ex=None, days: float = WINDOW_DAYS,
+            context: int | None = None, quiet: float = 0, max_wait: float | None = None,
+            stats: dict | None = None) -> int:
     """Returns how many people failed. One failure (a refusal, a timeout) never stops the rest.
 
     `top` limits the run to the N most active people (the viewer's ranking), so a first pass with
     a Claude extractor costs a few dozen calls, not one per person you've ever texted.
     `changed` skips anyone with no new messages since they were last read: a live store only
-    pays for chats that moved. `min_messages` skips one-line threads (a stray "hi", a business).
+    pays for chats that moved; with `quiet` (seconds), only those that have stopped moving (see settled).
+    `min_messages` skips one-line threads (a stray "hi", a business).
     Each thread is read by time (the last `days`), capped at `window` messages: on a live store a
     count alone covered three weeks of a busy chat once calls and photos came through.
+
+    `context`: a chat read before is sent only from where the last read stopped, with this many messages
+    before that for context and the messages its open items came from, instead of the whole window. The
+    earlier items go with it, so what the last read found is kept (spike/reconcile.py). None reads it all.
+    With a reader that takes earlier items, new messages that can't start an item (greetings, thanks, a photo:
+    extract.small_talk) are marked read without a call, unless an open item is waiting for them to close it.
+
+    `stats`, when given, gets counts for the log: chats read, messages and characters sent, chats skipped as
+    small talk, and changed chats still moving. Counts only, never text.
     """
     ex = ex or EXTRACTORS[kind]()
+    stats = stats if stats is not None else {}
+    for k in ("read", "messages", "chars", "small_talk", "moving"):
+        stats.setdefault(k, 0)
     failed = 0
     people = {p["id"]: p for p in store.people()}
     if only:
         ids = [only]
     else:
-        ids = store.changed_ids() if changed else store.person_ids()
+        if changed and quiet:
+            ids, stats["moving"] = settled(store, quiet, max_wait)
+        else:
+            ids = store.changed_ids() if changed else store.person_ids()
         muted = store.muted()  # never sent for extraction; `mute --undo` to read it again
         ids = [i for i in ids if i in people and people[i]["count"] >= min_messages and i not in muted]
         if top:
             ids = sorted(ids, key=lambda i: -people[i]["score"])[:top]
+    since = time.time() - days * 86400
     for pid in ids:
-        thread = [dict(r) for r in store.thread(pid, limit=window, since=time.time() - days * 86400)]
+        newest = store.newest_id(pid)  # what this read covers, even what it can't send (older than the window)
+        takes_prior = _takes_prior(ex)
+        # A model re-reading a chat sees what it found last time, so the list doesn't flicker
+        # (spike/reconcile.py). The heuristic gives the same answer every time and just replaces.
+        prior = store.items(pid) if takes_prior else []
+        last = store.last_read(pid) if context is not None and takes_prior else None
+        if last is not None:
+            keep = [c["source_message_id"] for c in prior if c["status"] == "open"]
+            thread = [dict(r) for r in store.thread_since(pid, last, context, limit=window, since=since, keep=keep)]
+        else:
+            thread = [dict(r) for r in store.thread(pid, limit=window, since=since)]
         if not thread:
-            store.mark_read(pid)  # all older than the window: nothing to read, and not "changed" again
+            store.mark_read(pid, newest)  # all older than the window: nothing to read, and not "changed" again
+            continue
+        unread = [r for r in thread if last is None or r["id"] > last]
+        if takes_prior and not any(c["status"] == "open" for c in prior) \
+                and all(small_talk(r["text"]) for r in unread):
+            store.mark_read(pid, newest)
+            stats["small_talk"] += 1
             continue
         if getattr(ex, "remote", True):  # unknown extractors are assumed to send text
             store.record_disclosure(pid, ex.name)  # before sending, so a failed call is still on record
-        # A model re-reading a chat sees what it found last time, so the list doesn't flicker
-        # (spike/reconcile.py). The heuristic gives the same answer every time and just replaces.
-        prior = store.items(pid) if _takes_prior(ex) else []
+        stats["read"] += 1
+        stats["messages"] += len(thread)
+        stats["chars"] += sum(len(r["text"] or "") for r in thread)
         try:
             result = ex.extract(thread, prior=prior) if prior else ex.extract(thread)
         except Exception as err:  # keep going; rerun with --person to retry one
@@ -74,7 +125,10 @@ def extract(store: Store, kind: str, window: int, only: int | None = None, top: 
         m = reconcile.merge(prior, result, store.decided_by_you(pid))
         for old, new in m.rekeys:
             store.rekey(pid, old, new)
-        store.replace_extraction(pid, m.items, result.topics, ex.name, last_message_id=max(r["id"] for r in thread))
+        # The newest id at the start, not the newest sent: a message history sync stored with an old date (out
+        # of the window) would otherwise stay "changed" and have the whole chat read again every pass.
+        store.replace_extraction(pid, m.items, result.topics, ex.name,
+                                 last_message_id=max(newest or 0, max(r["id"] for r in thread)))
         churn = f"; kept {m.kept}, carried {m.carried}, dropped {len(m.dropped)}, new {m.new}" if prior else ""
         print(f"person {pid}: {len(m.items)} commitments ({ex.name}{churn})")
         for old, why in m.dropped:
@@ -89,16 +143,24 @@ def _takes_prior(ex) -> bool:
 
 
 def watch(store: Store, a) -> int:
-    """Passes until Ctrl-C. Each reads only the chats that changed, so a quiet hour costs nothing."""
+    """Passes until Ctrl-C. Each reads only the chats that changed and have since gone quiet, and only what's
+    new in them, so a quiet hour costs nothing and a busy chat costs one read per burst."""
     ex = EXTRACTORS[a.extractor]()
     seen = {(c["person_id"], c["source_message_id"], c["owner"]) for c in store.open_items()}
+    quiet = getattr(a, "quiet", 0) * 60
+    max_wait = getattr(a, "max_wait", 0) * 60 or None
+    context = None if getattr(a, "full", True) else getattr(a, "context", 30)
     while True:
         stamp = datetime.now().strftime("%H:%M")
         changed = store.changed_ids()
         if changed:
             print(f"[{stamp}] {len(changed)} chats changed; reading up to {a.top}")
+            stats: dict = {}
             extract(store, a.extractor, a.window, top=a.top, changed=True, min_messages=a.min_messages, ex=ex,
-                    days=a.days)
+                    days=a.days, context=context, quiet=quiet, max_wait=max_wait, stats=stats)
+            # Counts only, for the read volume and its cost (docs/CLOUD.md); about 4 characters to a token.
+            print(f"[{stamp}] read {stats['read']} chats, {stats['messages']} messages, ~{stats['chars'] // 4} tokens"
+                  f" of chat; {stats['small_talk']} only small talk; {stats['moving']} still moving")
             close_with_sms(store)
             for c in store.open_items():
                 key = (c["person_id"], c["source_message_id"], c["owner"])
@@ -230,6 +292,15 @@ def main(argv: list[str] | None = None) -> int:
     wt.add_argument("--min-messages", type=int, default=4, help="skip threads shorter than this")
     wt.add_argument("--window", type=int, default=1000)
     wt.add_argument("--days", type=float, default=WINDOW_DAYS)
+    wt.add_argument("--quiet", type=float, default=60,
+                    help="read a chat once it has had no message for this many minutes, so a conversation is read "
+                         "once, not every pass it moved in; 0 reads every changed chat now (default %(default)s)")
+    wt.add_argument("--max-wait", type=float, default=360,
+                    help="but never leave a new message unread longer than this many minutes (default %(default)s)")
+    wt.add_argument("--context", type=int, default=30,
+                    help="send a chat read before from where the last read stopped, with this many earlier messages "
+                         "for context (default %(default)s)")
+    wt.add_argument("--full", action="store_true", help="send the whole window every time, as before --context")
     wt.add_argument("--once", action="store_true", help="one pass, then exit")
 
     sub.add_parser("show", help="print people and what each side owes")

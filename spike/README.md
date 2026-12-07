@@ -106,7 +106,20 @@ python -m spike --db ~/.soloyolo/soloyolo.db watch --extractor claude-code
 ```
 
 Every 10 minutes this reads only the chats that changed, at most 30 per pass and none shorter than 4 messages.
-It prints new items, and `serve` shows them. To stop, remove the device on the phone (**Linked devices** → the
+It prints new items, and `serve` shows them. To keep the number of reads down (what a paid reader charges for):
+
+- A chat is read once it has had no message for an hour (`--quiet 60`), so a conversation is read once per
+  burst, not every pass it moved in. A chat that never goes quiet is read anyway once a message has waited six
+  hours (`--max-wait 360`). The morning digest and the setup page's read button pass `--quiet 0`.
+- A chat read before is sent only from where the last read stopped, with the 30 messages before that
+  (`--context 30`) and the messages its open items came from. The earlier items go with it, so nothing found
+  before is lost. `--full` sends the whole 60 days every time, as before.
+- New messages that can't start an item (greetings, thanks, laughter, a photo or sticker on its own) are marked
+  read without a call, unless the chat has an open item they might close. "ok", "sure", 👍 and 🙏 are always
+  read: they can accept an offer.
+
+Each pass logs counts, never text: `read 4 chats, 212 messages, ~3100 tokens of chat; 6 only small talk; 3 still
+moving`. To stop, remove the device on the phone (**Linked devices** → the
 device → **Log out**) and delete `~/.soloyolo`.
 
 **Risk:** this uses an unofficial client (whatsmeow). Reading as a linked device is ordinary personal use, but

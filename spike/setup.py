@@ -242,7 +242,9 @@ class Setup:
             self.reading = {**IDLE_READ, "state": "reading", "extractor": extractor}
             try:
                 self.reader = subprocess.Popen(
-                    [sys.executable, "-u", "-m", "spike", "--db", self.db, "watch", "--once", "--extractor", extractor, "--top", str(READ_TOP)],
+                    # You asked to read now, so --quiet 0: chats still moving are read too.
+                    [sys.executable, "-u", "-m", "spike", "--db", self.db, "watch", "--once", "--extractor", extractor, "--top", str(READ_TOP),
+                     "--quiet", "0"],
                     cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
             except OSError:
                 lock.rmdir()

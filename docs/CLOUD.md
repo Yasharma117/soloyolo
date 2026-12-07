@@ -24,7 +24,8 @@ Today a re-read sends the last 60 days of the chat, up to 1,000 messages: for a 
 more, to find the one or two new messages. And a chat that is busy all day changes in most 30-minute passes, so it is
 re-read four or more times a day.
 
-**Two changes** (estimated a day of work, not built):
+**Two changes** (built 7 December 2026: `watch --quiet` and `--context`, see spike/README.md; along with a
+small-talk filter that skips bursts of greetings, thanks and photos):
 
 1. **Read a chat once it has gone quiet**, for example an hour after its last message, instead of every pass it
    changed in. A conversation is read once per burst, not once per half hour.
@@ -198,7 +199,7 @@ joins.
 
 ## 5. Phases
 
-Step 0 now includes the two changes above: without them every other number in this plan is too high.
+Step 0 included the two changes above (now built): without them every other number in this plan is too high.
 
 
 | Step | What it unblocks | Main risk |
