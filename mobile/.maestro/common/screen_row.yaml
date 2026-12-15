@@ -5,6 +5,7 @@ appId: dev.soloyolo.app
     element: ${ROW}
     direction: DOWN
     timeout: 15000
+    centerElement: true
 - tapOn: ${ROW}
 - waitForAnimationToEnd:
     timeout: 3000

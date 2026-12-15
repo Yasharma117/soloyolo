@@ -18,11 +18,20 @@ if [ "${1:-}" != "" ]; then
 fi
 
 mkdir -p "$OUT/screenshots" "$OUT/debug"
+# The device log, for anything the app or Android says while the flows run (crashes, JS errors, slow starts)
+adb logcat -c 2>/dev/null || true
+adb logcat -v time > "$OUT/logcat.txt" 2>&1 &
+LOGCAT=$!
 # takeScreenshot writes next to where maestro runs, so run it from the screenshots folder
 ( cd "$OUT/screenshots" && maestro test "$HERE" \
     --format junit --output "$OUT/report.xml" \
     --test-output-dir "$OUT/debug" --debug-output "$OUT/debug" )
 code=$?
+
+kill "$LOGCAT" 2>/dev/null || true
+echo "--- app errors and warnings from logcat ---"
+grep -E "ReactNativeJS|AndroidRuntime|FATAL|ANR in|dev\.soloyolo" "$OUT/logcat.txt" | grep -vE " [DV]/" | tail -150 || true
+echo "--- end logcat ---"
 
 # Screenshots Maestro took on a failing step live under debug/; gather every PNG in one place too
 find "$OUT/debug" -name '*.png' -exec cp -n {} "$OUT/screenshots/" \; 2>/dev/null || true

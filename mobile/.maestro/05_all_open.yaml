@@ -30,19 +30,21 @@ tags: [all]
 - tapOn: "Money"
 - assertVisible: ".*rent for November.*"
 - takeScreenshot: 05_filter_money
-- scrollUntilVisible:
-    element: "Looks settled"
-    direction: RIGHT
-    timeout: 5000
-    optional: true
-- tapOn: "Looks settled"
-- takeScreenshot: 05_filter_looks_settled
-- scrollUntilVisible:
-    element: "All"
+- swipe:
+    from: "Money"
     direction: LEFT
-    timeout: 5000
-    optional: true
+- tapOn:
+    text: "Looks settled"
+    index: 0
+- assertVisible: "All open"
+- takeScreenshot: 05_filter_looks_settled
+- swipe:
+    from:
+      text: "Looks settled"
+      index: 0
+    direction: RIGHT
 - tapOn: "All"
+- assertVisible: "On today · 3"
 
 # Swipe a quiet row left: Still on
 - scrollUntilVisible:

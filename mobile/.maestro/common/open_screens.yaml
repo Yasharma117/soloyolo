@@ -3,9 +3,13 @@ appId: dev.soloyolo.app
 ---
 - tapOn:
     id: "tab-sources"
+- extendedWaitUntil:
+    visible: "Where soloyolo reads from.*"
+    timeout: 8000
 - scrollUntilVisible:
     element: "Every screen"
     direction: DOWN
     timeout: 20000
+    centerElement: true
 - tapOn: "Every screen"
 - assertVisible: "Each screen and state in the app.*"

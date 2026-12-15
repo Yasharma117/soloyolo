@@ -40,6 +40,7 @@ tags: [sources]
     element: "Match phone"
     direction: DOWN
     timeout: 8000
+    centerElement: true
 - tapOn: "Dark"
 - takeScreenshot: 06_appearance_dark
 - tapOn: "Light"
@@ -55,6 +56,7 @@ tags: [sources]
     element: "Nova \\(AI assistant\\): unmute or view"
     direction: DOWN
     timeout: 8000
+    centerElement: true
 - takeScreenshot: 06_sources_privacy_muted
 - tapOn: "Nova \\(AI assistant\\): unmute or view"
 - extendedWaitUntil:
@@ -73,6 +75,7 @@ tags: [sources]
     element: "Design system"
     direction: DOWN
     timeout: 8000
+    centerElement: true
 - tapOn: "Design system"
 - waitForAnimationToEnd:
     timeout: 3000

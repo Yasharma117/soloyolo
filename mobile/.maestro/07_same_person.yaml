@@ -21,21 +21,25 @@ tags: [merges]
     timeout: 5000
 - takeScreenshot: 07_merged
 - tapOn: "Undo"
-- extendedWaitUntil:
-    visible: "Priya N"
-    timeout: 5000
+- assertNotVisible: "Priya Nair"
 - tapOn:
     text: "Different people"
     index: 0
 - extendedWaitUntil:
     visible: "Kept as two people"
     timeout: 5000
-- tapOn:
-    text: "Different people"
-    index: 0
 - extendedWaitUntil:
     visible: "No one looks like a duplicate\\."
     timeout: 5000
 - takeScreenshot: 07_merges_empty
 - tapOn: "Back"
 - assertVisible: "Where soloyolo reads from.*"
+# Undo split them again: both are in People
+- tapOn:
+    id: "tab-people"
+- tapOn: "Search"
+- inputText: "priya"
+- assertVisible: "Priya Nair"
+- assertVisible: "Priya N"
+- hideKeyboard
+- takeScreenshot: 07_people_after_undo

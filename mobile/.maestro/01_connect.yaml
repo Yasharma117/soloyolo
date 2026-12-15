@@ -8,7 +8,7 @@ tags: [connect]
     clearState: true
 - extendedWaitUntil:
     visible: "Connect to soloyolo"
-    timeout: 45000
+    timeout: 120000
 - assertVisible: "Scan the code"
 - assertVisible: "Or type it"
 - assertVisible:

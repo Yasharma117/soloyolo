@@ -74,7 +74,9 @@ tags: [person]
     visible: "Mute Priya\\?"
     timeout: 5000
 - takeScreenshot: 04_mute_confirm
-- tapOn: "Cancel"
+- tapOn:
+    text: "Cancel"
+    leftOf: "Mute chat"
 - assertNotVisible: "Mute Priya\\?"
 - tapOn: "Mute"
 - tapOn: "Mute chat"

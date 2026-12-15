@@ -9,8 +9,15 @@ tags: [today]
 - assertVisible: ".*Agreement ka scan bhej dena.*"
 - assertVisible: ".*21 ki ticket kara dena.*"
 - assertVisible: ".*dig out Anand.s email.*"
-- assertVisible: "Swipe left when it.s done.*"
 - takeScreenshot: 02_today
+- scrollUntilVisible:
+    element: "Swipe left when it.s done.*"
+    direction: DOWN
+    timeout: 8000
+- scrollUntilVisible:
+    element: ".*Agreement ka scan bhej dena.*"
+    direction: UP
+    timeout: 8000
 
 # Tap a card: opens the person with that promise in focus
 - tapOn: ".*Agreement ka scan bhej dena.*"

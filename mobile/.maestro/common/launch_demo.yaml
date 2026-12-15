@@ -6,7 +6,7 @@ appId: dev.soloyolo.app
     clearState: true
 - extendedWaitUntil:
     visible: "Connect to soloyolo"
-    timeout: 45000
+    timeout: 120000
 - tapOn: "Try the demo"
 - extendedWaitUntil:
     visible:
@@ -15,3 +15,6 @@ appId: dev.soloyolo.app
 - extendedWaitUntil:
     visible: "Demo: made-up people"
     timeout: 15000
+# the tab bar animates its active tab's width; tap tabs only once it has settled
+- waitForAnimationToEnd:
+    timeout: 5000

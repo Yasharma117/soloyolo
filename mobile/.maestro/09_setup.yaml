@@ -19,6 +19,7 @@ tags: [setup]
     element: "Read on Mac"
     direction: DOWN
     timeout: 8000
+    centerElement: true
 - takeScreenshot: 09_find_promises
 - tapOn: "Read on Mac"
 - extendedWaitUntil:
@@ -44,9 +45,12 @@ tags: [setup]
     below: "Your Telegram number"
 - inputText: "919811112222"
 - hideKeyboard
-- tapOn:
-    text: "Get code"
-    below: "Telegram chats"
+- scrollUntilVisible:
+    element: "Get code"
+    direction: DOWN
+    timeout: 8000
+    centerElement: true
+- tapOn: "Get code"
 - extendedWaitUntil:
     visible: "Code from Telegram"
     timeout: 8000
@@ -54,6 +58,11 @@ tags: [setup]
 - tapOn: "Code from Telegram"
 - inputText: "12345"
 - hideKeyboard
+- scrollUntilVisible:
+    element: "Link"
+    direction: DOWN
+    timeout: 8000
+    centerElement: true
 - tapOn: "Link"
 - extendedWaitUntil:
     visible: "Linked\\. Your Telegram chats are coming in\\."
@@ -65,6 +74,7 @@ tags: [setup]
     element: "Show token"
     direction: DOWN
     timeout: 8000
+    centerElement: true
 - tapOn: "Show token"
 - extendedWaitUntil:
     visible: "Pairing token"
@@ -76,6 +86,7 @@ tags: [setup]
     element: "LinkedIn export"
     direction: DOWN
     timeout: 8000
+    centerElement: true
 - tapOn: "LinkedIn export"
 - extendedWaitUntil:
     visible: "LinkedIn import"

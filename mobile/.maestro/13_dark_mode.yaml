@@ -10,6 +10,7 @@ tags: [appearance]
     element: "Match phone"
     direction: DOWN
     timeout: 8000
+    centerElement: true
 - tapOn: "Dark"
 - scrollUntilVisible:
     element: "Where soloyolo reads from.*"
@@ -53,4 +54,5 @@ tags: [appearance]
     element: "Match phone"
     direction: DOWN
     timeout: 8000
+    centerElement: true
 - tapOn: "Match phone"

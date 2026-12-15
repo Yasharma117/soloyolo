@@ -115,11 +115,10 @@ jobs:
         if: always() && env.PRINT_THUMBS == '1'
         run: |
           sudo apt-get install -y -qq imagemagick >/dev/null 2>&1 || true
-          for f in $(find maestro-out -name '*.png' | sort); do
-            echo "THUMB-BEGIN $f"
+          find maestro-out/screenshots -name '*.png' -print0 | sort -z | while IFS= read -r -d '' f; do
+            echo "THUMB-BEGIN $(basename "$f")"
             convert "$f" -resize 360x -quality 55 jpg:- | base64 -w0
             echo
-            echo "THUMB-END"
           done
 
       - uses: actions/upload-artifact@v4
