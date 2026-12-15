@@ -33,8 +33,11 @@ export type ActionMenuProps = {
   anchor?: MenuAnchor
 }
 
-// Grows from 95% like ConfirmDialog: it arrives, it doesn't explode.
-const arrive = (ms: number) => new Keyframe({ 0: { opacity: 0, transform: [{ scale: 0.95 }] }, 100: { opacity: 1, transform: [{ scale: 1 }] } }).duration(ms)
+// Grows from 95% like ConfirmDialog: it arrives, it doesn't explode. Only scale moves, never opacity: on an Android with
+// animations off a layout animation can stop at its first frame, and a fade stopped there leaves the menu invisible over
+// a scrim that eats every tap (the CI emulator's hold test saw the menu's window open with no menu in it). The scrim
+// fades on its own, beside the menu rather than around it, so a stalled fade can only leave the scrim clear.
+const arrive = (ms: number) => new Keyframe({ 0: { transform: [{ scale: 0.95 }] }, 100: { transform: [{ scale: 1 }] } }).duration(ms)
 
 /**
  * What a long-press opens: the pressed thing lifted, and its actions under it, near the thumb. A light haptic on
@@ -71,26 +74,31 @@ export function ActionMenu({ open, onClose, preview, groups, anchor }: ActionMen
       ))}
     </Animated.View>
   )
+  // tap outside to close; hidden from accessibility, since every action is in the menu
+  const scrim = (
+    <Animated.View entering={FadeIn.duration(t.motion.fast)} style={[StyleSheet.absoluteFill, { backgroundColor: t.color.scrim }]}>
+      <Pressable accessible={false} importantForAccessibility="no" style={{ flex: 1 }} onPress={onClose} />
+    </Animated.View>
+  )
   return (
     <Overlay open={open} onClose={onClose}>
       {open ? (
         anchor ? (
-          <Animated.View entering={FadeIn.duration(t.motion.fast)} style={{ flex: 1, backgroundColor: t.color.scrim }}>
-            <Pressable accessible={false} importantForAccessibility="no" style={StyleSheet.absoluteFill} onPress={onClose} />
+          <View style={{ flex: 1 }}>
+            {scrim}
             {preview ? <View pointerEvents="none" style={{ position: 'absolute', top, left: 0, right: 0 }}>{preview}</View> : null}
             <View onLayout={(e) => setMenuH(e.nativeEvent.layout.height)}
                   style={{ position: 'absolute', top: top + anchor.height + gap, left: t.space.lg, right: t.space.lg }}>
               {list}
             </View>
-          </Animated.View>
+          </View>
         ) : (
-          <Animated.View entering={FadeIn.duration(t.motion.fast)}
-                         style={{ flex: 1, justifyContent: 'flex-end', gap: t.space.md, backgroundColor: t.color.scrim,
-                                  paddingHorizontal: t.space.lg, paddingBottom: Math.max(insets.bottom, t.space.lg) + t.space.sm }}>
-            <Pressable accessible={false} importantForAccessibility="no" style={StyleSheet.absoluteFill} onPress={onClose} />
+          <View style={{ flex: 1, justifyContent: 'flex-end', gap: t.space.md,
+                         paddingHorizontal: t.space.lg, paddingBottom: Math.max(insets.bottom, t.space.lg) + t.space.sm }}>
+            {scrim}
             {preview ? <Animated.View entering={arrive(t.motion.base)} pointerEvents="none">{preview}</Animated.View> : null}
             {list}
-          </Animated.View>
+          </View>
         )
       ) : null}
     </Overlay>

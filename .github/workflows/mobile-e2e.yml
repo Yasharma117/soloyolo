@@ -120,7 +120,7 @@ jobs:
       # The artifact can't always be opened where the failure is read, so print the hold flow's own record and
       # small copies of its screenshots into the log (base64 PNG, between markers) to read them from the log alone.
       - name: Print the hold flow's record and screenshots
-        if: always()
+        if: failure()
         run: |
           for f in $(find maestro-out/debug -name 'commands-*' 2>/dev/null | grep -i hold); do
             echo "=== $f"; python3 -c 'import json,sys; [print(c.get("command",{}).keys(), c.get("metadata",{}).get("status"), c.get("metadata",{}).get("error",{}) and c["metadata"]["error"].get("message")) for c in json.load(open(sys.argv[1]))]' "$f" || cat "$f" | head -c 4000
