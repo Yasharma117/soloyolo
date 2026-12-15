@@ -5,6 +5,7 @@ import argparse
 import inspect
 import os
 import sys
+import sqlite3
 import time
 from datetime import datetime
 from pathlib import Path
@@ -20,7 +21,15 @@ DEFAULT_DB = "soloyolo.db"
 
 def ingest(store: Store, source: Path, days: int, names: dict[str, str] | None = None) -> None:
     since = time.time() - days * 86400 if days else None
-    rows = chatdb.read(source, since_unix=since)
+    try:
+        rows = chatdb.read(source, since_unix=since)
+    except sqlite3.OperationalError as err:
+        # macOS answers "unable to open database file" (or "authorization denied") when the app running this
+        # hasn't been given Full Disk Access: say what to do instead of a traceback.
+        raise SystemExit(
+            f"Couldn't read {source} ({err}).\n"
+            "On a Mac: System Settings > Privacy & Security > Full Disk Access, turn on the app you ran this from\n"
+            "(Terminal, iTerm, ...), quit and reopen it, then run this again.") from None
     added = store.add_messages("imessage", rows, names)
     print(f"read {len(rows)} messages from {source}, {added} new")
 
