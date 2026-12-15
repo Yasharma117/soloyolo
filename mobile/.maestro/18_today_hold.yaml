@@ -32,6 +32,7 @@ tags: [today]
           visible: "Snooze a day"
           timeout: 5000
           optional: true
+      - takeScreenshot: 18_after_hold
 - takeScreenshot: 02_hold_tries
 - extendedWaitUntil:
     visible: "Snooze a day"

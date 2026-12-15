@@ -117,6 +117,14 @@ jobs:
           PY
           cat "$GITHUB_STEP_SUMMARY" || true
 
+      # upload-artifact refuses some characters in paths, and Maestro names folders after flows ("Still on? card")
+      - name: Make the output's file names uploadable
+        if: always()
+        run: |
+          find maestro-out -depth -name '*[?:*<>|"]*' 2>/dev/null | while IFS= read -r p; do
+            mv "$p" "$(dirname "$p")/$(basename "$p" | tr '?:*<>|"' '_______')"
+          done
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
