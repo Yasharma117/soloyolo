@@ -1,4 +1,4 @@
-# Today: the three cards, swipe left (Done) with Undo, swipe right (Not needed) and the why sheet,
+# Today: the three cards, swipe left (Done), swipe right (Not needed) and the why sheet,
 # hold for the action menu, the insight, the quiet pile, and the empty state.
 appId: dev.soloyolo.app
 name: Today
@@ -39,15 +39,7 @@ tags: [today]
     timeout: 5000
     optional: true
 - takeScreenshot: 02_swipe_left_done
-- runFlow:
-    when:
-      visible: "Undo"
-    commands:
-      - tapOn: "Undo"
-      - scrollUntilVisible:
-          element: ".*Agreement ka scan bhej dena.*"
-          direction: UP
-          timeout: 8000
+# Undo after a swipe has its own flow, 17_today_undo.
 
 # Swipe right: Not needed, then the why sheet.
 # The list may have moved after the swipe left; bring the card back to the middle first,

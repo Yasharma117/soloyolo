@@ -1,0 +1,18 @@
+# Today: swipe a card left (done), then the toast's Undo brings it back.
+# On the CI emulator the card didn't come back after Undo (runs 9 and 13), so this flow fails there: see the PR.
+appId: dev.soloyolo.app
+name: Today, swipe done and Undo
+tags: [today]
+---
+- runFlow: common/launch_demo.yaml
+- assertVisible: ".*Agreement ka scan bhej dena.*"
+- swipe:
+    from: ".*Agreement ka scan bhej dena.*"
+    direction: LEFT
+- tapOn: "Undo"   # the toast's Undo, shown for 4.5 s
+- waitForAnimationToEnd
+- takeScreenshot: 17_after_undo
+- scrollUntilVisible:
+    element: ".*Agreement ka scan bhej dena.*"
+    direction: UP
+    timeout: 8000
