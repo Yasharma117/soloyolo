@@ -117,6 +117,21 @@ jobs:
           PY
           cat "$GITHUB_STEP_SUMMARY" || true
 
+      # The artifact can't always be opened where the failure is read, so print the hold flow's own record and
+      # small copies of its screenshots into the log (base64 PNG, between markers) to read them from the log alone.
+      - name: Print the hold flow's record and screenshots
+        if: always()
+        run: |
+          for f in $(find maestro-out/debug -name 'commands-*' 2>/dev/null | grep -i hold); do
+            echo "=== $f"; python3 -c 'import json,sys; [print(c.get("command",{}).keys(), c.get("metadata",{}).get("status"), c.get("metadata",{}).get("error",{}) and c["metadata"]["error"].get("message")) for c in json.load(open(sys.argv[1]))]' "$f" || cat "$f" | head -c 4000
+          done
+          command -v convert >/dev/null || sudo apt-get install -y -qq imagemagick >/dev/null 2>&1 || true
+          for f in $(find maestro-out/screenshots -name '18_after_hold*.png' -o -name '02_hold_tries*.png' 2>/dev/null | sort); do
+            echo "=== IMG $(basename "$f")"
+            if command -v convert >/dev/null; then convert "$f" -resize 360x -colors 64 png:- | base64 -w0; else base64 -w0 "$f"; fi
+            echo; echo "=== END"
+          done
+
       # upload-artifact refuses some characters in paths, and Maestro names folders after flows ("Still on? card")
       - name: Make the output's file names uploadable
         if: always()
