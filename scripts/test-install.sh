@@ -103,6 +103,15 @@ run_install SOLOYOLO_OS=linux SOLOYOLO_READER=later bash "$REPO/install.sh" >/de
 check "change reader: heuristic" grep -qx SOLOYOLO_EXTRACTOR=heuristic "$D/env"
 check "change reader: old key dropped" bash -c "! grep -q SOLOYOLO_LLM_KEY '$D/env'"
 check "change reader: your own lines kept" grep -qx SOLOYOLO_TOP=7 "$D/env"
+run_install SOLOYOLO_OS=linux bash "$REPO/install.sh" --phone >/dev/null 2>&1
+check "--phone: kept in the env file" grep -qx SOLOYOLO_PHONE=1 "$D/env"
+check "--phone: reader kept" grep -qx SOLOYOLO_EXTRACTOR=heuristic "$D/env"
+check "--phone: env file still mode 600" test "$(mode "$D/env")" = 600
+env SOLOYOLO_DATA="$D" SOLOYOLO_REPO="$D/app" SOLOYOLO_PYTHON="$T/fakepy" SOLOYOLO_PORT=9998 \
+	bash "$D/app/scripts/soloyolo-job.sh" serve >/dev/null 2>&1 || true
+check "job: phone mode passes --phone" grep -q "serve --port 9998 --phone" "$D/fakepy.log"
+run_install SOLOYOLO_OS=linux SOLOYOLO_PHONE=0 bash "$REPO/install.sh" >/dev/null 2>&1
+check "SOLOYOLO_PHONE=0: turned off" bash -c "grep -qx SOLOYOLO_PHONE=0 '$D/env' && [ \$(grep -c SOLOYOLO_PHONE '$D/env') = 1 ]"
 
 # --- 4. macOS: the launchd agents, the serve one included ------------------------------------------
 run_install SOLOYOLO_OS=darwin SOLOYOLO_ARCH=arm64 bash "$REPO/install.sh" >"$T/mac.out" 2>&1 || { cat "$T/mac.out"; fail "mac install exits 0"; }
