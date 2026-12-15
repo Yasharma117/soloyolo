@@ -215,7 +215,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/viewer":
             return self._send(INDEX.read_bytes(), "text/html; charset=utf-8")
         if path == "/api/setup":
-            return self._json(setup.get(self.db).status())
+            return self._json(self._setup_for().status())
         if path == "/api/live/status":  # how the extension's sync is going, per network
             return self._json(live.status(self.db))
         if path == "/api/phone":  # the setup screen's Phone card
@@ -349,7 +349,7 @@ class Handler(BaseHTTPRequestHandler):
             req = json.loads(self.rfile.read(length))
             if not isinstance(req, dict):
                 raise ValueError
-            st = setup.get(self.db)
+            st = self._setup_for()
             if what == "whatsapp":
                 if not isinstance(req.get("phone"), str):
                     raise ValueError
@@ -375,6 +375,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(b"no such export", "text/plain", 404)
         except (ValueError, KeyError, TypeError) as err:
             return self._send((str(err) or "bad request").encode(), "text/plain", 400)
+
+    def _setup_for(self) -> setup.Setup:
+        """The Setup this request acts on: the one for this store (the cloud server picks one per person)."""
+        return setup.get(self.db)
 
     def _phone(self, what: str, length: int) -> None:
         """Show a pairing code (from the Mac), trade one for a device token (from the phone), or revoke a phone."""

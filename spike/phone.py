@@ -89,13 +89,27 @@ def pair(db, code: str, name: str = "Phone", now: float | None = None) -> dict:
                 data["code"] = None
             _save(db, data)
             raise ValueError("That code didn't match. Check it on your computer and try again.")
-        token = secrets.token_urlsafe(32)
-        device = {"id": secrets.token_hex(4), "name": (name or "Phone").strip()[:60] or "Phone",
-                  "hash": _hash(token), "created": now, "last_seen": now}
         data["code"] = None
-        data["devices"].append(device)
+        out = _add(data, name, now)
         _save(db, data)
+    return out
+
+
+def _add(data: dict, name: str, now: float) -> dict:
+    token = secrets.token_urlsafe(32)
+    device = {"id": secrets.token_hex(4), "name": (name or "Phone").strip()[:60] or "Phone",
+              "hash": _hash(token), "created": now, "last_seen": now}
+    data["devices"].append(device)
     return {"id": device["id"], "name": device["name"], "token": token}
+
+
+def add_device(db, name: str = "Phone", now: float | None = None) -> dict:
+    """A device token with no code: for a server that checked something else first (spike/cloud.py's invites)."""
+    with _LOCK:
+        data = _load(db)
+        out = _add(data, name, now or time.time())
+        _save(db, data)
+    return out
 
 
 def check(db, header: str | None, now: float | None = None) -> str | None:

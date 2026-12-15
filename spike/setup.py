@@ -83,8 +83,12 @@ class Setup:
         except (OSError, subprocess.SubprocessError):
             return False
 
+    def _argv(self, *args: str) -> list[str]:
+        """How connectord is started for this store (the cloud server adds --server: spike/cloud.py)."""
+        return [str(self.connectord), "--data", str(self.data), *args]
+
     def _start(self, *args: str) -> None:
-        self.proc = subprocess.Popen([str(self.connectord), "--data", str(self.data), *args], stdout=subprocess.PIPE,
+        self.proc = subprocess.Popen(self._argv(*args), stdout=subprocess.PIPE,
                                      stderr=subprocess.STDOUT, text=True, errors="replace")
         threading.Thread(target=self._follow, args=(self.proc,), daemon=True).start()
 
@@ -173,7 +177,7 @@ class Setup:
                 self.tg_proc.terminate()
                 self.tg_proc.wait(timeout=10)
             self.tg = {"state": "starting", "hint": None, "message": None}
-            self.tg_proc = subprocess.Popen([str(self.connectord), "--data", str(self.data), "link", "--network", "telegram", "--phone", phone],
+            self.tg_proc = subprocess.Popen(self._argv("link", "--network", "telegram", "--phone", phone),
                                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
             threading.Thread(target=self._follow_tg, args=(self.tg_proc,), daemon=True).start()
         return self.status()
