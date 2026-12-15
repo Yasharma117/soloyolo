@@ -77,6 +77,7 @@ tags: [today]
 - takeScreenshot: 02_after_let_go
 
 # Hold a card: the action menu
+- waitForAnimationToEnd
 - longPressOn: ".*dig out Anand.s email.*"
 - extendedWaitUntil:
     visible: "Snooze a day"
@@ -87,7 +88,7 @@ tags: [today]
     when:
       notVisible: "Snooze a day"
     commands:
-      - longPressOn: "Priya Nair"
+      - longPressOn: ".*Waiting on Priya.*"
 - extendedWaitUntil:
     visible: "Snooze a day"
     timeout: 5000
