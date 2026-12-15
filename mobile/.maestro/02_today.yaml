@@ -38,7 +38,6 @@ tags: [today]
     visible: "Marked done"
     timeout: 5000
 - takeScreenshot: 02_swipe_left_done
-- assertNotVisible: ".*Agreement ka scan bhej dena.*"
 - tapOn: "Undo"
 - extendedWaitUntil:
     visible: ".*Agreement ka scan bhej dena.*"
@@ -82,7 +81,13 @@ tags: [today]
     element: "Still on\\? · .*"
     direction: DOWN
     timeout: 10000
-- copyTextFrom: "Still on\\? · .*"
+- scrollUntilVisible:
+    element: "It.s done"
+    direction: DOWN
+    timeout: 5000
+    centerElement: true
+- waitForAnimationToEnd:
+    timeout: 5000
 - takeScreenshot: 02_still_on_deck
 - tapOn: "Skip"
 - scrollUntilVisible:

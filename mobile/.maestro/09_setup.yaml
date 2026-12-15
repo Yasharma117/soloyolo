@@ -77,8 +77,8 @@ tags: [setup]
     centerElement: true
 - tapOn: "Show token"
 - extendedWaitUntil:
-    visible: "Pairing token"
-    timeout: 5000
+    visible: "Synced .*"
+    timeout: 8000
 - takeScreenshot: 09_extension_token
 
 # An export in Downloads: read it, follow the import

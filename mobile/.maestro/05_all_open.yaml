@@ -39,9 +39,10 @@ tags: [all]
 - assertVisible: "All open"
 - takeScreenshot: 05_filter_looks_settled
 - swipe:
-    from:
-      text: "Looks settled"
-      index: 0
+    from: "Money"
+    direction: RIGHT
+- swipe:
+    from: "Money"
     direction: RIGHT
 - tapOn: "All"
 - assertVisible: "On today · 3"

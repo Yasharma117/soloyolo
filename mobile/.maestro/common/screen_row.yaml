@@ -11,4 +11,9 @@ appId: dev.soloyolo.app
     timeout: 3000
 - takeScreenshot: ${SHOT}
 - back
-- assertVisible: "Every screen"
+# Opening a tab with new state from this list, then Back, can land on Today instead of the list.
+- runFlow:
+    when:
+      notVisible: "Each screen and state in the app.*"
+    file: open_screens.yaml
+- assertVisible: "Each screen and state in the app.*"

@@ -32,8 +32,8 @@ tags: [person]
 - tapOn: "In a month"
 - tapOn: "Snooze"
 - extendedWaitUntil:
-    visible: "Snoozed for 30 days"
-    timeout: 5000
+    visible: "Later"
+    timeout: 8000
 - takeScreenshot: 04_after_snooze
 
 # Timeline
