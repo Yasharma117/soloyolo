@@ -333,7 +333,7 @@ write_phone() {
 	} >"$tmp"
 	mv "$tmp" "$ENV_FILE"
 	chmod 600 "$ENV_FILE"
-	[ "$PHONE" = 1 ] && say "  phone: on (pair it from the setup page, Phone card)" || say "  phone: off"
+	if [ "$PHONE" = 1 ]; then say "  phone: on (pair it from the setup page, Phone card)"; else say "  phone: off"; fi
 }
 
 # --- services ----------------------------------------------------------------------------------------
