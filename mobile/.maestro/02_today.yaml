@@ -75,29 +75,29 @@ tags: [today]
     direction: UP
     centerElement: true
     timeout: 8000
-- longPressOn: ".*dig out Anand.s email.*"
-- extendedWaitUntil:
-    visible: "Snooze a day"
-    timeout: 5000
-    optional: true
-- takeScreenshot: 02_hold_first_try
-- runFlow:
-    when:
+# A slow emulator sometimes misses the hold, or reads it as a tap that opens the person. Try up to three times.
+- repeat:
+    times: 3
+    while:
       notVisible: "Snooze a day"
     commands:
-      # A slow emulator can read the hold as a tap, which opens the person; come back first.
       - runFlow:
           when:
             visible: "Timeline"
           commands:
             - tapOn: "Close"
-      - waitForAnimationToEnd
+            - waitForAnimationToEnd
       - scrollUntilVisible:
           element: ".*dig out Anand.s email.*"
           direction: UP
           centerElement: true
           timeout: 8000
       - longPressOn: ".*dig out Anand.s email.*"
+      - extendedWaitUntil:
+          visible: "Snooze a day"
+          timeout: 5000
+          optional: true
+- takeScreenshot: 02_hold_tries
 - extendedWaitUntil:
     visible: "Snooze a day"
     timeout: 5000
