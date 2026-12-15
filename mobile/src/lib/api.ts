@@ -217,6 +217,16 @@ export async function setupAct(what: 'whatsapp' | 'sync' | 'import' | 'read' | '
   emit()
 }
 
+/** The kill switch: soloyolo logs this device out of WhatsApp or Telegram and wipes its keys on the server. told is
+ * false when the network couldn't be reached to log out (the keys are wiped anyway); note says where to check. */
+export async function unlinkNetwork(network: 'whatsapp' | 'telegram'): Promise<{ told: boolean; note: string }> {
+  await ready
+  const r = mode === 'live' ? await post<{ told: boolean; note: string }>('/api/setup/unlink', { network }) : demo.unlink(network)
+  version++
+  emit()
+  return r
+}
+
 export function refresh(): void {
   version++
   emit()
