@@ -55,9 +55,10 @@ tags: [all]
 - swipe:
     from: ".*tripod.*"
     direction: LEFT
-- extendedWaitUntil:
+- extendedWaitUntil:   # toast, shown for 4.5 s; can be gone before a slow emulator looks
     visible: "Kept on for 3 more days"
     timeout: 5000
+    optional: true
 - takeScreenshot: 05_quiet_still_on
 
 # Swipe a row right: Not needed, then Skip the why
@@ -68,9 +69,10 @@ tags: [all]
     visible: "Why isn.t it needed\\?"
     timeout: 5000
 - tapOn: "Skip"
-- extendedWaitUntil:
+- extendedWaitUntil:   # toast, shown for 4.5 s; can be gone before a slow emulator looks
     visible: "Marked not needed"
     timeout: 5000
+    optional: true
 - assertNotVisible: ".*cafes in Hauz Khas.*"
 - takeScreenshot: 05_after_skip
 

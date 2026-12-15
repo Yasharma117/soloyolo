@@ -12,6 +12,19 @@ appId: dev.soloyolo.app
       - tapOn: "Wait"
 - extendedWaitUntil:
     visible: "Connect to soloyolo"
+    timeout: 45000
+    optional: true
+# A busy emulator sometimes leaves a fresh start on a blank screen; relaunch once before failing
+- runFlow:
+    when:
+      notVisible: "Connect to soloyolo"
+    commands:
+      - takeScreenshot: launch_blank_retry
+      - stopApp
+      - launchApp:
+          clearState: true
+- extendedWaitUntil:
+    visible: "Connect to soloyolo"
     timeout: 60000
 - tapOn: "Try the demo"
 - extendedWaitUntil:

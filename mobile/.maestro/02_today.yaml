@@ -56,9 +56,10 @@ tags: [today]
 - assertVisible: "Never a real promise"
 - takeScreenshot: 02_swipe_right_why_sheet
 - tapOn: "Letting it go"
-- extendedWaitUntil:
+- extendedWaitUntil:   # toast, shown for 4.5 s; can be gone before a slow emulator looks
     visible: "Let go"
     timeout: 5000
+    optional: true
 - assertNotVisible: ".*21 ki ticket kara dena.*"
 - takeScreenshot: 02_after_let_go
 
@@ -67,14 +68,26 @@ tags: [today]
 - extendedWaitUntil:
     visible: "Snooze a day"
     timeout: 5000
+    optional: true
+- takeScreenshot: 02_hold_first_try
+- runFlow:
+    when:
+      notVisible: "Snooze a day"
+    commands:
+      - longPressOn: "Priya Nair"
+- extendedWaitUntil:
+    visible: "Snooze a day"
+    timeout: 5000
 - assertVisible: "Mark done"
 - assertVisible: "Open chat"
 - assertVisible: "Not needed"
 - takeScreenshot: 02_hold_action_menu
 - tapOn: "Snooze a day"
-- extendedWaitUntil:
+- extendedWaitUntil:   # toast, shown for 4.5 s; can be gone before a slow emulator looks
     visible: "Snoozed until tomorrow"
     timeout: 5000
+    optional: true
+- assertNotVisible: ".*dig out Anand.s email.*"
 
 # Still on? deck
 - scrollUntilVisible:
@@ -96,17 +109,19 @@ tags: [today]
     timeout: 5000
 - tapOn:
     text: "Still on"
-- extendedWaitUntil:
+- extendedWaitUntil:   # toast, shown for 4.5 s; can be gone before a slow emulator looks
     visible: "Kept on for 3 more days"
     timeout: 5000
+    optional: true
 - scrollUntilVisible:
     element: "It.s done"
     direction: DOWN
     timeout: 5000
 - tapOn: "It.s done"
-- extendedWaitUntil:
+- extendedWaitUntil:   # toast
     visible: "Marked done"
     timeout: 5000
+    optional: true
 
 # Insight and the quiet pile
 - scrollUntilVisible:

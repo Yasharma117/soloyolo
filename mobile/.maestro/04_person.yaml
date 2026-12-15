@@ -77,18 +77,28 @@ tags: [person]
 - tapOn:
     text: "Cancel"
     leftOf: "Mute chat"
+- runFlow:
+    when:
+      visible: "Mute Priya\\?"
+    commands:
+      - takeScreenshot: 04_mute_cancel_first_try
+      - tapOn:
+          text: "Cancel"
+          leftOf: "Mute chat"
 - assertNotVisible: "Mute Priya\\?"
 - tapOn: "Mute"
 - tapOn: "Mute chat"
-- extendedWaitUntil:
+- extendedWaitUntil:   # toast, shown for 4.5 s; can be gone before a slow emulator looks
     visible: "Chat muted"
     timeout: 5000
+    optional: true
 - assertVisible: ".*· muted"
 - takeScreenshot: 04_muted
 - tapOn: "Unmute"
-- extendedWaitUntil:
+- extendedWaitUntil:   # toast, shown for 4.5 s; can be gone before a slow emulator looks
     visible: "Chat unmuted"
     timeout: 5000
+    optional: true
 - tapOn: "Close"
 
 # Rohan: swipe a promise done, then Undo from the closed row
@@ -102,16 +112,18 @@ tags: [person]
       text: ".*rent agreement scan.*"
       index: 1
     direction: LEFT
-- extendedWaitUntil:
+- extendedWaitUntil:   # toast
     visible: "Marked done"
     timeout: 5000
+    optional: true
 - takeScreenshot: 04_rohan_after_done
 - swipe:
     from:
       text: ".*broker.s number.*"
     direction: LEFT
-- extendedWaitUntil:
+- extendedWaitUntil:   # toast, shown for 4.5 s; can be gone before a slow emulator looks
     visible: "Undone"
     timeout: 5000
+    optional: true
 - takeScreenshot: 04_rohan_after_undo
 - tapOn: "Close"

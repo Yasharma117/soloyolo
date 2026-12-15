@@ -30,7 +30,7 @@ code=$?
 
 kill "$LOGCAT" 2>/dev/null || true
 echo "--- app errors and warnings from logcat ---"
-grep -E "ReactNativeJS|AndroidRuntime|FATAL|ANR in|dev\.soloyolo" "$OUT/logcat.txt" | grep -vE " [DV]/" | tail -150 || true
+grep -E "ReactNativeJS|AndroidRuntime|FATAL|ANR in|dev\.soloyolo" "$OUT/logcat.txt" | grep -vE " [DV]/| I/Maestro" | tail -150 || true
 echo "--- end logcat ---"
 
 # Screenshots Maestro took on a failing step live under debug/; gather every PNG in one place too
