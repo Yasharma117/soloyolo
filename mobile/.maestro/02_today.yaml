@@ -1,5 +1,5 @@
 # Today: the three cards, swipe left (Done), swipe right (Not needed) and the why sheet,
-# hold for the action menu, the insight, the quiet pile, and the empty state.
+# the insight, the quiet pile, and the empty state.
 appId: dev.soloyolo.app
 name: Today
 tags: [today]
@@ -68,48 +68,16 @@ tags: [today]
 - assertNotVisible: ".*21 ki ticket kara dena.*"
 - takeScreenshot: 02_after_let_go
 
-# Hold a card: the action menu. Bring the card to the middle first, clear of the header and the toast.
-- waitForAnimationToEnd
+# Clear Priya's card with a swipe left. Holding a card for its menu has its own flow, 18_today_hold.
 - scrollUntilVisible:
     element: ".*dig out Anand.s email.*"
     direction: UP
     centerElement: true
     timeout: 8000
-# A slow emulator sometimes misses the hold, or reads it as a tap that opens the person. Try up to three times.
-- repeat:
-    times: 3
-    while:
-      notVisible: "Snooze a day"
-    commands:
-      - runFlow:
-          when:
-            visible: "Timeline"
-          commands:
-            - tapOn: "Close"
-            - waitForAnimationToEnd
-      - scrollUntilVisible:
-          element: ".*dig out Anand.s email.*"
-          direction: UP
-          centerElement: true
-          timeout: 8000
-      - longPressOn: ".*dig out Anand.s email.*"
-      - extendedWaitUntil:
-          visible: "Snooze a day"
-          timeout: 5000
-          optional: true
-- takeScreenshot: 02_hold_tries
-- extendedWaitUntil:
-    visible: "Snooze a day"
-    timeout: 5000
-- assertVisible: "Mark done"
-- assertVisible: "Open chat"
-- assertVisible: "Not needed"
-- takeScreenshot: 02_hold_action_menu
-- tapOn: "Snooze a day"
-- extendedWaitUntil:   # toast, shown for 4.5 s; can be gone before a slow emulator looks
-    visible: "Snoozed until tomorrow"
-    timeout: 5000
-    optional: true
+- swipe:
+    from: ".*dig out Anand.s email.*"
+    direction: LEFT
+- waitForAnimationToEnd
 - assertNotVisible: ".*dig out Anand.s email.*"
 
 # Insight and the quiet pile
