@@ -11,6 +11,10 @@ cd site && npm install && npm run dev
 npm run build
 ```
 
+Vercel builds this folder from the repository root: `vercel.json` at the root installs and builds `site/`
+and serves `site/dist`, so the Vercel project needs no Root Directory setting. Without it, Vercel builds the
+whole repository (the npm workspace with the Expo app) and the deploy fails.
+
 - `src/hero/SoloyoloHero.tsx`: the scene and its script. `REHEARSAL.md` beside it records what was filmed and checked.
 - `src/kit/`: Stageshow's React kit, copied in as the skill intends (MIT, see `src/kit/LICENSE`; brand artwork
   sources are listed in `src/kit/brands/SOURCES.md`).

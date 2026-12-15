@@ -1,0 +1,22 @@
+# Template: scripts/install-linux.sh fills in the placeholders and writes it to ~/.config/systemd/user.
+# Applies your taps on the morning message as they come (long polling, outbound only).
+# Not paired yet: it exits cleanly and stays stopped until the next boot or install.
+[Unit]
+Description=soloyolo Telegram taps
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/bin/bash @JOB@ telegram
+Restart=on-failure
+RestartSec=60
+StandardOutput=append:@DATA@/logs/telegram.log
+StandardError=append:@DATA@/logs/telegram.log
+Environment="PATH=@PATH@" "LANG=C.UTF-8" "PYTHONUNBUFFERED=1"
+Environment="SOLOYOLO_REPO=@REPO@" "SOLOYOLO_DATA=@DATA@" "SOLOYOLO_PYTHON=@PYTHON@"
+Environment="SOLOYOLO_CONNECTORD=@CONNECTORD@" "SOLOYOLO_EXTRACTOR=@EXTRACTOR@" "SOLOYOLO_TOP=@TOP@"
+Environment="SOLOYOLO_NOTIFY=0" "SOLOYOLO_PORT=@PORT@"
+WorkingDirectory=@REPO@
+UMask=0077
+
+[Install]
+WantedBy=default.target

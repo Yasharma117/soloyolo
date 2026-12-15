@@ -1,0 +1,22 @@
+# Template: scripts/install-linux.sh fills in the placeholders and writes it to ~/.config/systemd/user.
+# The app and its setup screen on http://127.0.0.1:@PORT@ (never another interface), always on.
+# A connectord it starts to link an account is in its cgroup: systemd stops both together.
+[Unit]
+Description=soloyolo app (http://127.0.0.1:@PORT@)
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/bin/bash @JOB@ serve
+Restart=always
+RestartSec=10
+StandardOutput=append:@DATA@/logs/serve.log
+StandardError=append:@DATA@/logs/serve.log
+Environment="PATH=@PATH@" "LANG=C.UTF-8" "PYTHONUNBUFFERED=1"
+Environment="SOLOYOLO_REPO=@REPO@" "SOLOYOLO_DATA=@DATA@" "SOLOYOLO_PYTHON=@PYTHON@"
+Environment="SOLOYOLO_CONNECTORD=@CONNECTORD@" "SOLOYOLO_EXTRACTOR=@EXTRACTOR@" "SOLOYOLO_TOP=@TOP@"
+Environment="SOLOYOLO_NOTIFY=0" "SOLOYOLO_PORT=@PORT@"
+WorkingDirectory=@REPO@
+UMask=0077
+
+[Install]
+WantedBy=default.target

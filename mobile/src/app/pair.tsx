@@ -1,0 +1,105 @@
+// Connect this phone to your own soloyolo (docs/PHONE.md). Three ways in:
+//   - scanning the QR code on your computer opens soloyolo://pair?url=...&code=..., which lands here and connects at once
+//   - the app opens here on first launch when it has no server
+//   - typing the address and code by hand
+// Already connected, it says where, and can disconnect.
+import { Button, InlineError, Loader, NavList, Row, Screen, SectionCard, Stack, Text, TextField, useTheme, useToast } from '@soloyolo/design-system'
+import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useEffect, useRef, useState } from 'react'
+import { View } from 'react-native'
+import { chooseDemo, disconnect, pair, useConnection, useMode } from '../lib/api'
+import { normalizeUrl } from '../lib/connection'
+
+const STEPS = [
+  'On your computer, start soloyolo with: python -m spike serve --phone',
+  'It shows a QR code in the terminal, and on the Set up screen under Phone.',
+  'Point this phone’s camera at it and tap the link.',
+]
+
+export default function Pair() {
+  const t = useTheme()
+  const router = useRouter()
+  const toast = useToast()
+  const conn = useConnection()
+  const mode = useMode()
+  const params = useLocalSearchParams<{ url?: string; code?: string }>()
+  const [url, setUrl] = useState(params.url ?? '')
+  const [code, setCode] = useState(params.code ?? '')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [urlError, setUrlError] = useState<string | undefined>()
+
+  const connect = async (rawUrl: string, rawCode: string) => {
+    const target = normalizeUrl(rawUrl)
+    if (!target) return setUrlError('Type the address your computer shows, like 100.101.102.103:8765.')
+    setUrlError(undefined)
+    setError(null)
+    setBusy(true)
+    try {
+      await pair(target, rawCode.trim())
+      toast.show('Phone connected')
+      router.replace('/')
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : 'That didn’t work. Show a new code on your computer and try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // Opened from the QR code: connect straight away, once.
+  const tried = useRef(false)
+  useEffect(() => {
+    if (tried.current || !params.url || !params.code) return
+    tried.current = true
+    void connect(params.url, params.code)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.url, params.code])
+
+  const back = router.canGoBack() ? router.back : undefined
+  return (
+    <Screen>
+      <Screen.Header title="Connect to soloyolo" subtitle="Pair this phone with soloyolo on your own computer." onBack={back} />
+      <Screen.Body>
+        {conn.lost ? (
+          <InlineError title="This phone was disconnected." body="soloyolo on your computer no longer knows it. Scan a new code to connect again." />
+        ) : null}
+        {conn.paired && !conn.lost ? (
+          <SectionCard title="Connected">
+            <NavList rows={[{ icon: 'desktop-outline', label: conn.url, description: mode === 'live' ? 'Reachable now' : 'Not reachable right now. Is your computer on, and this phone on Tailscale?' }]} />
+          </SectionCard>
+        ) : null}
+        {busy && params.url ? (
+          <View style={{ paddingHorizontal: t.space.lg }}><Loader label={`Connecting to ${normalizeUrl(params.url) ?? params.url}...`} /></View>
+        ) : null}
+        <SectionCard title="Scan the code">
+          <Stack pad="lg" gap="xs">
+            {STEPS.map((s, i) => (
+              <Row key={s} gap="sm" align="flex-start">
+                <Text variant="small" tone="tertiary" style={{ width: 16, fontWeight: '600' }}>{i + 1}</Text>
+                <Text variant="small" tone="secondary" style={{ flex: 1 }}>{s}</Text>
+              </Row>
+            ))}
+          </Stack>
+        </SectionCard>
+        <SectionCard title="Or type it">
+          <Stack pad="lg" gap="md">
+            <TextField label="Address" value={url} onChangeText={setUrl} placeholder="100.101.102.103:8765" keyboardType="url"
+                       autoCapitalize="none" autoComplete="off" error={urlError} hint="Shown under the QR code on your computer." />
+            <TextField label="Code" value={code} onChangeText={setCode} placeholder="ABCD-EFGH" autoCapitalize="characters" autoComplete="off"
+                       hint="Works once, for 10 minutes." />
+            {error ? <View style={{ marginHorizontal: -t.space.lg }}><InlineError title="Couldn’t connect." body={error} /></View> : null}
+            <Button label="Connect" variant="primary" loading={busy} disabled={!url.trim() || code.replace(/[^a-z0-9]/gi, '').length < 8}
+                    onPress={() => connect(url, code)} />
+          </Stack>
+        </SectionCard>
+      </Screen.Body>
+      <Screen.Footer>
+        {conn.paired ? (
+          <Button label="Disconnect phone" variant="danger" onPress={async () => { await disconnect(); toast.show('Phone disconnected') }} />
+        ) : (
+          <Button label="Try the demo" variant="ghost" onPress={async () => { await chooseDemo(); router.replace('/') }} />
+        )}
+      </Screen.Footer>
+    </Screen>
+  )
+}

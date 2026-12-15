@@ -1,0 +1,12 @@
+# Template: scripts/install-linux.sh fills in the placeholders and writes it to ~/.config/systemd/user.
+# Every morning at @DIGEST_AT@ in this machine's time zone (timedatectl). Persistent: if the machine was
+# off or asleep then, it runs once when it's back, like launchd's run-on-wake.
+[Unit]
+Description=soloyolo morning message at @DIGEST_AT@
+
+[Timer]
+OnCalendar=*-*-* @DIGEST_AT@:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
