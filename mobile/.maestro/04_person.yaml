@@ -1,0 +1,115 @@
+# A person: the three views, snooze sheet, mute with its confirm, swipe rows, Undo on a closed one,
+# and "Who they know" leading to another person.
+appId: dev.soloyolo.app
+name: Person
+tags: [person]
+---
+- runFlow: common/launch_demo.yaml
+- tapOn:
+    id: "tab-people"
+- tapOn: "Priya Nair"
+- extendedWaitUntil:
+    visible: "Promises"
+    timeout: 10000
+- assertVisible: "Timeline"
+- assertVisible: "About"
+- assertVisible: "You owe"
+- assertVisible: "Priya owes you"
+- takeScreenshot: 04_person_promises
+
+# Tap an open promise: the snooze sheet
+- tapOn:
+    text: ".*hiring manager.*"
+    index: 1
+- extendedWaitUntil:
+    visible: "Snooze until"
+    timeout: 5000
+- assertVisible: "Tomorrow"
+- assertVisible: "In 3 days"
+- assertVisible: "Next week"
+- assertVisible: "In a month"
+- takeScreenshot: 04_snooze_sheet
+- tapOn: "In a month"
+- tapOn: "Snooze"
+- extendedWaitUntil:
+    visible: "Snoozed for 30 days"
+    timeout: 5000
+- takeScreenshot: 04_after_snooze
+
+# Timeline
+- tapOn: "Timeline"
+- assertVisible: ".*dig out Anand.s email.*"
+- assertVisible: ".*Thank you so much.*"
+- takeScreenshot: 04_timeline
+
+# About
+- tapOn: "About"
+- assertVisible: "So far with Priya"
+- assertVisible: "Properties"
+- assertVisible: "Northwind Labs"
+- takeScreenshot: 04_about
+- scrollUntilVisible:
+    element: "Who Priya knows"
+    direction: DOWN
+    timeout: 8000
+- scrollUntilVisible:
+    element: "Sources"
+    direction: DOWN
+    timeout: 8000
+- takeScreenshot: 04_about_bottom
+- tapOn: ".*Arjun.*"
+- extendedWaitUntil:
+    visible: "Arjun Sethi"
+    timeout: 8000
+- takeScreenshot: 04_edge_opens_arjun
+- tapOn: "Close"
+
+# Mute: cancel first, then confirm, then unmute
+- scrollUntilVisible:
+    element: "Mute"
+    direction: UP
+    timeout: 8000
+- tapOn: "Mute"
+- extendedWaitUntil:
+    visible: "Mute Priya\\?"
+    timeout: 5000
+- takeScreenshot: 04_mute_confirm
+- tapOn: "Cancel"
+- assertNotVisible: "Mute Priya\\?"
+- tapOn: "Mute"
+- tapOn: "Mute chat"
+- extendedWaitUntil:
+    visible: "Chat muted"
+    timeout: 5000
+- assertVisible: ".*· muted"
+- takeScreenshot: 04_muted
+- tapOn: "Unmute"
+- extendedWaitUntil:
+    visible: "Chat unmuted"
+    timeout: 5000
+- tapOn: "Close"
+
+# Rohan: swipe a promise done, then Undo from the closed row
+- tapOn: "Rohan Mehta"
+- extendedWaitUntil:
+    visible: "Promises"
+    timeout: 10000
+- takeScreenshot: 04_rohan
+- swipe:
+    from:
+      text: ".*rent agreement scan.*"
+      index: 1
+    direction: LEFT
+- extendedWaitUntil:
+    visible: "Marked done"
+    timeout: 5000
+- takeScreenshot: 04_rohan_after_done
+- swipe:
+    from:
+      text: ".*broker.s number.*"
+    direction: LEFT
+- extendedWaitUntil:
+    visible: "Undone"
+    timeout: 5000
+- takeScreenshot: 04_rohan_after_undo
+- tapOn: "Close"

@@ -1,0 +1,11 @@
+# Sources > For builders > Every screen: the app's own list of every screen and state.
+appId: dev.soloyolo.app
+---
+- tapOn:
+    id: "tab-sources"
+- scrollUntilVisible:
+    element: "Every screen"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Every screen"
+- assertVisible: "Each screen and state in the app.*"

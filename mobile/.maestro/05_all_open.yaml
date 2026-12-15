@@ -1,0 +1,80 @@
+# All open: every filter chip, swipes on live and quiet rows, Skip on the why sheet, tap through to a person.
+appId: dev.soloyolo.app
+name: All open
+tags: [all]
+---
+- runFlow: common/launch_demo.yaml
+- tapOn:
+    id: "tab-all"
+- extendedWaitUntil:
+    visible: "Everything still open.*"
+    timeout: 10000
+- assertVisible: "On today · 3"
+- takeScreenshot: 05_all
+- scrollUntilVisible:
+    element: "Quiet · .*"
+    direction: DOWN
+    timeout: 8000
+- takeScreenshot: 05_all_quiet
+
+# Filters
+- scrollUntilVisible:
+    element: "You owe"
+    direction: UP
+    timeout: 8000
+- tapOn: "You owe"
+- takeScreenshot: 05_filter_you_owe
+- tapOn: "Owed to you"
+- assertVisible: ".*Share the hiring manager.*"
+- takeScreenshot: 05_filter_owed_to_you
+- tapOn: "Money"
+- assertVisible: ".*rent for November.*"
+- takeScreenshot: 05_filter_money
+- scrollUntilVisible:
+    element: "Looks settled"
+    direction: RIGHT
+    timeout: 5000
+    optional: true
+- tapOn: "Looks settled"
+- takeScreenshot: 05_filter_looks_settled
+- scrollUntilVisible:
+    element: "All"
+    direction: LEFT
+    timeout: 5000
+    optional: true
+- tapOn: "All"
+
+# Swipe a quiet row left: Still on
+- scrollUntilVisible:
+    element: ".*tripod.*"
+    direction: DOWN
+    timeout: 8000
+- swipe:
+    from: ".*tripod.*"
+    direction: LEFT
+- extendedWaitUntil:
+    visible: "Kept on for 3 more days"
+    timeout: 5000
+- takeScreenshot: 05_quiet_still_on
+
+# Swipe a row right: Not needed, then Skip the why
+- swipe:
+    from: ".*cafes in Hauz Khas.*"
+    direction: RIGHT
+- extendedWaitUntil:
+    visible: "Why isn.t it needed\\?"
+    timeout: 5000
+- tapOn: "Skip"
+- extendedWaitUntil:
+    visible: "Marked not needed"
+    timeout: 5000
+- assertNotVisible: ".*cafes in Hauz Khas.*"
+- takeScreenshot: 05_after_skip
+
+# Tap a row: opens the person
+- tapOn: ".*portfolio link.*"
+- extendedWaitUntil:
+    visible: "Arjun Sethi"
+    timeout: 8000
+- takeScreenshot: 05_row_opens_person
+- tapOn: "Close"

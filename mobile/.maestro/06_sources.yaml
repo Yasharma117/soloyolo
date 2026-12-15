@@ -1,0 +1,88 @@
+# Sources: stats, every Review row, appearance, privacy, muted people, the builder screens.
+appId: dev.soloyolo.app
+name: Sources
+tags: [sources]
+---
+- runFlow: common/launch_demo.yaml
+- tapOn:
+    id: "tab-sources"
+- extendedWaitUntil:
+    visible: "Where soloyolo reads from.*"
+    timeout: 10000
+- assertVisible: "Messages read"
+- assertVisible: "Sources on"
+- assertVisible: "Last read"
+- takeScreenshot: 06_sources_top
+
+- tapOn: "Your soloyolo"
+- extendedWaitUntil:
+    visible: "Connect to soloyolo"
+    timeout: 5000
+- takeScreenshot: 06_your_soloyolo
+- tapOn: "Back"
+
+- scrollUntilVisible:
+    element: "Messages"
+    direction: DOWN
+    timeout: 8000
+- assertVisible: "WhatsApp"
+- assertVisible: "LinkedIn"
+- takeScreenshot: 06_sources_messages
+- scrollUntilVisible:
+    element: "Every morning"
+    direction: DOWN
+    timeout: 8000
+- assertVisible: "Telegram"
+- takeScreenshot: 06_sources_every_morning
+
+# Appearance
+- scrollUntilVisible:
+    element: "Match phone"
+    direction: DOWN
+    timeout: 8000
+- tapOn: "Dark"
+- takeScreenshot: 06_appearance_dark
+- tapOn: "Light"
+- takeScreenshot: 06_appearance_light
+- tapOn: "Match phone"
+
+# Privacy and muted
+- scrollUntilVisible:
+    element: "Privacy"
+    direction: DOWN
+    timeout: 8000
+- scrollUntilVisible:
+    element: "Nova \\(AI assistant\\): unmute or view"
+    direction: DOWN
+    timeout: 8000
+- takeScreenshot: 06_sources_privacy_muted
+- tapOn: "Nova \\(AI assistant\\): unmute or view"
+- extendedWaitUntil:
+    visible: "Unmute"
+    timeout: 8000
+- takeScreenshot: 06_muted_person
+- tapOn: "Unmute"
+- extendedWaitUntil:
+    visible: "Chat unmuted"
+    timeout: 5000
+- tapOn: "Close"
+- assertNotVisible: "Nova \\(AI assistant\\): unmute or view"
+
+# For builders
+- scrollUntilVisible:
+    element: "Design system"
+    direction: DOWN
+    timeout: 8000
+- tapOn: "Design system"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 06_design_system_1
+- scroll
+- takeScreenshot: 06_design_system_2
+- scroll
+- takeScreenshot: 06_design_system_3
+- back
+- tapOn: "Every screen"
+- assertVisible: "Every day"
+- takeScreenshot: 06_every_screen
+- back

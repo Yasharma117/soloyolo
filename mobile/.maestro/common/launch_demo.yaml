@@ -1,0 +1,17 @@
+# Fresh start in the demo: wipe the app's data, launch, and pick "Try the demo" on the Connect screen
+# that opens on first launch when no soloyolo server is reachable.
+appId: dev.soloyolo.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Connect to soloyolo"
+    timeout: 45000
+- tapOn: "Try the demo"
+- extendedWaitUntil:
+    visible:
+      id: "tab-index"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "Demo: made-up people"
+    timeout: 15000

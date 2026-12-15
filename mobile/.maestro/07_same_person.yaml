@@ -1,0 +1,41 @@
+# Same person?: merge with Undo, keep as two, and the list emptying.
+appId: dev.soloyolo.app
+name: Same person
+tags: [merges]
+---
+- runFlow: common/launch_demo.yaml
+- tapOn:
+    id: "tab-sources"
+- tapOn: "Same person\\?"
+- extendedWaitUntil:
+    visible: "Chats that look like one person.*"
+    timeout: 8000
+- assertVisible: "Priya Nair"
+- assertVisible: "Priya N"
+- takeScreenshot: 07_merges
+- tapOn:
+    text: "Same person"
+    index: 0
+- extendedWaitUntil:
+    visible: "Chats merged"
+    timeout: 5000
+- takeScreenshot: 07_merged
+- tapOn: "Undo"
+- extendedWaitUntil:
+    visible: "Priya N"
+    timeout: 5000
+- tapOn:
+    text: "Different people"
+    index: 0
+- extendedWaitUntil:
+    visible: "Kept as two people"
+    timeout: 5000
+- tapOn:
+    text: "Different people"
+    index: 0
+- extendedWaitUntil:
+    visible: "No one looks like a duplicate\\."
+    timeout: 5000
+- takeScreenshot: 07_merges_empty
+- tapOn: "Back"
+- assertVisible: "Where soloyolo reads from.*"

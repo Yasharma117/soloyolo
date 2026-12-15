@@ -1,0 +1,92 @@
+# Set up: link WhatsApp by code, read chats, link Telegram chats, extension token, read an export.
+# The demo walks each step through its states on a timer, so this checks every in-between screen.
+appId: dev.soloyolo.app
+name: Set up
+tags: [setup]
+---
+- runFlow: common/launch_demo.yaml
+- tapOn:
+    id: "tab-sources"
+- tapOn: "Set up"
+- extendedWaitUntil:
+    visible: "Set up soloyolo"
+    timeout: 8000
+- assertVisible: "Link WhatsApp"
+- takeScreenshot: 09_setup
+
+# Read the unread chats on the Mac
+- scrollUntilVisible:
+    element: "Read on Mac"
+    direction: DOWN
+    timeout: 8000
+- takeScreenshot: 09_find_promises
+- tapOn: "Read on Mac"
+- extendedWaitUntil:
+    visible: "Reading chat .* of 9\\.\\.\\."
+    timeout: 5000
+- takeScreenshot: 09_reading
+- extendedWaitUntil:
+    visible: "Read 9 chats\\. 4 new promises found\\."
+    timeout: 15000
+- takeScreenshot: 09_read_done
+
+# Telegram chats: number, code, linked
+- scrollUntilVisible:
+    element: "Telegram chats"
+    direction: DOWN
+    timeout: 8000
+- scrollUntilVisible:
+    element: "Your Telegram number"
+    direction: DOWN
+    timeout: 8000
+- tapOn:
+    text: "919800000000"
+    below: "Your Telegram number"
+- inputText: "919811112222"
+- hideKeyboard
+- tapOn:
+    text: "Get code"
+    below: "Telegram chats"
+- extendedWaitUntil:
+    visible: "Code from Telegram"
+    timeout: 8000
+- takeScreenshot: 09_telegram_code
+- tapOn: "Code from Telegram"
+- inputText: "12345"
+- hideKeyboard
+- tapOn: "Link"
+- extendedWaitUntil:
+    visible: "Linked\\. Your Telegram chats are coming in\\."
+    timeout: 8000
+- takeScreenshot: 09_telegram_linked
+
+# Browser extension token
+- scrollUntilVisible:
+    element: "Show token"
+    direction: DOWN
+    timeout: 8000
+- tapOn: "Show token"
+- extendedWaitUntil:
+    visible: "Pairing token"
+    timeout: 5000
+- takeScreenshot: 09_extension_token
+
+# An export in Downloads: read it, follow the import
+- scrollUntilVisible:
+    element: "LinkedIn export"
+    direction: DOWN
+    timeout: 8000
+- tapOn: "LinkedIn export"
+- extendedWaitUntil:
+    visible: "LinkedIn import"
+    timeout: 8000
+- takeScreenshot: 09_import_running
+- extendedWaitUntil:
+    visible: "LinkedIn export read"
+    timeout: 15000
+- takeScreenshot: 09_import_done
+- tapOn: "Go to Today"
+- extendedWaitUntil:
+    visible:
+      id: "tab-index"
+    timeout: 8000

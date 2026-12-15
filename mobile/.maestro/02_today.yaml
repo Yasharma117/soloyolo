@@ -1,0 +1,130 @@
+# Today: the three cards, swipe left (Done) with Undo, swipe right (Not needed) and the why sheet,
+# hold for the action menu, the "Still on?" deck, the insight, the quiet pile, and the empty state.
+appId: dev.soloyolo.app
+name: Today
+tags: [today]
+---
+- runFlow: common/launch_demo.yaml
+- assertVisible: "Rohan Mehta"
+- assertVisible: ".*Agreement ka scan bhej dena.*"
+- assertVisible: ".*21 ki ticket kara dena.*"
+- assertVisible: ".*dig out Anand.s email.*"
+- assertVisible: "Swipe left when it.s done.*"
+- takeScreenshot: 02_today
+
+# Tap a card: opens the person with that promise in focus
+- tapOn: ".*Agreement ka scan bhej dena.*"
+- extendedWaitUntil:
+    visible: "Promises"
+    timeout: 10000
+- assertVisible: "Timeline"
+- takeScreenshot: 02_card_opens_person
+- tapOn: "Close"
+- assertVisible:
+    id: "tab-index"
+
+# Swipe left: Done, then Undo brings it back
+- swipe:
+    from: ".*Agreement ka scan bhej dena.*"
+    direction: LEFT
+- extendedWaitUntil:
+    visible: "Marked done"
+    timeout: 5000
+- takeScreenshot: 02_swipe_left_done
+- assertNotVisible: ".*Agreement ka scan bhej dena.*"
+- tapOn: "Undo"
+- extendedWaitUntil:
+    visible: ".*Agreement ka scan bhej dena.*"
+    timeout: 5000
+
+# Swipe right: Not needed, then the why sheet
+- swipe:
+    from: ".*21 ki ticket kara dena.*"
+    direction: RIGHT
+- extendedWaitUntil:
+    visible: "Why isn.t it needed\\?"
+    timeout: 5000
+- assertVisible: "Done, just not on the chat"
+- assertVisible: "No longer needed"
+- assertVisible: "Letting it go"
+- assertVisible: "Never a real promise"
+- takeScreenshot: 02_swipe_right_why_sheet
+- tapOn: "Letting it go"
+- extendedWaitUntil:
+    visible: "Let go"
+    timeout: 5000
+- assertNotVisible: ".*21 ki ticket kara dena.*"
+- takeScreenshot: 02_after_let_go
+
+# Hold a card: the action menu
+- longPressOn: ".*dig out Anand.s email.*"
+- extendedWaitUntil:
+    visible: "Snooze a day"
+    timeout: 5000
+- assertVisible: "Mark done"
+- assertVisible: "Open chat"
+- assertVisible: "Not needed"
+- takeScreenshot: 02_hold_action_menu
+- tapOn: "Snooze a day"
+- extendedWaitUntil:
+    visible: "Snoozed until tomorrow"
+    timeout: 5000
+
+# Still on? deck
+- scrollUntilVisible:
+    element: "Still on\\? · .*"
+    direction: DOWN
+    timeout: 10000
+- copyTextFrom: "Still on\\? · .*"
+- takeScreenshot: 02_still_on_deck
+- tapOn: "Skip"
+- scrollUntilVisible:
+    element: "Still on"
+    direction: DOWN
+    timeout: 5000
+- tapOn:
+    text: "Still on"
+- extendedWaitUntil:
+    visible: "Kept on for 3 more days"
+    timeout: 5000
+- scrollUntilVisible:
+    element: "It.s done"
+    direction: DOWN
+    timeout: 5000
+- tapOn: "It.s done"
+- extendedWaitUntil:
+    visible: "Marked done"
+    timeout: 5000
+
+# Insight and the quiet pile
+- scrollUntilVisible:
+    element: "Most close off the chat"
+    direction: DOWN
+    timeout: 10000
+- takeScreenshot: 02_insight
+- scrollUntilVisible:
+    element: "Quiet · assumed done"
+    direction: DOWN
+    timeout: 10000
+- takeScreenshot: 02_quiet_pile
+
+# Clear what's left on Today: the empty state
+- scrollUntilVisible:
+    element: ".*Agreement ka scan bhej dena.*"
+    direction: UP
+    timeout: 10000
+- swipe:
+    from: ".*Agreement ka scan bhej dena.*"
+    direction: LEFT
+- extendedWaitUntil:
+    visible: "Marked done"
+    timeout: 5000
+- extendedWaitUntil:
+    visible: "Nothing you said you.d do needs you today\\."
+    timeout: 8000
+- takeScreenshot: 02_today_empty
+
+# Pull to refresh doesn't break anything
+- swipe:
+    direction: DOWN
+- assertVisible: "Nothing you said you.d do needs you today\\."

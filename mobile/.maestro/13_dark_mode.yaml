@@ -1,0 +1,56 @@
+# Dark mode across every tab, a person, and a sheet. Ends back on Match phone.
+appId: dev.soloyolo.app
+name: Dark mode
+tags: [appearance]
+---
+- runFlow: common/launch_demo.yaml
+- tapOn:
+    id: "tab-sources"
+- scrollUntilVisible:
+    element: "Match phone"
+    direction: DOWN
+    timeout: 8000
+- tapOn: "Dark"
+- scrollUntilVisible:
+    element: "Where soloyolo reads from.*"
+    direction: UP
+    timeout: 8000
+- takeScreenshot: 13_dark_sources
+- tapOn:
+    id: "tab-index"
+- takeScreenshot: 13_dark_today
+- swipe:
+    from: ".*21 ki ticket kara dena.*"
+    direction: RIGHT
+- extendedWaitUntil:
+    visible: "Why isn.t it needed\\?"
+    timeout: 5000
+- takeScreenshot: 13_dark_why_sheet
+- tapOn: "Skip"
+- tapOn:
+    id: "tab-people"
+- takeScreenshot: 13_dark_people
+- tapOn: "Priya Nair"
+- extendedWaitUntil:
+    visible: "Promises"
+    timeout: 8000
+- takeScreenshot: 13_dark_person
+- tapOn: "Close"
+- tapOn:
+    id: "tab-all"
+- takeScreenshot: 13_dark_all
+# The choice survives a relaunch
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "tab-index"
+    timeout: 30000
+- takeScreenshot: 13_dark_after_relaunch
+- tapOn:
+    id: "tab-sources"
+- scrollUntilVisible:
+    element: "Match phone"
+    direction: DOWN
+    timeout: 8000
+- tapOn: "Match phone"
