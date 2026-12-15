@@ -7,6 +7,12 @@
 //	                                             sign in to Telegram (asks for the code on stdin)
 //	connectord [--data DIR] sync                 keep every linked account syncing
 //	connectord hub --root DIR [--listen ADDR]    receive connectors over SCP/1 and keep one store per person
+//	connectord [--data DIR] logout --network N   unlink that network's accounts and wipe their keys here
+//	connectord keyservice --key FILE [--new-key] [--listen ADDR] [--allow IPS] [--tls-cert F --tls-key F]
+//	                                             hold the master key that seals other machines' account keys
+//
+// With SOLOYOLO_KEY_SERVICE set, account keys (WhatsApp's device store, Telegram's session) live in memory and
+// reach the disk only sealed under a data key that service wraps (internal/seal, docs/DEPLOY.md).
 //
 // With --server URL, link and sync (and RPC mode) run as a connector for a hub instead (docs/PROTOCOL.md): the
 // events go to the hub, and this machine keeps only the accounts, the ids it has sent and an outbox. The token
@@ -36,6 +42,7 @@ import (
 	"github.com/yasharma117/soloyolo/connectord/internal/imessage"
 	"github.com/yasharma117/soloyolo/connectord/internal/protocol"
 	"github.com/yasharma117/soloyolo/connectord/internal/relay"
+	"github.com/yasharma117/soloyolo/connectord/internal/seal"
 	"github.com/yasharma117/soloyolo/connectord/internal/slack"
 	"github.com/yasharma117/soloyolo/connectord/internal/store"
 	"github.com/yasharma117/soloyolo/connectord/internal/telegram"
@@ -58,6 +65,10 @@ func main() {
 
 	if flag.Arg(0) == "hub" {
 		runHub(ctx, flag.Args()[1:])
+		return
+	}
+	if flag.Arg(0) == "keyservice" {
+		runKeyService(ctx, flag.Args()[1:])
 		return
 	}
 
@@ -130,8 +141,22 @@ func main() {
 	case "sync":
 		go report(ctx, st, rs)
 		d.Sync(ctx, os.Stderr)
+	case "logout":
+		fs := flag.NewFlagSet("logout", flag.ExitOnError)
+		network := fs.String("network", whatsapp.Network, "whatsapp or telegram")
+		fs.Parse(flag.Args()[1:])
+		err := d.Logout(ctx, *network, "")
+		if errors.Is(err, adapter.ErrWipedNotUnlinked) {
+			log.Printf("logout: keys wiped, but %s couldn't be told: %v. Remove soloyolo on the phone: "+
+				"WhatsApp, Settings, Linked devices (Telegram: Settings, Devices).", *network, err)
+			os.Exit(3)
+		}
+		if err != nil {
+			log.Fatalf("logout: %v", err)
+		}
+		log.Printf("logout: %s unlinked and its keys wiped", *network)
 	default:
-		log.Fatalf("unknown command %q (link, sync, hub, or none for JSON-RPC)", flag.Arg(0))
+		log.Fatalf("unknown command %q (link, sync, logout, hub, keyservice, or none for JSON-RPC)", flag.Arg(0))
 	}
 }
 
@@ -167,6 +192,60 @@ func runHub(ctx context.Context, args []string) {
 	}()
 	log.Printf("hub: SCP/%d on %s for %s", protocol.Version, *listen, *root)
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		log.Fatal(err)
+	}
+}
+
+func runKeyService(ctx context.Context, args []string) {
+	fs := flag.NewFlagSet("keyservice", flag.ExitOnError)
+	keyFile := fs.String("key", "/var/lib/soloyolo-keys/master.key", "the master key (32 bytes, hex or base64)")
+	newKey := fs.Bool("new-key", false, "write a new random master key to --key and exit (refuses to overwrite)")
+	listen := fs.String("listen", "127.0.0.1:8767", "address to listen on")
+	allow := fs.String("allow", "", "comma-separated addresses or CIDRs allowed to call (empty: any with the token)")
+	tokenFile := fs.String("token-file", "", "file holding the callers' token (else SOLOYOLO_KEY_SERVICE_TOKEN)")
+	cert := fs.String("tls-cert", "", "serve TLS with this certificate (callers on other machines need https)")
+	key := fs.String("tls-key", "", "and this private key")
+	maxUnwraps := fs.Int("max-unwraps", 60, "unwraps allowed per minute")
+	fs.Parse(args)
+	if *newKey {
+		if err := seal.NewMasterKey(*keyFile); err != nil {
+			log.Fatalf("keyservice: %v", err)
+		}
+		log.Printf("keyservice: new master key in %s. Back it up somewhere offline: without it every sealed key is lost.", *keyFile)
+		return
+	}
+	master, err := seal.ReadMasterKey(*keyFile)
+	if err != nil {
+		log.Fatalf("keyservice: %v", err)
+	}
+	token := os.Getenv("SOLOYOLO_KEY_SERVICE_TOKEN")
+	if *tokenFile != "" {
+		b, err := os.ReadFile(*tokenFile)
+		if err != nil {
+			log.Fatalf("keyservice: %v", err)
+		}
+		token = strings.TrimSpace(string(b))
+	}
+	if len(token) < 20 {
+		log.Fatal("keyservice: set a token of 20+ characters (SOLOYOLO_KEY_SERVICE_TOKEN or --token-file)")
+	}
+	nets, err := seal.ParseAllow(*allow)
+	if err != nil {
+		log.Fatalf("keyservice: %v", err)
+	}
+	srv := &http.Server{Addr: *listen, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second,
+		Handler: &seal.Server{Master: master, Token: token, Allow: nets, Log: log.Default(), MaxUnwraps: *maxUnwraps}}
+	go func() {
+		<-ctx.Done()
+		_ = srv.Close()
+	}()
+	log.Printf("keyservice: on %s (tls %v, %d allowed ranges)", *listen, *cert != "", len(nets))
+	if *cert != "" {
+		err = srv.ListenAndServeTLS(*cert, *key)
+	} else {
+		err = srv.ListenAndServe()
+	}
+	if err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
 	}
 }

@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"os"
 	"path/filepath"
 	"slices"
 	"sync"
@@ -238,6 +239,8 @@ func (d *Daemon) call(ctx context.Context, method string, raw json.RawMessage) (
 		}
 		id, err := a.Send(ctx, p.ChatID, adapter.Outgoing{Text: p.Text})
 		return map[string]string{"remote_id": id}, err
+	case "accounts.logout":
+		return nil, d.Logout(ctx, p.Network, p.Account)
 	case "contacts.list":
 		a, err := d.adapterFor(p.Account)
 		if err != nil {
@@ -265,6 +268,60 @@ func (d *Daemon) addAccount(ctx context.Context, network string) (store.Account,
 		return store.Account{}, fmt.Errorf("unknown network %q", network)
 	}
 	return acct, d.store.PutAccount(ctx, acct)
+}
+
+// Logout unlinks every account of network (or just the one named), wipes its keys and folder, and forgets it.
+// It returns adapter.ErrWipedNotUnlinked (wrapped) when the keys are gone but the network couldn't be told.
+func (d *Daemon) Logout(ctx context.Context, network, account string) error {
+	accts, err := d.store.Accounts(ctx)
+	if err != nil {
+		return err
+	}
+	var errs []error
+	found := false
+	for _, acct := range accts {
+		if (account != "" && acct.ID != account) || (account == "" && acct.Network != network) {
+			continue
+		}
+		found = true
+		a, err := d.adapterFor(acct.ID)
+		if err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		lo, ok := a.(adapter.LogoutAdapter)
+		if !ok {
+			errs = append(errs, fmt.Errorf("%s: %w", acct.Network, adapter.ErrUnsupported))
+			continue
+		}
+		if err := lo.Logout(ctx); err != nil {
+			if !errors.Is(err, adapter.ErrWipedNotUnlinked) {
+				errs = append(errs, err)
+				continue
+			}
+			errs = append(errs, err) // wiped: go on and forget the account
+		}
+		a.Close()
+		d.mu.Lock()
+		delete(d.adapters, acct.ID)
+		delete(d.pumping, acct.ID)
+		d.mu.Unlock()
+		if err := os.RemoveAll(d.accountDir(acct.ID)); err != nil {
+			errs = append(errs, err)
+		}
+		if del, ok := d.store.(interface {
+			DeleteAccount(context.Context, string) error
+		}); ok {
+			if err := del.DeleteAccount(ctx, acct.ID); err != nil {
+				errs = append(errs, err)
+			}
+		}
+	}
+	if !found {
+		return fmt.Errorf("no linked %s account", network+account)
+	}
+	d.accountsChanged()
+	return errors.Join(errs...)
 }
 
 func (d *Daemon) accountDir(id string) string { return filepath.Join(d.dataDir, "accounts", id) }
