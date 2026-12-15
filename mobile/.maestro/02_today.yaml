@@ -104,10 +104,13 @@ tags: [today]
 - assertNotVisible: ".*dig out Anand.s email.*"
 
 # Insight and the quiet pile
+# The headline is gradient text that Maestro can't always read, and which insight shows depends on the
+# demo's counts (letting one go above changes them), so look for any of the insight bodies.
 - scrollUntilVisible:
-    element: "Most close off the chat"
+    element: ".*(you told us about were done|were never real promises|settled from a bank SMS|Everything you said you.d do).*"
     direction: DOWN
-    timeout: 10000
+    centerElement: true
+    timeout: 15000
 - takeScreenshot: 02_insight
 - scrollUntilVisible:
     element: "Quiet · assumed done"
