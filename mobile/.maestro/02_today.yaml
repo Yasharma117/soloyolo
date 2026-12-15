@@ -44,9 +44,10 @@ tags: [today]
       visible: "Undo"
     commands:
       - tapOn: "Undo"
-      - extendedWaitUntil:
-          visible: ".*Agreement ka scan bhej dena.*"
-          timeout: 5000
+      - scrollUntilVisible:
+          element: ".*Agreement ka scan bhej dena.*"
+          direction: UP
+          timeout: 8000
 
 # Swipe right: Not needed, then the why sheet
 - swipe:

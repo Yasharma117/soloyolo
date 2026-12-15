@@ -8,7 +8,7 @@ They run on the built-in demo (no soloyolo server needed), so the same names and
 | 01_connect | First launch: the Connect screen, form validation, an unreachable server, Try the demo, relaunch |
 | 02_today | Cards, swipe left (Done) and Undo, swipe right (Not needed) and the why sheet, hold menu, insight, empty state |
 | 03_people | List, muted people hidden, search with and without matches |
-| 04_person | Promises, Timeline, About, snooze sheet, mute and unmute, Who they know, Undo on a closed promise |
+| 04_person | Promises, Timeline, About, snooze sheet, mute and unmute, Who they know |
 | 05_all_open | Every filter, swipes on live and quiet rows, Skip on the why sheet |
 | 06_sources | Stats, Review rows, appearance, privacy, muted people, design system, Every screen |
 | 07_same_person | Merge with Undo, keep as two, empty list |
@@ -20,6 +20,7 @@ They run on the built-in demo (no soloyolo server needed), so the same names and
 | 13_dark_mode | Dark mode on every tab, a person and a sheet, and that it survives a relaunch |
 | 14_still_on | The Still on? card on Today: Skip, Still on, It's done |
 | 15_mute_cancel | Mute, then Cancel closes the dialog and leaves the chat unmuted |
+| 16_person_swipe_done | On a person's page, swipe a promise done, then Undo brings it back |
 
 ## In CI
 

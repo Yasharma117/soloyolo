@@ -1,0 +1,34 @@
+# A person's page: swipe a promise left (done), then Undo brings it back.
+# On the CI emulator the swiped row stays a grey strip with only "Undo", before and after Undo,
+# so this flow fails there: see the PR.
+appId: dev.soloyolo.app
+name: Person, swipe done and Undo
+tags: [person]
+---
+- runFlow: common/launch_demo.yaml
+- tapOn:
+    id: "tab-people"
+# Rohan: swipe a promise done, then Undo
+- tapOn: "Rohan Mehta"
+- extendedWaitUntil:
+    visible: "Promises"
+    timeout: 10000
+- takeScreenshot: 04_rohan
+- swipe:
+    from:
+      text: ".*rent agreement scan.*"
+      index: 1
+    direction: LEFT
+- extendedWaitUntil:   # toast
+    visible: "Marked done"
+    timeout: 5000
+    optional: true
+- takeScreenshot: 04_rohan_after_done
+# Undo (from the toast, or the row's own Undo) brings the promise back
+- tapOn: "Undo"
+- extendedWaitUntil:
+    visible:
+      text: ".*rent agreement scan.*"
+      index: 1
+    timeout: 8000
+- takeScreenshot: 04_rohan_after_undo
