@@ -68,8 +68,13 @@ tags: [today]
 - assertNotVisible: ".*21 ki ticket kara dena.*"
 - takeScreenshot: 02_after_let_go
 
-# Hold a card: the action menu
+# Hold a card: the action menu. Bring the card to the middle first, clear of the header and the toast.
 - waitForAnimationToEnd
+- scrollUntilVisible:
+    element: ".*dig out Anand.s email.*"
+    direction: UP
+    centerElement: true
+    timeout: 8000
 - longPressOn: ".*dig out Anand.s email.*"
 - extendedWaitUntil:
     visible: "Snooze a day"
@@ -80,7 +85,8 @@ tags: [today]
     when:
       notVisible: "Snooze a day"
     commands:
-      - longPressOn: ".*Waiting on Priya.*"
+      - waitForAnimationToEnd
+      - longPressOn: ".*dig out Anand.s email.*"
 - extendedWaitUntil:
     visible: "Snooze a day"
     timeout: 5000

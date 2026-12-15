@@ -1,5 +1,4 @@
 # Today: swipe a card left (done), then the toast's Undo brings it back.
-# On the CI emulator the card didn't come back after Undo (runs 9 and 13), so this flow fails there: see the PR.
 appId: dev.soloyolo.app
 name: Today, swipe done and Undo
 tags: [today]
