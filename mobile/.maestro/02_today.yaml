@@ -49,7 +49,14 @@ tags: [today]
           direction: UP
           timeout: 8000
 
-# Swipe right: Not needed, then the why sheet
+# Swipe right: Not needed, then the why sheet.
+# The list may have moved after the swipe left; bring the card back to the middle first,
+# so the swipe doesn't start under the status bar and pull down the notification shade.
+- scrollUntilVisible:
+    element: ".*21 ki ticket kara dena.*"
+    direction: UP
+    centerElement: true
+    timeout: 8000
 - swipe:
     from: ".*21 ki ticket kara dena.*"
     direction: RIGHT

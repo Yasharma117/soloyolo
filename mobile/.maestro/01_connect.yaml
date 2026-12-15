@@ -4,6 +4,12 @@ appId: dev.soloyolo.app
 name: Connect screen on first launch
 tags: [connect]
 ---
+# If an earlier flow left Android's notification shade open, close it first.
+- runFlow:
+    when:
+      visible: "Do Not Disturb"
+    commands:
+      - pressKey: back
 - launchApp:
     clearState: true
 - extendedWaitUntil:

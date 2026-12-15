@@ -2,6 +2,12 @@
 # that opens on first launch when no soloyolo server is reachable.
 appId: dev.soloyolo.app
 ---
+# If an earlier flow left Android's notification shade open, close it first.
+- runFlow:
+    when:
+      visible: "Do Not Disturb"
+    commands:
+      - pressKey: back
 - launchApp:
     clearState: true
 # On a busy emulator Android can show "... isn't responding" over the app; wait it out rather than fail
