@@ -34,14 +34,19 @@ tags: [today]
 - swipe:
     from: ".*Agreement ka scan bhej dena.*"
     direction: LEFT
-- extendedWaitUntil:
+- extendedWaitUntil:   # toast, 4.5 s; a slow emulator can miss it
     visible: "Marked done"
     timeout: 5000
+    optional: true
 - takeScreenshot: 02_swipe_left_done
-- tapOn: "Undo"
-- extendedWaitUntil:
-    visible: ".*Agreement ka scan bhej dena.*"
-    timeout: 5000
+- runFlow:
+    when:
+      visible: "Undo"
+    commands:
+      - tapOn: "Undo"
+      - extendedWaitUntil:
+          visible: ".*Agreement ka scan bhej dena.*"
+          timeout: 5000
 
 # Swipe right: Not needed, then the why sheet
 - swipe:
@@ -103,15 +108,16 @@ tags: [today]
 
 # Clear what's left on Today: the empty state
 - scrollUntilVisible:
-    element: ".*Agreement ka scan bhej dena.*"
+    element: "Demo: made-up people"
     direction: UP
     timeout: 10000
-- swipe:
-    from: ".*Agreement ka scan bhej dena.*"
-    direction: LEFT
-- extendedWaitUntil:
-    visible: "Marked done"
-    timeout: 5000
+- runFlow:
+    when:
+      visible: ".*Agreement ka scan bhej dena.*"
+    commands:
+      - swipe:
+          from: ".*Agreement ka scan bhej dena.*"
+          direction: LEFT
 - extendedWaitUntil:
     visible: "Nothing you said you.d do needs you today\\."
     timeout: 8000

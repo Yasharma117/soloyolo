@@ -88,7 +88,7 @@ tags: [person]
     optional: true
 - tapOn: "Close"
 
-# Rohan: swipe a promise done, then Undo from the closed row
+# Rohan: swipe a promise done, then Undo
 - tapOn: "Rohan Mehta"
 - extendedWaitUntil:
     visible: "Promises"
@@ -104,13 +104,12 @@ tags: [person]
     timeout: 5000
     optional: true
 - takeScreenshot: 04_rohan_after_done
-- swipe:
-    from:
-      text: ".*broker.s number.*"
-    direction: LEFT
-- extendedWaitUntil:   # toast, shown for 4.5 s; can be gone before a slow emulator looks
-    visible: "Undone"
-    timeout: 5000
-    optional: true
+# Undo (from the toast, or the row's own Undo) brings the promise back
+- tapOn: "Undo"
+- extendedWaitUntil:
+    visible:
+      text: ".*rent agreement scan.*"
+      index: 1
+    timeout: 8000
 - takeScreenshot: 04_rohan_after_undo
 - tapOn: "Close"
