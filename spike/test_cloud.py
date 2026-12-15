@@ -9,7 +9,7 @@ import unittest
 import urllib.error
 import urllib.request
 from functools import partial
-from http.server import ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -210,6 +210,43 @@ class CloudTest(unittest.TestCase):
         self.assertEqual(self.cloud.people(), [])
         with self.assertRaises(ValueError):
             self.cloud.dir("../etc")
+
+
+class FakeHost(BaseHTTPRequestHandler):
+    """An OpenAI-compatible host that finds nothing and reports made-up token counts."""
+
+    def do_POST(self):
+        self.rfile.read(int(self.headers["Content-Length"]))
+        body = json.dumps({"choices": [{"message": {"content": json.dumps({"commitments": [], "topics": []})}}],
+                           "usage": {"prompt_tokens": 1000, "completion_tokens": 100}}).encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *a):
+        pass
+
+
+class HostedScoreTest(unittest.TestCase):
+    def test_scores_and_prices_a_setup(self):
+        from spike.eval import hosted
+        from spike.eval.cases import CASES
+        from spike.extract import OpenModelExtractor
+        httpd = ThreadingHTTPServer(("127.0.0.1", 0), FakeHost)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        self.addCleanup(httpd.server_close)
+        self.addCleanup(httpd.shutdown)
+        ex = OpenModelExtractor("google/gemma-4-26B-A4B-it", url=f"http://127.0.0.1:{httpd.server_address[1]}/v1", key="made-up")
+        r = hosted.score_setup("26b", jobs=2, cases=CASES[:4], ex=ex)
+        self.assertEqual((r["calls"], r["tokens_in_per_chat"], r["tokens_out_per_chat"]), (4, 1000, 100))
+        self.assertAlmostEqual(r["usd_per_1000_chats"], (1000 * 0.07 + 100 * 0.34) / 1e6 * 1000, places=3)
+        self.assertIn("| `26b` |", hosted.table([r]))
+
+    def test_no_key_scores_nothing(self):
+        from spike.eval import hosted
+        with mock.patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(hosted.main([]), 0)
 
 
 if __name__ == "__main__":

@@ -104,7 +104,7 @@ func main() {
 		}
 	case "link":
 		fs := flag.NewFlagSet("link", flag.ExitOnError)
-		network := fs.String("network", whatsapp.Network, "whatsapp or telegram")
+		network := fs.String("network", whatsapp.Network, "whatsapp, telegram or imessage (a Mac with Full Disk Access)")
 		phone := fs.String("phone", "", "your number with country code, e.g. 919800000000. WhatsApp: "+
 			"get an 8-character code to type into WhatsApp instead of scanning a QR code. "+
 			"Telegram: the number Telegram sends its login code to")
@@ -115,8 +115,10 @@ func main() {
 			show = showWhatsApp(filepath.Join(*dataDir, "pairing-code.txt"))
 		case telegram.Network:
 			show = showTelegram(bufio.NewReader(os.Stdin))
+		case imessage.Network:
+			show = showIMessage
 		default:
-			log.Fatalf("link: unknown network %q (whatsapp or telegram)", *network)
+			log.Fatalf("link: unknown network %q (whatsapp, telegram or imessage)", *network)
 		}
 		acct, err := d.Link(ctx, os.Stderr, *network, *phone, show)
 		if err != nil {
@@ -167,6 +169,18 @@ func runHub(ctx context.Context, args []string) {
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
 	}
+}
+
+// showIMessage has nothing to ask: Messages' database is either readable or it isn't, so a permission step ends the
+// link rather than asking again forever.
+func showIMessage(s adapter.LoginStep) string {
+	switch s.Kind {
+	case "permission":
+		log.Fatalf("link: %s", s.Payload)
+	case "done":
+		fmt.Println("Reading Messages on this Mac. Syncing history; Ctrl-C to stop.")
+	}
+	return ""
 }
 
 func showWhatsApp(codeFile string) func(adapter.LoginStep) string {

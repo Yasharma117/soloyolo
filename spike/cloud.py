@@ -303,7 +303,7 @@ def prices() -> dict[str, tuple[float, float]]:
 
 def price(model: str, tokens_in: int, tokens_out: int, table: dict | None = None) -> float | None:
     table = table or prices()
-    hit = table.get(model) or next((v for k, v in table.items() if k in model), None)
+    hit = table.get(model) or next((v for k, v in table.items() if k.lower() in model.lower()), None)
     return None if hit is None else (tokens_in * hit[0] + tokens_out * hit[1]) / 1e6
 
 

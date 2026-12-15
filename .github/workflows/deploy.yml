@@ -1,0 +1,119 @@
+# Deploys the cloud service (docs/DEPLOY.md) to one VM after CI passes on main, or by hand (Run workflow).
+# Until the repository has the secrets below, it does nothing and says which are missing.
+#
+# Secrets: DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY (a private key the VM accepts), DEPLOY_KNOWN_HOSTS (the VM's
+#   line from `ssh-keyscan <host>`, so the first connection can't be intercepted), SOLOYOLO_LLM_KEY (optional:
+#   without it the reader uses the offline heuristic and sends nothing to a model).
+# Variables: DOMAIN (required), SOLOYOLO_LLM_URL, SOLOYOLO_LLM_MODEL or SOLOYOLO_COUNCIL, SOLOYOLO_LLM_PRICES,
+#   SOLOYOLO_CLOUD_HOLDS_KEYS (default 0), SOLOYOLO_RETAIN_DAYS (default 60).
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - name: Check the deploy settings
+        id: check
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DOMAIN: ${{ vars.DOMAIN }}
+        run: |
+          missing=""
+          for n in DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS DOMAIN; do
+            [ -n "${!n}" ] || missing="$missing $n"
+          done
+          if [ -n "$missing" ]; then
+            echo "::notice::Deploy skipped: not set up yet. Missing:$missing (docs/DEPLOY.md)"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.ready == 'true'
+        with:
+          ref: ${{ env.SHA }}
+
+      - name: Build the image
+        if: steps.check.outputs.ready == 'true'
+        run: docker build -f deploy/Dockerfile -t "soloyolo:$SHA" --build-arg "VERSION=${SHA::12}" .
+
+      - name: Set up SSH
+        if: steps.check.outputs.ready == 'true'
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts && chmod 600 ~/.ssh/known_hosts
+
+      - name: Copy the image and the compose files
+        if: steps.check.outputs.ready == 'true'
+        env:
+          TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
+        run: |
+          SSH="ssh -i $HOME/.ssh/deploy -o StrictHostKeyChecking=yes -o BatchMode=yes"
+          docker save "soloyolo:$SHA" | gzip | $SSH "$TARGET" 'gunzip | docker load'
+          $SSH "$TARGET" 'mkdir -p ~/soloyolo'
+          scp -i ~/.ssh/deploy -o StrictHostKeyChecking=yes -o BatchMode=yes deploy/docker-compose.yml deploy/Caddyfile "$TARGET:soloyolo/"
+
+      - name: Write the settings and start
+        if: steps.check.outputs.ready == 'true'
+        env:
+          TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
+          DOMAIN: ${{ vars.DOMAIN }}
+          SOLOYOLO_LLM_KEY: ${{ secrets.SOLOYOLO_LLM_KEY }}
+          SOLOYOLO_LLM_URL: ${{ vars.SOLOYOLO_LLM_URL || 'https://api.deepinfra.com/v1/openai' }}
+          SOLOYOLO_LLM_MODEL: ${{ vars.SOLOYOLO_LLM_MODEL }}
+          SOLOYOLO_COUNCIL: ${{ vars.SOLOYOLO_COUNCIL }}
+          SOLOYOLO_LLM_PRICES: ${{ vars.SOLOYOLO_LLM_PRICES }}
+          SOLOYOLO_CLOUD_HOLDS_KEYS: ${{ vars.SOLOYOLO_CLOUD_HOLDS_KEYS || '0' }}
+          SOLOYOLO_RETAIN_DAYS: ${{ vars.SOLOYOLO_RETAIN_DAYS || '60' }}
+        run: |
+          SSH="ssh -i $HOME/.ssh/deploy -o StrictHostKeyChecking=yes -o BatchMode=yes"
+          {
+            echo "DOMAIN=$DOMAIN"
+            echo "SOLOYOLO_CLOUD_HOLDS_KEYS=$SOLOYOLO_CLOUD_HOLDS_KEYS"
+            echo "SOLOYOLO_RETAIN_DAYS=$SOLOYOLO_RETAIN_DAYS"
+            if [ -n "$SOLOYOLO_LLM_KEY" ]; then  # no key: no model settings, so the reader stays on the heuristic
+              echo "SOLOYOLO_LLM_KEY=$SOLOYOLO_LLM_KEY"
+              [ -z "$SOLOYOLO_LLM_URL" ] || echo "SOLOYOLO_LLM_URL=$SOLOYOLO_LLM_URL"
+              [ -z "$SOLOYOLO_LLM_MODEL" ] || echo "SOLOYOLO_LLM_MODEL=$SOLOYOLO_LLM_MODEL"
+              [ -z "$SOLOYOLO_COUNCIL" ] || echo "SOLOYOLO_COUNCIL=$SOLOYOLO_COUNCIL"
+              [ -z "$SOLOYOLO_LLM_PRICES" ] || echo "SOLOYOLO_LLM_PRICES=$SOLOYOLO_LLM_PRICES"
+            fi
+          } | $SSH "$TARGET" 'umask 077 && cat > ~/soloyolo/.env'
+          $SSH "$TARGET" "cd ~/soloyolo && TAG=$SHA docker compose up -d --remove-orphans && docker image prune -f >/dev/null"
+
+      - name: Check it answers
+        if: steps.check.outputs.ready == 'true'
+        env:
+          DOMAIN: ${{ vars.DOMAIN }}
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS "https://$DOMAIN/healthz" >/dev/null; then echo "up: https://$DOMAIN"; exit 0; fi
+            sleep 5
+          done
+          echo "::error::https://$DOMAIN/healthz didn't answer within 150 seconds"
+          exit 1
