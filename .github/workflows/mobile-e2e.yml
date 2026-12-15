@@ -44,7 +44,7 @@ jobs:
 
       - name: Free disk space (the build and the emulator image both need room)
         run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          sudo rm -rf /usr/share/dotnet 2>/dev/null || true
           df -h /
 
       - uses: actions/setup-node@v4
