@@ -6,7 +6,7 @@ They run on the built-in demo (no soloyolo server needed), so the same names and
 | Flow | What it covers |
 |---|---|
 | 01_connect | First launch: the Connect screen, form validation, an unreachable server, Try the demo, relaunch |
-| 02_today | Cards, swipe left (Done) and Undo, swipe right (Not needed) and the why sheet, hold menu, Still on? deck, insight, empty state |
+| 02_today | Cards, swipe left (Done) and Undo, swipe right (Not needed) and the why sheet, hold menu, insight, empty state |
 | 03_people | List, muted people hidden, search with and without matches |
 | 04_person | Promises, Timeline, About, snooze sheet, mute and unmute, Who they know, Undo on a closed promise |
 | 05_all_open | Every filter, swipes on live and quiet rows, Skip on the why sheet |
@@ -18,6 +18,8 @@ They run on the built-in demo (no soloyolo server needed), so the same names and
 | 11_every_state | Every row of the in-app Every screen list: loading, empty and error states, results |
 | 12_deep_link | The pairing link from the QR code, and an unknown link |
 | 13_dark_mode | Dark mode on every tab, a person and a sheet, and that it survives a relaunch |
+| 14_still_on | The Still on? card on Today: Skip, Still on, It's done |
+| 15_mute_cancel | Mute, then Cancel closes the dialog and leaves the chat unmuted |
 
 ## In CI
 

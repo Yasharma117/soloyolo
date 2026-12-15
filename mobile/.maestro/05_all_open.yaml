@@ -52,6 +52,7 @@ tags: [all]
     element: ".*tripod.*"
     direction: DOWN
     timeout: 8000
+    centerElement: true
 - swipe:
     from: ".*tripod.*"
     direction: LEFT
@@ -61,7 +62,12 @@ tags: [all]
     optional: true
 - takeScreenshot: 05_quiet_still_on
 
-# Swipe a row right: Not needed, then Skip the why
+# Swipe a row right: Not needed, then Skip the why (centre it first: near the bottom the tab bar takes the swipe)
+- scrollUntilVisible:
+    element: ".*cafes in Hauz Khas.*"
+    direction: DOWN
+    timeout: 8000
+    centerElement: true
 - swipe:
     from: ".*cafes in Hauz Khas.*"
     direction: RIGHT

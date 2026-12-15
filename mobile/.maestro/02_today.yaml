@@ -1,5 +1,5 @@
 # Today: the three cards, swipe left (Done) with Undo, swipe right (Not needed) and the why sheet,
-# hold for the action menu, the "Still on?" deck, the insight, the quiet pile, and the empty state.
+# hold for the action menu, the insight, the quiet pile, and the empty state.
 appId: dev.soloyolo.app
 name: Today
 tags: [today]
@@ -88,40 +88,6 @@ tags: [today]
     timeout: 5000
     optional: true
 - assertNotVisible: ".*dig out Anand.s email.*"
-
-# Still on? deck
-- scrollUntilVisible:
-    element: "Still on\\? · .*"
-    direction: DOWN
-    timeout: 10000
-- scrollUntilVisible:
-    element: "It.s done"
-    direction: DOWN
-    timeout: 5000
-    centerElement: true
-- waitForAnimationToEnd:
-    timeout: 5000
-- takeScreenshot: 02_still_on_deck
-- tapOn: "Skip"
-- scrollUntilVisible:
-    element: "Still on"
-    direction: DOWN
-    timeout: 5000
-- tapOn:
-    text: "Still on"
-- extendedWaitUntil:   # toast, shown for 4.5 s; can be gone before a slow emulator looks
-    visible: "Kept on for 3 more days"
-    timeout: 5000
-    optional: true
-- scrollUntilVisible:
-    element: "It.s done"
-    direction: DOWN
-    timeout: 5000
-- tapOn: "It.s done"
-- extendedWaitUntil:   # toast
-    visible: "Marked done"
-    timeout: 5000
-    optional: true
 
 # Insight and the quiet pile
 - scrollUntilVisible:
