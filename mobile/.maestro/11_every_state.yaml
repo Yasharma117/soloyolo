@@ -1,0 +1,33 @@
+# Every screen and state listed in the app's own "Every screen" list, one screenshot each.
+appId: dev.soloyolo.app
+name: Every state
+tags: [states]
+---
+- runFlow: common/launch_demo.yaml
+- runFlow: common/open_screens.yaml
+- runFlow: { file: common/screen_row.yaml, env: { ROW: "Today, loading", SHOT: 11_today_loading } }
+- runFlow: { file: common/screen_row.yaml, env: { ROW: "Today, nothing owed", SHOT: 11_today_empty } }
+- runFlow: { file: common/screen_row.yaml, env: { ROW: "Today, failed to load", SHOT: 11_today_error } }
+- runFlow: { file: common/screen_row.yaml, env: { ROW: "All open, loading", SHOT: 11_all_loading } }
+- runFlow: { file: common/screen_row.yaml, env: { ROW: "All open, failed to load", SHOT: 11_all_error } }
+- runFlow: { file: common/screen_row.yaml, env: { ROW: "People, loading", SHOT: 11_people_loading } }
+- runFlow: { file: common/screen_row.yaml, env: { ROW: "People, failed to load", SHOT: 11_people_error } }
+- runFlow: { file: common/screen_row.yaml, env: { ROW: "Person, promises", SHOT: 11_person } }
+- runFlow: { file: common/screen_row.yaml, env: { ROW: "Person, with a promise in focus", SHOT: 11_person_focus } }
+- runFlow: { file: common/screen_row.yaml, env: { ROW: "Person, waiting on them", SHOT: 11_person_waiting } }
+- runFlow: { file: common/screen_row.yaml, env: { ROW: "Set up, where you are", SHOT: 11_setup } }
+- runFlow: { file: common/screen_row.yaml, env: { ROW: "Connect to soloyolo", SHOT: 11_connect } }
+- runFlow: { file: common/screen_row.yaml, env: { ROW: "Import, starting", SHOT: 11_import_start } }
+- runFlow: { file: common/screen_row.yaml, env: { ROW: "Import, halfway", SHOT: 11_import_half } }
+- runFlow: { file: common/screen_row.yaml, env: { ROW: "Import, finished", SHOT: 11_import_end } }
+- runFlow: { file: common/screen_row.yaml, env: { ROW: "Same person\\?", SHOT: 11_merges } }
+- runFlow: { file: common/screen_row.yaml, env: { ROW: "Same person\\?, none", SHOT: 11_merges_empty } }
+- runFlow: { file: common/screen_row.yaml, env: { ROW: "Same person\\?, failed to load", SHOT: 11_merges_error } }
+- runFlow: { file: common/screen_row.yaml, env: { ROW: "This week", SHOT: 11_week } }
+- runFlow: { file: common/screen_row.yaml, env: { ROW: "This week, nothing", SHOT: 11_week_empty } }
+- runFlow: { file: common/screen_row.yaml, env: { ROW: "Person, with connections", SHOT: 11_person_connections } }
+- runFlow: { file: common/screen_row.yaml, env: { ROW: "Import finished", SHOT: 11_status_success } }
+- runFlow: { file: common/screen_row.yaml, env: { ROW: "Import failed", SHOT: 11_status_error } }
+- runFlow: { file: common/screen_row.yaml, env: { ROW: "Reading chats", SHOT: 11_status_pending } }
+- runFlow: { file: common/screen_row.yaml, env: { ROW: "Telegram not paired", SHOT: 11_status_info } }
+- runFlow: { file: common/screen_row.yaml, env: { ROW: "Design system", SHOT: 11_design_system } }

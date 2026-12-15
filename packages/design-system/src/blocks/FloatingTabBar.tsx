@@ -35,7 +35,7 @@ function Tab({ item, on, share, onPress }: { item: TabItem; on: boolean; share: 
   const pop = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }))
   return (
     <Animated.View style={[{ height: '100%' }, box]}>
-      <Pressable accessibilityRole="tab" accessibilityLabel={item.label} accessibilityState={{ selected: on }} onPress={onPress}
+      <Pressable testID={`tab-${item.key}`} accessibilityRole="tab" accessibilityLabel={item.label} accessibilityState={{ selected: on }} onPress={onPress}
                  style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderRadius: t.radius.pill }}>
         <Animated.View style={pop}>
           <Icon name={on ? item.iconActive : item.icon} size="lg" tone={on ? 'primary' : 'tertiary'} />

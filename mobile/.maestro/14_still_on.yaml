@@ -1,0 +1,42 @@
+# Today's "Still on?" card: Skip, Still on, It's done.
+# On the CI emulator the card's front stays blank (its contents never appear), so this flow fails there:
+# see the PR. It is its own flow so the rest of Today still runs.
+appId: dev.soloyolo.app
+name: Still on? card
+tags: [today]
+---
+- runFlow: common/launch_demo.yaml
+# Still on? deck
+- scrollUntilVisible:
+    element: "Still on\\? · .*"
+    direction: DOWN
+    timeout: 10000
+- scrollUntilVisible:
+    element: "It.s done"
+    direction: DOWN
+    timeout: 5000
+    centerElement: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 02_still_on_deck
+- tapOn: "Skip"
+- scrollUntilVisible:
+    element: "Still on"
+    direction: DOWN
+    timeout: 5000
+- tapOn:
+    text: "Still on"
+- extendedWaitUntil:   # toast, shown for 4.5 s; can be gone before a slow emulator looks
+    visible: "Kept on for 3 more days"
+    timeout: 5000
+    optional: true
+- scrollUntilVisible:
+    element: "It.s done"
+    direction: DOWN
+    timeout: 5000
+- tapOn: "It.s done"
+- extendedWaitUntil:   # toast
+    visible: "Marked done"
+    timeout: 5000
+    optional: true
+

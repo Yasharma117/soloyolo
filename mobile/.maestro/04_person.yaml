@@ -1,0 +1,91 @@
+# A person: the three views, snooze sheet, mute with its confirm, swipe rows, Undo on a closed one,
+# and "Who they know" leading to another person.
+appId: dev.soloyolo.app
+name: Person
+tags: [person]
+---
+- runFlow: common/launch_demo.yaml
+- tapOn:
+    id: "tab-people"
+- tapOn: "Priya Nair"
+- extendedWaitUntil:
+    visible: "Promises"
+    timeout: 10000
+- assertVisible: "Timeline"
+- assertVisible: "About"
+- assertVisible: "You owe"
+- assertVisible: "Priya owes you"
+- takeScreenshot: 04_person_promises
+
+# Tap an open promise: the snooze sheet
+- tapOn:
+    text: ".*hiring manager.*"
+    index: 1
+- extendedWaitUntil:
+    visible: "Snooze until"
+    timeout: 5000
+- assertVisible: "Tomorrow"
+- assertVisible: "In 3 days"
+- assertVisible: "Next week"
+- assertVisible: "In a month"
+- takeScreenshot: 04_snooze_sheet
+- tapOn: "In a month"
+- tapOn: "Snooze"
+- extendedWaitUntil:
+    visible: "Later"
+    timeout: 8000
+- takeScreenshot: 04_after_snooze
+
+# Timeline
+- tapOn: "Timeline"
+- assertVisible: ".*dig out Anand.s email.*"
+- assertVisible: ".*Thank you so much.*"
+- takeScreenshot: 04_timeline
+
+# About
+- tapOn: "About"
+- assertVisible: "So far with Priya"
+- assertVisible: "Properties"
+- assertVisible: "Northwind Labs"
+- takeScreenshot: 04_about
+- scrollUntilVisible:
+    element: "Who Priya knows"
+    direction: DOWN
+    timeout: 8000
+- scrollUntilVisible:
+    element: "Sources"
+    direction: DOWN
+    timeout: 8000
+- takeScreenshot: 04_about_bottom
+- tapOn: ".*Arjun.*"
+- extendedWaitUntil:
+    visible: "Arjun Sethi"
+    timeout: 8000
+- takeScreenshot: 04_edge_opens_arjun
+- tapOn: "Close"
+
+# Mute: confirm, then unmute (Cancel has its own flow, 15_mute_cancel)
+- scrollUntilVisible:
+    element: "Mute"
+    direction: UP
+    timeout: 8000
+- tapOn: "Mute"
+- extendedWaitUntil:
+    visible: "Mute Priya\\?"
+    timeout: 5000
+- takeScreenshot: 04_mute_confirm
+- tapOn: "Mute chat"
+- extendedWaitUntil:   # toast, shown for 4.5 s; can be gone before a slow emulator looks
+    visible: "Chat muted"
+    timeout: 5000
+    optional: true
+- assertVisible: ".*· muted"
+- takeScreenshot: 04_muted
+- tapOn: "Unmute"
+- extendedWaitUntil:   # toast, shown for 4.5 s; can be gone before a slow emulator looks
+    visible: "Chat unmuted"
+    timeout: 5000
+    optional: true
+- tapOn: "Close"
+
+# Swiping a promise done on a person's page has its own flow, 16_person_swipe_done.

@@ -1,0 +1,126 @@
+name: Mobile E2E (Maestro, Android emulator)
+
+# Builds the Android app and walks every screen with the Maestro flows in mobile/.maestro on an emulator.
+# The app runs on its built-in demo data (no soloyolo server), so nothing else needs to be running.
+# Screenshots, the JUnit report and Maestro's logs are uploaded as the "maestro-results" artifact.
+
+on:
+  pull_request:
+    paths:
+      - "mobile/**"
+      - "packages/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/mobile-e2e.yml"
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - "packages/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/mobile-e2e.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: Maestro on Android emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      MAESTRO_OUT: ${{ github.workspace }}/maestro-out
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Free disk space (the build and the emulator image both need room)
+        run: |
+          sudo rm -rf /usr/share/dotnet 2>/dev/null || true
+          df -h /
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - run: npm ci
+
+      - name: Expo prebuild (android)
+        working-directory: mobile
+        run: npx expo prebuild --platform android --no-install --clean
+        env:
+          CI: "1"
+
+      # Release build: the JS is bundled in, so no Metro server. x86_64 only, for the emulator.
+      - name: Gradle assembleRelease (x86_64)
+        working-directory: mobile/android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run the flows on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          # A busy emulator can pop "Pixel Launcher isn't responding" over the app and block every flow.
+          # Hide Android's error dialogs on the CI emulator only (run.sh leaves a real phone's settings alone).
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            sleep 20
+            bash mobile/.maestro/run.sh mobile/android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Summary
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY" || true
+          import os, xml.etree.ElementTree as ET
+          p = os.path.join(os.environ["MAESTRO_OUT"], "report.xml")
+          if not os.path.exists(p):
+              print("No Maestro report was written."); raise SystemExit
+          print("| Flow | Result | Time |\n|---|---|---|")
+          for tc in ET.parse(p).getroot().iter("testcase"):
+              f = tc.find("failure")
+              res = "passed" if f is None else "failed: " + (f.get("message") or f.text or "").strip().splitlines()[0][:150]
+              print(f"| {tc.get('name')} | {res} | {tc.get('time')}s |")
+          PY
+          cat "$GITHUB_STEP_SUMMARY" || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: maestro-results
+          path: maestro-out/
+          if-no-files-found: warn
+          retention-days: 30

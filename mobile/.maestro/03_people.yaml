@@ -1,0 +1,54 @@
+# People: closest first, muted people left out, search with matches and with none.
+appId: dev.soloyolo.app
+name: People
+tags: [people]
+---
+- runFlow: common/launch_demo.yaml
+- tapOn:
+    id: "tab-people"
+- extendedWaitUntil:
+    visible: "Everyone you talk to.*"
+    timeout: 10000
+- assertVisible: "Closest first"
+- assertVisible: "Ma"
+- assertVisible: "Rohan Mehta"
+- assertNotVisible: "Nova \\(AI assistant\\)"
+- takeScreenshot: 03_people
+
+# Search
+- tapOn: "Search"
+- inputText: "priya"
+- assertVisible: "Matches"
+- assertVisible: "Priya Nair"
+- assertVisible: "Priya N"
+- assertNotVisible: "Rohan Mehta"
+- hideKeyboard
+- takeScreenshot: 03_people_search_matches
+
+# Search that matches nobody
+- tapOn: "priya"
+- eraseText: 10
+- inputText: "zzzz"
+- hideKeyboard
+- assertNotVisible: "Priya Nair"
+- takeScreenshot: 03_people_search_none
+
+# Clear it: everyone is back
+- tapOn: "zzzz"
+- eraseText: 10
+- hideKeyboard
+- assertVisible: "Closest first"
+- assertVisible: "Rohan Mehta"
+
+# Scroll to the bottom of the list
+- scrollUntilVisible:
+    element: "Kabir trek"
+    direction: DOWN
+    timeout: 10000
+- takeScreenshot: 03_people_bottom
+- tapOn: "Kabir trek"
+- extendedWaitUntil:
+    visible: "Promises"
+    timeout: 10000
+- takeScreenshot: 03_person_with_nothing
+- tapOn: "Close"

@@ -1,0 +1,94 @@
+# First launch with no server: the Connect screen opens by itself. Checks the form's validation,
+# a connection that fails, and "Try the demo".
+appId: dev.soloyolo.app
+name: Connect screen on first launch
+tags: [connect]
+---
+# If an earlier flow left Android's notification shade open, close it first.
+- runFlow:
+    when:
+      visible: "Do Not Disturb"
+    commands:
+      - pressKey: back
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Connect to soloyolo"
+    timeout: 45000
+    optional: true
+# A fresh start sometimes stays blank on the emulator (see the PR); relaunch once before failing
+- runFlow:
+    when:
+      notVisible: "Connect to soloyolo"
+    commands:
+      - takeScreenshot: launch_blank_retry_connect
+      - stopApp
+      - launchApp:
+          clearState: true
+- extendedWaitUntil:
+    visible: "Connect to soloyolo"
+    timeout: 60000
+- assertVisible: "Scan the code"
+- assertVisible: "Or type it"
+- assertVisible:
+    text: "Connect"
+    enabled: false
+- takeScreenshot: 01_connect_first_launch
+
+# A code shorter than 8 characters keeps Connect off
+- tapOn: "100.101.102.103:8765"
+- inputText: "10.0.2.2:9"
+- tapOn: "ABCD-EFGH"
+- inputText: "ABC"
+- hideKeyboard
+- assertVisible:
+    text: "Connect"
+    enabled: false
+
+# An address that can't be one is caught before anything is sent
+- tapOn: "ABC"
+- inputText: "D1234"
+- tapOn: "10.0.2.2:9"
+- eraseText: 20
+- inputText: "not an address!"
+- hideKeyboard
+- tapOn:
+    text: "Connect"
+    enabled: true
+- assertVisible: "Type the address your computer shows.*"
+- takeScreenshot: 01_connect_bad_address
+
+# A real address with nothing listening: the error says what to check
+- tapOn: "not an address!"
+- eraseText: 20
+- inputText: "10.0.2.2:9"
+- hideKeyboard
+- tapOn:
+    text: "Connect"
+    enabled: true
+- extendedWaitUntil:
+    visible: "Couldn.t connect\\."
+    timeout: 20000
+- assertVisible: ".*Couldn.t reach soloyolo at http://10.0.2.2:9.*"
+- takeScreenshot: 01_connect_unreachable
+
+# Demo
+- scrollUntilVisible:
+    element: "Try the demo"
+    direction: DOWN
+    timeout: 5000
+    optional: true
+- tapOn: "Try the demo"
+- extendedWaitUntil:
+    visible: "Demo: made-up people"
+    timeout: 15000
+- takeScreenshot: 01_today_after_demo
+
+# The choice sticks: a relaunch (data kept) goes straight to Today
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Demo: made-up people"
+    timeout: 30000
+- assertNotVisible: "Connect to soloyolo"
+- takeScreenshot: 01_relaunch_keeps_demo

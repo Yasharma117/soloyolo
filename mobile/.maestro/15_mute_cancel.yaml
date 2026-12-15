@@ -1,0 +1,27 @@
+# Person > Mute > Cancel closes the dialog and leaves the chat unmuted.
+# On the CI emulator Cancel doesn't close the dialog, so this flow fails there: see the PR.
+appId: dev.soloyolo.app
+name: Mute, then Cancel
+tags: [person]
+---
+- runFlow: common/launch_demo.yaml
+- tapOn:
+    id: "tab-people"
+- tapOn: "Priya Nair"
+- extendedWaitUntil:
+    visible: "Promises"
+    timeout: 10000
+- tapOn: "Mute"
+- extendedWaitUntil:
+    visible: "Mute Priya\\?"
+    timeout: 5000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: "Cancel"
+    leftOf: "Mute chat"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 15_after_cancel
+- assertNotVisible: "Mute Priya\\?"
+- assertNotVisible: ".*· muted"

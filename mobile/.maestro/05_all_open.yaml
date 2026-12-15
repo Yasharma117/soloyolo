@@ -1,0 +1,91 @@
+# All open: every filter chip, swipes on live and quiet rows, Skip on the why sheet, tap through to a person.
+appId: dev.soloyolo.app
+name: All open
+tags: [all]
+---
+- runFlow: common/launch_demo.yaml
+- tapOn:
+    id: "tab-all"
+- extendedWaitUntil:
+    visible: "Everything still open.*"
+    timeout: 10000
+- assertVisible: "On today · 3"
+- takeScreenshot: 05_all
+- scrollUntilVisible:
+    element: "Quiet · .*"
+    direction: DOWN
+    timeout: 8000
+- takeScreenshot: 05_all_quiet
+
+# Filters
+- scrollUntilVisible:
+    element: "You owe"
+    direction: UP
+    timeout: 8000
+- tapOn: "You owe"
+- takeScreenshot: 05_filter_you_owe
+- tapOn: "Owed to you"
+- assertVisible: ".*Share the hiring manager.*"
+- takeScreenshot: 05_filter_owed_to_you
+- tapOn: "Money"
+- assertVisible: ".*rent for November.*"
+- takeScreenshot: 05_filter_money
+- swipe:
+    from: "Money"
+    direction: LEFT
+- tapOn:
+    text: "Looks settled"
+    index: 0
+- assertVisible: "All open"
+- takeScreenshot: 05_filter_looks_settled
+- swipe:
+    from: "Money"
+    direction: RIGHT
+- swipe:
+    from: "Money"
+    direction: RIGHT
+- tapOn: "All"
+- assertVisible: "On today · 3"
+
+# Swipe a quiet row left: Still on
+- scrollUntilVisible:
+    element: ".*tripod.*"
+    direction: DOWN
+    timeout: 8000
+    centerElement: true
+- swipe:
+    from: ".*tripod.*"
+    direction: LEFT
+- extendedWaitUntil:   # toast, shown for 4.5 s; can be gone before a slow emulator looks
+    visible: "Kept on for 3 more days"
+    timeout: 5000
+    optional: true
+- takeScreenshot: 05_quiet_still_on
+
+# Swipe a row right: Not needed, then Skip the why (centre it first: near the bottom the tab bar takes the swipe)
+- scrollUntilVisible:
+    element: ".*cafes in Hauz Khas.*"
+    direction: DOWN
+    timeout: 8000
+    centerElement: true
+- swipe:
+    from: ".*cafes in Hauz Khas.*"
+    direction: RIGHT
+- extendedWaitUntil:
+    visible: "Why isn.t it needed\\?"
+    timeout: 5000
+- tapOn: "Skip"
+- extendedWaitUntil:   # toast, shown for 4.5 s; can be gone before a slow emulator looks
+    visible: "Marked not needed"
+    timeout: 5000
+    optional: true
+- assertNotVisible: ".*cafes in Hauz Khas.*"
+- takeScreenshot: 05_after_skip
+
+# Tap a row: opens the person
+- tapOn: ".*portfolio link.*"
+- extendedWaitUntil:
+    visible: "Arjun Sethi"
+    timeout: 8000
+- takeScreenshot: 05_row_opens_person
+- tapOn: "Close"

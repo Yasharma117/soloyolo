@@ -1,0 +1,118 @@
+# Today: the three cards, swipe left (Done), swipe right (Not needed) and the why sheet,
+# the insight, the quiet pile, and the empty state.
+appId: dev.soloyolo.app
+name: Today
+tags: [today]
+---
+- runFlow: common/launch_demo.yaml
+- assertVisible: "Rohan Mehta"
+- assertVisible: ".*Agreement ka scan bhej dena.*"
+- assertVisible: ".*21 ki ticket kara dena.*"
+- assertVisible: ".*dig out Anand.s email.*"
+- takeScreenshot: 02_today
+- scrollUntilVisible:
+    element: "Swipe left when it.s done.*"
+    direction: DOWN
+    timeout: 8000
+- scrollUntilVisible:
+    element: ".*Agreement ka scan bhej dena.*"
+    direction: UP
+    timeout: 8000
+
+# Tap a card: opens the person with that promise in focus
+- tapOn: ".*Agreement ka scan bhej dena.*"
+- extendedWaitUntil:
+    visible: "Promises"
+    timeout: 10000
+- assertVisible: "Timeline"
+- takeScreenshot: 02_card_opens_person
+- tapOn: "Close"
+- assertVisible:
+    id: "tab-index"
+
+# Swipe left: Done, then Undo brings it back
+- swipe:
+    from: ".*Agreement ka scan bhej dena.*"
+    direction: LEFT
+- extendedWaitUntil:   # toast, 4.5 s; a slow emulator can miss it
+    visible: "Marked done"
+    timeout: 5000
+    optional: true
+- takeScreenshot: 02_swipe_left_done
+# Undo after a swipe has its own flow, 17_today_undo.
+
+# Swipe right: Not needed, then the why sheet.
+# The list may have moved after the swipe left; bring the card back to the middle first,
+# so the swipe doesn't start under the status bar and pull down the notification shade.
+- scrollUntilVisible:
+    element: ".*21 ki ticket kara dena.*"
+    direction: UP
+    centerElement: true
+    timeout: 8000
+- swipe:
+    from: ".*21 ki ticket kara dena.*"
+    direction: RIGHT
+- extendedWaitUntil:
+    visible: "Why isn.t it needed\\?"
+    timeout: 5000
+- assertVisible: "Done, just not on the chat"
+- assertVisible: "No longer needed"
+- assertVisible: "Letting it go"
+- assertVisible: "Never a real promise"
+- takeScreenshot: 02_swipe_right_why_sheet
+- tapOn: "Letting it go"
+- extendedWaitUntil:   # toast, shown for 4.5 s; can be gone before a slow emulator looks
+    visible: "Let go"
+    timeout: 5000
+    optional: true
+- assertNotVisible: ".*21 ki ticket kara dena.*"
+- takeScreenshot: 02_after_let_go
+
+# Clear Priya's card with a swipe left. Holding a card for its menu has its own flow, 18_today_hold.
+- scrollUntilVisible:
+    element: ".*dig out Anand.s email.*"
+    direction: UP
+    centerElement: true
+    timeout: 8000
+- swipe:
+    from: ".*dig out Anand.s email.*"
+    direction: LEFT
+- waitForAnimationToEnd
+- assertNotVisible: ".*dig out Anand.s email.*"
+
+# Insight and the quiet pile
+# The headline is gradient text that Maestro can't always read, and which insight shows depends on the
+# demo's counts (letting one go above changes them), so look for any of the insight bodies.
+- scrollUntilVisible:
+    element: ".*(you told us about were done|were never real promises|settled from a bank SMS|Everything you said you.d do).*"
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
+- takeScreenshot: 02_insight
+- scrollUntilVisible:
+    element: "Quiet · assumed done"
+    direction: DOWN
+    timeout: 10000
+- takeScreenshot: 02_quiet_pile
+
+# Clear what's left on Today: the empty state
+- scrollUntilVisible:
+    element: "Demo: made-up people"
+    direction: UP
+    timeout: 10000
+- runFlow:
+    when:
+      visible: ".*Agreement ka scan bhej dena.*"
+    commands:
+      - swipe:
+          from: ".*Agreement ka scan bhej dena.*"
+          direction: LEFT
+- extendedWaitUntil:
+    visible: "Nothing you said you.d do needs you today\\."
+    timeout: 8000
+- takeScreenshot: 02_today_empty
+
+# Pull to refresh doesn't break anything
+- swipe:
+    direction: DOWN
+- assertVisible: "Nothing you said you.d do needs you today\\."

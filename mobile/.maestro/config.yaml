@@ -1,0 +1,7 @@
+# Maestro workspace for the soloyolo phone app. Every top-level *.yaml here is a flow; common/ holds subflows.
+# Run all:   maestro test mobile/.maestro            (emulator in CI, or a phone over adb: docs in README.md)
+# Run one:   maestro test mobile/.maestro/02_today.yaml
+flows:
+  - "*"
+executionOrder:
+  continueOnFailure: true

@@ -1,0 +1,20 @@
+# This week: the review and its lists.
+appId: dev.soloyolo.app
+name: This week
+tags: [week]
+---
+- runFlow: common/launch_demo.yaml
+- tapOn:
+    id: "tab-sources"
+- tapOn: "This week"
+- extendedWaitUntil:
+    visible: "What closed in the last seven days.*"
+    timeout: 8000
+- takeScreenshot: 08_week
+- scrollUntilVisible:
+    element: "Went quiet · .*"
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- takeScreenshot: 08_week_lists
+- tapOn: "Back"

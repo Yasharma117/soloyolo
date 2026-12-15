@@ -1,0 +1,26 @@
+# The QR code on the computer opens soloyolo://pair?url=...&code=..., which connects straight away.
+# With nothing at that address it has to land on the Connect screen with the error, not crash.
+appId: dev.soloyolo.app
+name: Pairing link
+tags: [connect]
+---
+- runFlow: common/launch_demo.yaml
+- openLink: "soloyolo://pair?url=10.0.2.2:9&code=ABCD-EFGH"
+- extendedWaitUntil:
+    visible: "Connect to soloyolo"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Couldn.t connect\\."
+    timeout: 20000
+- assertVisible: "10.0.2.2:9"
+- takeScreenshot: 12_pair_link_unreachable
+- tapOn: "Back"
+- assertVisible:
+    id: "tab-index"
+# An unknown path opens Today
+- openLink: "soloyolo://no-such-screen"
+- extendedWaitUntil:
+    visible:
+      id: "tab-index"
+    timeout: 10000
+- takeScreenshot: 12_unknown_link

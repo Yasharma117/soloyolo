@@ -1,0 +1,17 @@
+# Today: swipe a card left (done), then the toast's Undo brings it back.
+appId: dev.soloyolo.app
+name: Today, swipe done and Undo
+tags: [today]
+---
+- runFlow: common/launch_demo.yaml
+- assertVisible: ".*Agreement ka scan bhej dena.*"
+- swipe:
+    from: ".*Agreement ka scan bhej dena.*"
+    direction: LEFT
+- tapOn: "Undo"   # the toast's Undo, shown for 4.5 s
+- waitForAnimationToEnd
+- takeScreenshot: 17_after_undo
+- scrollUntilVisible:
+    element: ".*Agreement ka scan bhej dena.*"
+    direction: UP
+    timeout: 8000

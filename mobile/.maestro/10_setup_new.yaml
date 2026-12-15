@@ -1,0 +1,40 @@
+# Set up with nothing done yet: link WhatsApp from the app by phone number and pairing code.
+appId: dev.soloyolo.app
+name: Set up, nothing done yet
+tags: [setup]
+---
+- runFlow: common/launch_demo.yaml
+- runFlow: common/open_screens.yaml
+- scrollUntilVisible:
+    element: "Set up, nothing done yet"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Set up, nothing done yet"
+- extendedWaitUntil:
+    visible: "Set up soloyolo"
+    timeout: 8000
+- takeScreenshot: 10_setup_new
+- assertVisible:
+    text: "Get code"
+    enabled: false
+- tapOn:
+    text: "919800000000"
+    index: 0
+- inputText: "919811112222"
+- hideKeyboard
+- tapOn:
+    text: "Get code"
+    index: 0
+- extendedWaitUntil:
+    visible: "Asking WhatsApp for a code\\.\\.\\."
+    timeout: 5000
+    optional: true
+- extendedWaitUntil:
+    visible: ".*Linked devices.*"
+    timeout: 8000
+- takeScreenshot: 10_whatsapp_code
+- tapOn: "Skip for now"
+- extendedWaitUntil:
+    visible:
+      id: "tab-index"
+    timeout: 8000
