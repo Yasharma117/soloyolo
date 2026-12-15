@@ -111,6 +111,13 @@ class CloudTest(unittest.TestCase):
         os.environ.pop("SOLOYOLO_CONSENT_FILE")
         self.assertEqual(self.call(port, "/api/phone/pair", {"code": self.cloud.invite("asha")})[0], 503)
 
+    def test_consent_leaves_out_owner_notes(self):
+        self.consent.write_text("<!-- draft: rewrite me -->\n# Before you join\nPlain text.<!-- and\nthis -->\n")
+        c = cloud.consent()
+        self.assertEqual(c["text"], "# Before you join\nPlain text.")
+        self.consent.write_text("<!-- only a note -->")
+        self.assertIsNone(cloud.consent())
+
     def test_people_are_kept_apart(self):
         self.person("asha")
         self.person("ravi")

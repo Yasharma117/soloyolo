@@ -245,7 +245,7 @@ def consent() -> dict | None:
     if not p:
         return None
     try:
-        text = Path(p).read_text().strip()
+        text = re.sub(r"<!--.*?-->", "", Path(p).read_text(), flags=re.S).strip()  # the owner's notes stay out
     except OSError:
         return None
     return {"version": hashlib.sha256(text.encode()).hexdigest()[:12], "text": text} if text else None
