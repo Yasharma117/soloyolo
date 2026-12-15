@@ -241,7 +241,7 @@ class Store:
         first = min(r["ts"] for r in new)
         before = self.conn.execute(
             "SELECT id, ts, from_me, text FROM message WHERE person_id = ? AND id <= ? AND ts <= ? AND ts >= ?"
-            " ORDER BY ts DESC, id DESC LIMIT ?", (person_id, after_id, first, since or 0, max(context, 0))).fetchall()
+            " AND text != '' ORDER BY ts DESC, id DESC LIMIT ?", (person_id, after_id, first, since or 0, max(context, 0))).fetchall()
         keep = [int(i) for i in keep]
         kept = self.conn.execute(
             f"SELECT id, ts, from_me, text FROM message WHERE person_id = ? AND id IN ({','.join('?' * len(keep))})",

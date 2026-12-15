@@ -17,9 +17,17 @@ serve` is the app's API; `python -m spike cloud watch` reads chats that changed 
 
 The owner's decisions are settings, each defaulting to the more private choice:
 
-    SOLOYOLO_CLOUD_HOLDS_KEYS   1: the server links WhatsApp and Telegram itself and keeps their keys. Default 0:
-                                every account is linked on the person's own computer, which sends to the hub.
-    SOLOYOLO_RETAIN_DAYS        message text older than this is blanked, unless an item came from it (default 60).
+    SOLOYOLO_CLOUD_HOLDS_KEYS   1: the server links WhatsApp and Telegram itself and keeps their keys, sealed with
+                                a key service (SOLOYOLO_KEY_SERVICE) on a confidential VM; it refuses to without
+                                both. Default 0: every account is linked on the person's own computer.
+    SOLOYOLO_KEEP_CONTEXT       after the reader has read a chat, its message text is blanked except the lines an
+                                item came from and the newest N lines per chat, kept so the next read understands a
+                                reply (default 0: keep only the items). "all" turns this off.
+    SOLOYOLO_RETAIN_DAYS        backstop: message text older than this is blanked, read or not, unless an item came
+                                from it (default 60, the reader's own window: older text is never read anyway).
+    SOLOYOLO_KEY_SERVICE        where account keys are sealed (connectord/internal/seal): needed to hold keys.
+    SOLOYOLO_REQUIRE_CONFIDENTIAL  0 lets the server hold keys on a VM that isn't confidential (AMD SEV-SNP or
+                                Intel TDX). Default 1. For a test box only: its memory is open to the host.
     SOLOYOLO_CONSENT_FILE       the text testers agree to before their first sign-in. Without it nobody can sign in.
 
 The model: SOLOYOLO_COUNCIL (reader=<model>,checker=<model>) or SOLOYOLO_LLM_MODEL, with SOLOYOLO_LLM_URL and
@@ -252,6 +260,48 @@ def consent() -> dict | None:
 
 
 # --- retention ------------------------------------------------------------------------------------
+def retain_days() -> float:
+    """The backstop. Not shorter than the reader's window by default: a first link brings weeks of history that the
+    reader goes through over a few passes, and blanking it first would leave nothing to read."""
+    from .__main__ import WINDOW_DAYS
+    return float(os.environ.get("SOLOYOLO_RETAIN_DAYS") or WINDOW_DAYS)
+
+
+def keep_context() -> int | None:
+    """How many read lines per chat keep their text (SOLOYOLO_KEEP_CONTEXT); None: forgetting after reading is off."""
+    v = (os.environ.get("SOLOYOLO_KEEP_CONTEXT") or "0").strip().lower()
+    if v == "all":
+        return None
+    try:
+        return max(int(v), 0)
+    except ValueError:
+        print("SOLOYOLO_KEEP_CONTEXT isn't a number or \"all\"; keeping 0 lines", file=sys.stderr)
+        return 0
+
+
+KEEP_REFERENCED = (" SELECT source_message_id FROM commitment UNION SELECT done_message_id FROM commitment"
+                   " WHERE done_message_id IS NOT NULL UNION SELECT source_message_id FROM resolution"
+                   " UNION SELECT evidence_message_id FROM edge WHERE evidence_message_id IS NOT NULL")
+
+
+def forget_read(db: str, keep: int = 0) -> int:
+    """Keep less: blank the text of every message the reader has already read (id up to that chat's read mark),
+    except the lines an item, a decision or a link came from, and the newest `keep` read lines of each chat. What's
+    left is the items. Messages not read yet keep their text until the reader gets to them (or SOLOYOLO_RETAIN_DAYS
+    passes). Returns how many were blanked."""
+    conn = sqlite3.connect(db, timeout=30)
+    try:
+        with conn:
+            return conn.execute(
+                "UPDATE message SET text = '' WHERE id IN ("
+                " SELECT id FROM (SELECT m.id, ROW_NUMBER() OVER (PARTITION BY m.person_id ORDER BY m.ts DESC, m.id DESC)"
+                "   AS n FROM message m JOIN extraction_run r ON r.person_id = m.person_id"
+                "   WHERE r.last_message_id IS NOT NULL AND m.id <= r.last_message_id AND m.text != '')"
+                " WHERE n > ?) AND id NOT IN (" + KEEP_REFERENCED + ")", (keep,)).rowcount
+    finally:
+        conn.close()
+
+
 def retain(db: str, days: float, now: float | None = None) -> dict:
     """Blank the text of messages older than `days`, except the ones an item, a decision or a link came from (the
     app shows those lines). The rows stay, so a message synced again isn't stored again. Group lines and SMS kept as
@@ -261,10 +311,8 @@ def retain(db: str, days: float, now: float | None = None) -> dict:
     try:
         with conn:
             blanked = conn.execute(
-                "UPDATE message SET text = '' WHERE ts < ? AND text != '' AND id NOT IN ("
-                " SELECT source_message_id FROM commitment UNION SELECT done_message_id FROM commitment"
-                " WHERE done_message_id IS NOT NULL UNION SELECT source_message_id FROM resolution"
-                " UNION SELECT evidence_message_id FROM edge WHERE evidence_message_id IS NOT NULL)", (cut,)).rowcount
+                "UPDATE message SET text = '' WHERE ts < ? AND text != '' AND id NOT IN (" + KEEP_REFERENCED + ")",
+                (cut,)).rowcount
             dropped = conn.execute(
                 "DELETE FROM evidence WHERE ts < ? AND id NOT IN (SELECT evidence_id FROM resolution"
                 " WHERE evidence_id IS NOT NULL)", (cut,)).rowcount
@@ -339,11 +387,13 @@ def read_once(cloud: Cloud, person: str, kind: str, ex, quiet_min: float = 60, m
 
 
 def watch(cloud: Cloud, every_min: float = 10, once: bool = False, **kw) -> None:
-    """Every few minutes, a pass over each person in turn. Retention runs once a day per person. Prints counts only."""
+    """Every few minutes, a pass over each person in turn. After it, the text of what was read is blanked (keep
+    less) and so is any text past the backstop. Prints counts only."""
     kind, ex = reader()
-    days = float(os.environ.get("SOLOYOLO_RETAIN_DAYS") or 60)
-    print(f"reading with {getattr(ex, 'name', kind)}; message text kept {days:g} days", flush=True)
-    pruned: dict[str, float] = {}
+    days, keep = retain_days(), keep_context()
+    kept = ("until read, then only the items" + (f" and the newest {keep} lines per chat" if keep else "")
+            if keep is not None else "after reading too")
+    print(f"reading with {getattr(ex, 'name', kind)}; message text kept {kept}; never past {days:g} days", flush=True)
     while True:
         for person in cloud.people():
             try:
@@ -351,12 +401,11 @@ def watch(cloud: Cloud, every_min: float = 10, once: bool = False, **kw) -> None
                 if row["read"] or row["moving"]:
                     print(f"{person}: read {row['read']} chats, {row['messages']} messages, {row['tokens_in']} tokens in,"
                           f" {row['tokens_out']} out, ${row['cost_usd']:.4f}; {row['moving']} still moving", flush=True)
-                if time.time() - pruned.get(person, 0) > 86400:
-                    out = retain(cloud.db(person), days)
-                    pruned[person] = time.time()
-                    if out["blanked"] or out["evidence_deleted"]:
-                        print(f"{person}: retention blanked {out['blanked']} messages, deleted {out['evidence_deleted']}"
-                              " evidence lines", flush=True)
+                out = retain(cloud.db(person), days)
+                out["read_blanked"] = forget_read(cloud.db(person), keep) if keep is not None else 0
+                if any(out.values()):
+                    print(f"{person}: blanked {out['read_blanked']} read and {out['blanked']} old messages, deleted"
+                          f" {out['evidence_deleted']} evidence lines", flush=True)
             except Exception as err:  # one person's broken store mustn't stop everyone else's reads
                 print(f"{person}: pass failed: {type(err).__name__}: {str(err)[:200]}", file=sys.stderr, flush=True)
         if once:
@@ -365,6 +414,46 @@ def watch(cloud: Cloud, every_min: float = 10, once: bool = False, **kw) -> None
 
 
 # --- the server's own connectord (only when it holds keys) -------------------------------------------
+def confidential_vm(root: str = "/") -> str | None:
+    """Which confidential-computing guest this is, if any: "AMD SEV-SNP", "Intel TDX" or "AMD SEV". Best effort, from
+    the guest devices and CPU flags Linux shows; SOLOYOLO_CONFIDENTIAL names it where those aren't visible (a
+    container without /dev access). A VM that is confidential keeps its memory encrypted from the host, so a
+    provider's operator or a host exploit sees ciphertext; the keys this server unseals live in that memory."""
+    said = (os.environ.get("SOLOYOLO_CONFIDENTIAL") or "").strip().lower()
+    if said in ("sev-snp", "snp"):
+        return "AMD SEV-SNP"
+    if said == "tdx":
+        return "Intel TDX"
+    r = Path(root)
+    if (r / "dev/sev-guest").exists():
+        return "AMD SEV-SNP"
+    if (r / "dev/tdx_guest").exists() or (r / "dev/tdx-guest").exists():
+        return "Intel TDX"
+    try:
+        flags = next((ln.split(":", 1)[1].split() for ln in (r / "proc/cpuinfo").read_text().splitlines()
+                      if ln.startswith("flags")), [])
+    except OSError:
+        flags = []
+    if "tdx_guest" in flags:
+        return "Intel TDX"
+    if "sev_snp" in flags:
+        return "AMD SEV-SNP"
+    if "sev_es" in flags or "sev" in flags:
+        return "AMD SEV"
+    return None
+
+
+def safeguards() -> str | None:
+    """Why this server may not hold anyone's keys right now, or None. Checked before every link and sync."""
+    if not os.environ.get("SOLOYOLO_KEY_SERVICE"):
+        return ("This server isn't set up to keep WhatsApp keys safely yet (no key service), so it won't link. "
+                "The owner can set SOLOYOLO_KEY_SERVICE: docs/DEPLOY.md.")
+    if confidential_vm() is None and os.environ.get("SOLOYOLO_REQUIRE_CONFIDENTIAL", "1") != "0":
+        return ("This server isn't running on a confidential VM, so it won't hold WhatsApp keys. "
+                "The owner can move it to one: docs/DEPLOY.md.")
+    return None
+
+
 class CloudSetup(setup.Setup):
     """Setup for one person on the cloud server. Its connectord sends to the hub like any other connector, so the
     hub stays the only writer of messages. Linking here means the server keeps that account's keys, so it's off
@@ -385,23 +474,54 @@ class CloudSetup(setup.Setup):
                 f.write(t)
         return [str(self.connectord), "--data", str(self.data), "--server", self.hub, *args]
 
+    def _env(self) -> dict:
+        """The key service binds each sealed key to this context, so one person's file can't open as another's."""
+        base = os.environ.get("SOLOYOLO_KEY_CONTEXT") or "soloyolo"
+        return {**os.environ, "SOLOYOLO_KEY_CONTEXT": f"{base}/{self.person}"}
+
     def running(self) -> bool:  # other people's connectords run on this machine too: only ours counts
         return bool(self.proc and self.proc.poll() is None)
 
     def link(self, phone_number: str) -> dict:
         if not self.holds_keys:
             raise ValueError(NO_KEYS)
+        if why := safeguards():
+            raise ValueError(why)
         return super().link(phone_number)
 
     def tg_link(self, phone_number: str) -> dict:
         if not self.holds_keys:
             raise ValueError(NO_KEYS)
+        if why := safeguards():
+            raise ValueError(why)
         return super().tg_link(phone_number)
 
     def sync(self) -> dict:
         if not self.holds_keys:
             raise ValueError(NO_KEYS)
+        if why := safeguards():
+            raise ValueError(why)
         return super().sync()
+
+    def unlink(self, network: str) -> dict:
+        if not self.holds_keys and not (self.data / "relay.db").exists():
+            raise ValueError("This server never linked an account of yours, so there's nothing here to disconnect. "
+                             "If a computer of yours sends to it, disconnect there.")
+        return super().unlink(network)
+
+    def _forget(self, network: str) -> None:
+        """The hub copied the server's own account into the person's store at hello; drop it, so status agrees."""
+        conn = sqlite3.connect(self.db, timeout=30)
+        try:
+            with conn:
+                conn.execute("DELETE FROM account WHERE network = ? AND id LIKE 'cloud:%'", (network,))
+        except sqlite3.OperationalError:
+            pass  # no account table: the hub never said hello for this person
+        finally:
+            conn.close()
+
+    def has_accounts(self) -> bool:
+        return self.own_accounts()
 
     def read(self, extractor: str) -> dict:
         raise ValueError(MAC_ONLY["/api/setup/read"])
@@ -420,19 +540,34 @@ class CloudSetup(setup.Setup):
         except sqlite3.Error:
             return False
 
+    def _account_ids(self) -> set[str] | None:
+        """Accounts the person's store knows (a disconnected one is gone even if the hub's status file still lists it)."""
+        try:
+            conn = sqlite3.connect(f"file:{self.db}?mode=ro", uri=True)
+            try:
+                return {r[0] for r in conn.execute("SELECT id FROM account")}
+            finally:
+                conn.close()
+        except sqlite3.Error:
+            return None
+
     def status(self) -> dict:
         out = super().status()
         st = self.cloud.connector_status(self.person)
         live = {a.split(":", 1)[-1].split("-")[0] for a, s in st.get("accounts", {}).items()
                 if s.get("state") in ("connected", "syncing")}
-        out["ready"] = self.holds_keys and self.connectord.exists()
+        blocked = safeguards() if self.holds_keys else None
+        out["ready"] = self.holds_keys and self.connectord.exists() and blocked is None
         out["claude"] = False
         out["whatsapp"]["syncing"] = out["whatsapp"]["linked"] and (self.running() or "whatsapp" in live)
-        out["cloud"] = {"holds_keys": self.holds_keys,
+        known = self._account_ids()
+        out["cloud"] = {"holds_keys": self.holds_keys, "blocked": blocked, "sealed": bool(os.environ.get("SOLOYOLO_KEY_SERVICE")),
+                        "confidential": confidential_vm(),
                         "connectors": [{"name": c.get("name"), "seen": c.get("seen"), "accounts": c.get("accounts")}
                                        for c in st.get("connectors", {}).values()],
                         "accounts": [{"network": a.split(":", 1)[-1].split("-")[0], "state": s.get("state"),
-                                      "error": s.get("error")} for a, s in st.get("accounts", {}).items()]}
+                                      "error": s.get("error")} for a, s in st.get("accounts", {}).items()
+                                     if known is None or a in known]}
         return out
 
 
@@ -458,6 +593,11 @@ class Supervisor:
             for p in gone:
                 self.setups.pop(p).stop()
         if not self.holds_keys:
+            return
+        if why := safeguards():  # never start a connectord that would keep keys unprotected
+            if not getattr(self, "warned", False):
+                print(f"supervisor: not syncing anyone: {why}", file=sys.stderr, flush=True)
+                self.warned = True
             return
         for p in people:
             s = self.get(p)
@@ -566,7 +706,7 @@ class CloudHandler(server.Handler):
             c = consent()
             return self._json({"cloud": True, "consent": c, "ready": c is not None,
                                "holds_keys": self.sup.holds_keys,
-                               "retain_days": float(os.environ.get("SOLOYOLO_RETAIN_DAYS") or 60)})
+                               "retain_days": retain_days(), "keep_context": keep_context()})
         if route == "/api/setup":
             return self._json(self.sup.get(self.person).status())
         if route == "/api/usage":  # their own counts, for the app's settings
@@ -622,6 +762,11 @@ def serve(cloud: Cloud, port: int = 8765, bind: str = "127.0.0.1", url: str | No
     threading.Thread(target=sup.run, daemon=True).start()
     if consent() is None:
         print("No consent text (SOLOYOLO_CONSENT_FILE): nobody can sign in until there is one.", file=sys.stderr)
+    if holds and (why := safeguards()):
+        print(f"Holding keys is on, but: {why}", file=sys.stderr)
+    elif holds:
+        print(f"Keys sealed with {os.environ['SOLOYOLO_KEY_SERVICE'].split(':', 1)[0]} on {confidential_vm() or 'a VM the owner said is confidential'}.",
+              file=sys.stderr)
     httpd = ThreadingHTTPServer((bind, port), partial(CloudHandler, cloud=cloud, sup=sup, pairing=Pairing(), url=url))
     print(f"soloyolo cloud API on http://{bind}:{port} for {len(cloud.people())} people;"
           f" {'this server links accounts and holds their keys' if holds else 'accounts link on each person’s own computer'}",
@@ -655,7 +800,7 @@ def main(argv: list[str]) -> int:
     p.add_argument("--yes", action="store_true", help="don't ask")
     p = sub.add_parser("usage", help="reading counts and cost per person")
     p.add_argument("--days", type=float, default=30)
-    p = sub.add_parser("retain", help="blank old message text now (the reader does it daily)")
+    p = sub.add_parser("retain", help="blank read and old message text now (the reader does both itself)")
     p.add_argument("--days", type=float, default=None)
     p = sub.add_parser("serve", help="the app's API")
     p.add_argument("--port", type=int, default=8765)
@@ -706,9 +851,11 @@ def main(argv: list[str]) -> int:
             for person in cloud.people():
                 print(f"{person}: {json.dumps(cloud.usage(person, a.days))}")
         elif a.cmd == "retain":
-            days = a.days or float(os.environ.get("SOLOYOLO_RETAIN_DAYS") or 60)
+            days, keep = a.days or retain_days(), keep_context()
             for person in cloud.people():
-                print(f"{person}: {json.dumps(retain(cloud.db(person), days))}")
+                out = retain(cloud.db(person), days)
+                out["read_blanked"] = forget_read(cloud.db(person), keep) if keep is not None else 0
+                print(f"{person}: {json.dumps(out)}")
         elif a.cmd == "serve":
             serve(cloud, a.port, a.bind, a.url, a.hub)
         elif a.cmd == "watch":

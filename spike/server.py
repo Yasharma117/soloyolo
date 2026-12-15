@@ -280,7 +280,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"token": live.token(self.db, create=True)})
         if route not in ("/api/mark", "/api/mute", "/api/merge", "/api/merge/undo",
                          "/api/setup/whatsapp", "/api/setup/sync", "/api/setup/import", "/api/setup/read", "/api/setup/telegram", "/api/setup/telegram-code",
-                         "/api/phone/pair", "/api/phone/code", "/api/phone/revoke"):
+                         "/api/setup/unlink", "/api/phone/pair", "/api/phone/code", "/api/phone/revoke"):
             return self._send(b"not found", "text/plain", 404)
         try:
             length = int(self.headers.get("Content-Length", "0"))
@@ -364,6 +364,10 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(req.get("code"), str):
                     raise ValueError
                 return self._json(st.tg_answer(req["code"]))
+            if what == "unlink":
+                if req.get("network") not in ("whatsapp", "telegram"):
+                    raise ValueError("Say which: whatsapp or telegram.")
+                return self._json(st.unlink(req["network"]))
             if what == "read":
                 if not isinstance(req.get("extractor"), str):
                     raise ValueError

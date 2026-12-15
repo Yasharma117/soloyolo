@@ -3,9 +3,11 @@
 #
 # Secrets: DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY (a private key the VM accepts), DEPLOY_KNOWN_HOSTS (the VM's
 #   line from `ssh-keyscan <host>`, so the first connection can't be intercepted), SOLOYOLO_LLM_KEY (optional:
-#   without it the reader uses the offline heuristic and sends nothing to a model).
+#   without it the reader uses the offline heuristic and sends nothing to a model), SOLOYOLO_KEY_SERVICE_TOKEN or
+#   VAULT_TOKEN (for the key service, when the server holds keys; not needed with gcpkms:).
 # Variables: DOMAIN (required), SOLOYOLO_LLM_URL, SOLOYOLO_LLM_MODEL or SOLOYOLO_COUNCIL, SOLOYOLO_LLM_PRICES,
-#   SOLOYOLO_CLOUD_HOLDS_KEYS (default 0), SOLOYOLO_RETAIN_DAYS (default 60).
+#   SOLOYOLO_CLOUD_HOLDS_KEYS (default 0), SOLOYOLO_KEY_SERVICE (needed to hold keys), SOLOYOLO_KEEP_CONTEXT
+#   (default 0), SOLOYOLO_RETAIN_DAYS (default 60), SOLOYOLO_REQUIRE_CONFIDENTIAL (default 1).
 name: Deploy
 
 on:
@@ -90,12 +92,28 @@ jobs:
           SOLOYOLO_LLM_PRICES: ${{ vars.SOLOYOLO_LLM_PRICES }}
           SOLOYOLO_CLOUD_HOLDS_KEYS: ${{ vars.SOLOYOLO_CLOUD_HOLDS_KEYS || '0' }}
           SOLOYOLO_RETAIN_DAYS: ${{ vars.SOLOYOLO_RETAIN_DAYS || '60' }}
+          SOLOYOLO_KEEP_CONTEXT: ${{ vars.SOLOYOLO_KEEP_CONTEXT || '0' }}
+          SOLOYOLO_KEY_SERVICE: ${{ vars.SOLOYOLO_KEY_SERVICE }}
+          SOLOYOLO_KEY_SERVICE_TOKEN: ${{ secrets.SOLOYOLO_KEY_SERVICE_TOKEN }}
+          VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}
+          SOLOYOLO_REQUIRE_CONFIDENTIAL: ${{ vars.SOLOYOLO_REQUIRE_CONFIDENTIAL || '1' }}
         run: |
           SSH="ssh -i $HOME/.ssh/deploy -o StrictHostKeyChecking=yes -o BatchMode=yes"
+          # Containers can't see the guest devices, so the VM itself says whether it's confidential.
+          CONFIDENTIAL=$($SSH "$TARGET" 'if [ -e /dev/sev-guest ]; then echo sev-snp; elif [ -e /dev/tdx_guest ] || [ -e /dev/tdx-guest ]; then echo tdx; fi')
           {
             echo "DOMAIN=$DOMAIN"
             echo "SOLOYOLO_CLOUD_HOLDS_KEYS=$SOLOYOLO_CLOUD_HOLDS_KEYS"
             echo "SOLOYOLO_RETAIN_DAYS=$SOLOYOLO_RETAIN_DAYS"
+            echo "SOLOYOLO_KEEP_CONTEXT=$SOLOYOLO_KEEP_CONTEXT"
+            echo "SOLOYOLO_REQUIRE_CONFIDENTIAL=$SOLOYOLO_REQUIRE_CONFIDENTIAL"
+            [ -z "$CONFIDENTIAL" ] || echo "SOLOYOLO_CONFIDENTIAL=$CONFIDENTIAL"
+            if [ -n "$SOLOYOLO_KEY_SERVICE" ]; then  # sealing on: keys are bound to this server's name
+              echo "SOLOYOLO_KEY_SERVICE=$SOLOYOLO_KEY_SERVICE"
+              echo "SOLOYOLO_KEY_CONTEXT=$DOMAIN"
+              [ -z "$SOLOYOLO_KEY_SERVICE_TOKEN" ] || echo "SOLOYOLO_KEY_SERVICE_TOKEN=$SOLOYOLO_KEY_SERVICE_TOKEN"
+              [ -z "$VAULT_TOKEN" ] || echo "VAULT_TOKEN=$VAULT_TOKEN"
+            fi
             if [ -n "$SOLOYOLO_LLM_KEY" ]; then  # no key: no model settings, so the reader stays on the heuristic
               echo "SOLOYOLO_LLM_KEY=$SOLOYOLO_LLM_KEY"
               [ -z "$SOLOYOLO_LLM_URL" ] || echo "SOLOYOLO_LLM_URL=$SOLOYOLO_LLM_URL"

@@ -35,7 +35,9 @@ class CloudTest(unittest.TestCase):
         self.consent.write_text("Made-up consent text for tests.")
         self.env = mock.patch.dict(os.environ, {"SOLOYOLO_CONSENT_FILE": str(self.consent)}, clear=False)
         self.env.start()
-        for k in ("SOLOYOLO_CLOUD_HOLDS_KEYS", "SOLOYOLO_COUNCIL", "SOLOYOLO_LLM_MODEL", "SOLOYOLO_LLM_PRICES"):
+        for k in ("SOLOYOLO_CLOUD_HOLDS_KEYS", "SOLOYOLO_COUNCIL", "SOLOYOLO_LLM_MODEL", "SOLOYOLO_LLM_PRICES",
+                  "SOLOYOLO_KEY_SERVICE", "SOLOYOLO_CONFIDENTIAL", "SOLOYOLO_REQUIRE_CONFIDENTIAL",
+                  "SOLOYOLO_KEEP_CONTEXT", "SOLOYOLO_RETAIN_DAYS"):
             os.environ.pop(k, None)
         self.servers = []
 
@@ -46,8 +48,8 @@ class CloudTest(unittest.TestCase):
         self.env.stop()
         self.tmp.cleanup()
 
-    def start(self):
-        sup = cloud.Supervisor(self.cloud, "http://hub:8766", holds_keys=False)
+    def start(self, holds_keys=False):
+        sup = cloud.Supervisor(self.cloud, "http://hub:8766", holds_keys=holds_keys)
         httpd = ThreadingHTTPServer(("127.0.0.1", 0), partial(cloud.CloudHandler, cloud=self.cloud, sup=sup,
                                                               pairing=cloud.Pairing(), url="https://soloyolo.example.com"))
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
@@ -147,6 +149,84 @@ class CloudTest(unittest.TestCase):
         self.assertFalse(s["cloud"]["holds_keys"])
         self.assertEqual(s["exports"], [])
 
+    def test_confidential_vm_is_detected(self):
+        root = Path(self.tmp.name) / "vm"
+        (root / "proc").mkdir(parents=True)
+        (root / "proc/cpuinfo").write_text("processor\t: 0\nflags\t\t: fpu vme sse2 avx\n")
+        self.assertIsNone(cloud.confidential_vm(str(root)))
+        (root / "proc/cpuinfo").write_text("flags\t\t: fpu tdx_guest avx\n")
+        self.assertEqual(cloud.confidential_vm(str(root)), "Intel TDX")
+        (root / "proc/cpuinfo").write_text("flags\t\t: fpu sev sev_es avx\n")
+        self.assertEqual(cloud.confidential_vm(str(root)), "AMD SEV")
+        (root / "dev").mkdir()
+        (root / "dev/sev-guest").write_text("")
+        self.assertEqual(cloud.confidential_vm(str(root)), "AMD SEV-SNP")
+        with mock.patch.dict(os.environ, {"SOLOYOLO_CONFIDENTIAL": "tdx"}):
+            self.assertEqual(cloud.confidential_vm(str(Path(self.tmp.name) / "nothing")), "Intel TDX")
+
+    def test_holding_keys_needs_a_key_service_and_a_confidential_vm(self):
+        self.person("asha")
+        st = cloud.CloudSetup(self.cloud, "asha", "http://hub:8766", holds_keys=True)
+        with mock.patch.object(cloud, "confidential_vm", return_value=None):
+            with self.assertRaisesRegex(ValueError, "no key service"):
+                st.link("919800000000")
+            os.environ["SOLOYOLO_KEY_SERVICE"] = "file:/made/up.key"
+            with self.assertRaisesRegex(ValueError, "confidential VM"):
+                st.sync()
+            self.assertFalse(st.status()["ready"])
+            self.assertIn("confidential", st.status()["cloud"]["blocked"])
+            os.environ["SOLOYOLO_REQUIRE_CONFIDENTIAL"] = "0"  # a test box, the owner's call
+            self.assertIsNone(cloud.safeguards())
+        with mock.patch.object(cloud, "confidential_vm", return_value="AMD SEV-SNP"):
+            os.environ.pop("SOLOYOLO_REQUIRE_CONFIDENTIAL")
+            self.assertIsNone(cloud.safeguards())
+            self.assertEqual(st.status()["cloud"]["confidential"], "AMD SEV-SNP")
+            self.assertTrue(st.status()["cloud"]["sealed"])
+
+    def test_disconnect_logs_out_and_wipes(self):
+        self.person("asha")
+        bin_dir = Path(self.tmp.name) / "bin"
+        bin_dir.mkdir()
+        log = bin_dir / "calls"
+        fake = bin_dir / "connectord"
+        # A made-up connectord: logout wipes its keys file and says WhatsApp couldn't be told (exit 3).
+        fake.write_text(f"#!/bin/sh\necho \"$@\" >> {log}\n"
+                        "case \"$*\" in *logout*) rm -f \"$2/keys.sealed\"; exit 3;; esac\nsleep 30\n")
+        fake.chmod(0o755)
+        os.environ["SOLOYOLO_CONNECTORD"] = str(fake)
+        s = Store(self.cloud.db("asha"))
+        s.conn.execute("CREATE TABLE account (id TEXT PRIMARY KEY, network TEXT, remote_user TEXT)")  # the hub's table
+        s.conn.execute("INSERT INTO account(id, network, remote_user) VALUES ('cloud:whatsapp-1', 'whatsapp', 'x')")
+        s.conn.execute("INSERT INTO account(id, network, remote_user) VALUES ('mac:imessage-1', 'imessage', 'y')")
+        s.conn.commit()
+        s.close()
+        port = self.start(holds_keys=True)
+        t = self.sign_in(port, "asha")
+        status, body = self.call(port, "/api/setup/unlink", {"network": "whatsapp"}, token=t)
+        self.assertEqual(status, 200, body)  # holds keys: there is a connector folder to wipe
+        conn_dir = self.root / "users/asha/connector"
+        (conn_dir / "keys.sealed").write_text("sealed made-up keys")
+        status, out = self.call(port, "/api/setup/unlink", {"network": "whatsapp"}, token=t)
+        self.assertEqual(status, 200, out)
+        self.assertFalse(out["told"])
+        self.assertIn("Linked devices", out["note"])
+        self.assertFalse((conn_dir / "keys.sealed").exists())
+        self.assertIn(f"--data {conn_dir} --server http://hub:8766 logout --network whatsapp", log.read_text())
+        self.assertEqual(cloud.CloudSetup(self.cloud, "asha", "h", True)._env()["SOLOYOLO_KEY_CONTEXT"], "soloyolo/asha")
+        s = Store(self.cloud.db("asha"))
+        self.assertEqual([r[0] for r in s.conn.execute("SELECT id FROM account")], ["mac:imessage-1"])
+        s.close()
+        self.assertFalse(out["status"]["whatsapp"]["linked"])
+        self.assertEqual(self.call(port, "/api/setup/unlink", {"network": "imessage"}, token=t)[0], 400)
+
+    def test_disconnect_with_nothing_held(self):
+        self.person("asha")
+        port = self.start()
+        t = self.sign_in(port, "asha")
+        status, body = self.call(port, "/api/setup/unlink", {"network": "whatsapp"}, token=t)
+        self.assertEqual(status, 400)
+        self.assertIn(b"never linked", body)
+
     def test_wrong_codes_are_limited(self):
         self.person("asha")
         port = self.start()
@@ -177,6 +257,45 @@ class CloudTest(unittest.TestCase):
         texts = [r[0] for r in s.conn.execute("SELECT text FROM message ORDER BY id")]
         s.close()
         self.assertEqual(texts, ["", "old promise: I'll call you", "", "", "a new line"])
+
+    def test_forget_read_keeps_only_items(self):
+        self.person("asha", ("line one", "I'll call you Friday", "line three", "line four"))
+        s = Store(self.cloud.db("asha"))
+        ids = [r[0] for r in s.conn.execute("SELECT id FROM message ORDER BY id")]
+        pid = s.conn.execute("SELECT person_id FROM message").fetchone()[0]
+        # The reader read up to the third line and found one item in the second.
+        s.replace_extraction(pid, [{"owner": "me", "action": "Call", "status": "open", "source_message_id": ids[1]}],
+                             [], "test", last_message_id=ids[2])
+        s.add_messages("whatsapp", rows("+1555asha", ["new, not read yet"], start=time.time(), prefix="n"))
+        s.close()
+        self.assertEqual(cloud.forget_read(self.cloud.db("asha"), 0), 2)
+        s = Store(self.cloud.db("asha"))
+        texts = [r[0] for r in s.conn.execute("SELECT text FROM message ORDER BY id")]
+        # The next read gets no blank lines as context.
+        thread = s.thread_since(pid, ids[2], context=30)
+        s.close()
+        self.assertEqual(texts, ["", "I'll call you Friday", "", "line four", "new, not read yet"])
+        self.assertEqual([r["text"] for r in thread], ["I'll call you Friday", "line four", "new, not read yet"])
+        self.assertEqual(cloud.forget_read(self.cloud.db("asha"), 0), 0)
+
+    def test_forget_read_can_keep_some_context(self):
+        self.person("ravi", ("one", "two", "three", "four"))
+        s = Store(self.cloud.db("ravi"))
+        ids = [r[0] for r in s.conn.execute("SELECT id FROM message ORDER BY id")]
+        s.mark_read(s.conn.execute("SELECT person_id FROM message").fetchone()[0])
+        s.close()
+        self.assertEqual(cloud.forget_read(self.cloud.db("ravi"), 2), 2)
+        s = Store(self.cloud.db("ravi"))
+        self.assertEqual([r[0] for r in s.conn.execute("SELECT text FROM message ORDER BY id")], ["", "", "three", "four"])
+        s.close()
+        self.assertEqual(len(ids), 4)
+
+    def test_keep_context_setting(self):
+        for raw, want in (("", 0), ("5", 5), ("all", None), ("ALL", None), ("-3", 0)):
+            with mock.patch.dict(os.environ, {"SOLOYOLO_KEEP_CONTEXT": raw}):
+                self.assertEqual(cloud.keep_context(), want, raw)
+        with mock.patch.dict(os.environ, {"SOLOYOLO_RETAIN_DAYS": ""}):
+            self.assertEqual(cloud.retain_days(), 60)
 
     def test_usage_is_counted_per_person(self):
         self.person("asha", ("Can you send me the deck by Friday?", "Sure, I'll send it Thursday", "Thanks!",
