@@ -1,12 +1,15 @@
 import { BlurView } from 'expo-blur'
 import { LinearGradient } from 'expo-linear-gradient'
 import type { ReactNode } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { Platform, StyleSheet, View } from 'react-native'
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg'
 import Animated, { Extrapolation, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated'
 import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Text } from '../components/Text/Text'
 import { useTheme } from '../theme'
+
+/** Frosted glass where the platform blurs (iOS, the web); a solid bar on Android. */
+const glass = Platform.OS !== 'android'
 
 /**
  * Scroll-aware screen chrome: the top bar is clear while the page sits
@@ -69,8 +72,10 @@ export function TopBar({ y, title, at = 56, leading, trailing }: { y: SharedValu
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 0, right: 0, paddingTop: insets.top }}>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, fill]}>
-        <BlurView intensity={40} tint={t.scheme === 'dark' ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: t.color.surfaceFloating, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.color.border }]} />
+        {/* Android: expo-blur draws no blur there, so the near-clear tint let the page show through; a solid fill instead */}
+        {glass ? <BlurView intensity={40} tint={t.scheme === 'dark' ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: glass ? t.color.surfaceFloating : t.color.surfaceFloatingOpaque,
+                                                 borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.color.border }]} />
       </Animated.View>
       <View pointerEvents="box-none" style={{ height: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: t.space.lg, gap: t.space.md }}>
         <View style={{ minWidth: 36 }}>{leading}</View>

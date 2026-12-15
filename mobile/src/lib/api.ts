@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { Platform } from 'react-native'
 import * as connection from './connection'
 import { demo } from './demo'
+import { NotFound } from './errors'
 import type { ReasonKey } from './reasons'
 import type { Item, Mark, PhoneCode } from './types'
 
@@ -28,17 +29,28 @@ const emit = () => listeners.forEach((l) => l())
 
 const auth = (): Record<string, string> => (token ? { Authorization: `Bearer ${token}` } : {})
 
-async function probe(): Promise<void> {
+/** fetch that gives up after `ms`. Aborting alone isn't enough on Android: a request to an address nobody answers
+ *  kept the Connect button spinning for 40 seconds past a 10-second abort, so the timer rejects on its own too. */
+async function fetchWithin(url: string, init: RequestInit, ms: number): Promise<Response> {
   const ctl = new AbortController()
-  const timer = setTimeout(() => ctl.abort(), 2500)
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => { ctl.abort(); reject(new Error('timed out')) }, ms)
+  })
   try {
-    const r = await fetch(`${conn.url}/api/today`, { signal: ctl.signal, headers: auth() })
+    return await Promise.race([fetch(url, { ...init, signal: ctl.signal }), late])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+async function probe(): Promise<void> {
+  try {
+    const r = await fetchWithin(`${conn.url}/api/today`, { headers: auth() }, 2500)
     mode = r.ok && (r.headers.get('content-type') ?? '').includes('json') ? 'live' : 'demo'
     if (r.status === 401 && conn.paired) conn = { ...conn, lost: true }
   } catch {
     mode = 'demo'
-  } finally {
-    clearTimeout(timer)
   }
   emit()
 }
@@ -53,18 +65,14 @@ let ready = start()
 
 /** Trade a one-time code from your computer for a device token, then use that server from now on. */
 export async function pair(url: string, code: string): Promise<void> {
-  const ctl = new AbortController()
-  const timer = setTimeout(() => ctl.abort(), 10000)
   let r: Response
   try {
-    r = await fetch(`${url}/api/phone/pair`, {
-      method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json' },
+    r = await fetchWithin(`${url}/api/phone/pair`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ code, name: Platform.OS === 'ios' ? 'iPhone' : 'Android phone' }),
-    })
+    }, 10000)
   } catch {
     throw new Error(`Couldn’t reach soloyolo at ${url}. Check it’s running with --phone and this phone is on the same Tailscale or Wi-Fi.`)
-  } finally {
-    clearTimeout(timer)
   }
   if (!r.ok) throw new Error(r.status === 403 ? await r.text() : `soloyolo at ${url} answered ${r.status}. Is it started with --phone?`)
   const out = (await r.json()) as { token: string }
@@ -89,6 +97,12 @@ export async function disconnect(): Promise<void> {
   emit()
 }
 
+/** Leaving Connect on first launch without connecting means "not now": remember the demo, so it isn't asked again
+ *  this launch by every link that lands on Today. Does nothing once a choice is made or this phone is paired. */
+export async function demoIfUndecided(): Promise<void> {
+  if (!conn.paired && !conn.demoChosen) await chooseDemo()
+}
+
 /** Use the made-up demo, and stop asking to connect on launch. */
 export async function chooseDemo(): Promise<void> {
   await connection.chooseDemo()
@@ -100,6 +114,7 @@ async function get<T>(path: string): Promise<T> {
   await ready
   if (mode !== 'live') return demo.get<T>(path)
   const r = await fetch(`${conn.url}${path}`, { headers: auth() })
+  if (r.status === 404) throw new NotFound(await r.text())
   if (!r.ok) throw new Error(`${r.status} ${await r.text()}`)
   return (await r.json()) as T
 }
@@ -202,12 +217,12 @@ export function useConnection(): Connection {
 /** Load a path; reloads after any mark, mute or refresh. */
 export function useData<T>(path: string) {
   const v = useSyncExternalStore(subscribe, () => version)
-  const [state, setState] = useState<{ data: T | null; error: string | null; loading: boolean }>({ data: null, error: null, loading: true })
+  const [state, setState] = useState<{ data: T | null; error: string | null; loading: boolean; missing?: boolean }>({ data: null, error: null, loading: true })
   const load = useCallback(() => {
     let live = true
     get<T>(path)
       .then((data) => live && setState({ data, error: null, loading: false }))
-      .catch((e: Error) => live && setState((s) => ({ ...s, error: e.message, loading: false })))
+      .catch((e: Error) => live && setState((s) => ({ ...s, error: e.message, loading: false, missing: e instanceof NotFound })))
     return () => { live = false }
   }, [path])
   useEffect(load, [load, v])

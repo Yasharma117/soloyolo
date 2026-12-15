@@ -1,11 +1,14 @@
 import { BlurView } from 'expo-blur'
 import { useEffect, useState } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { Platform, Pressable, StyleSheet, View } from 'react-native'
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Icon, type IconName } from '../components/Icon/Icon'
 import { Text } from '../components/Text/Text'
 import { useTheme } from '../theme'
+
+/** Frosted glass where the platform blurs (iOS, the web); a solid bar on Android. */
+const glass = Platform.OS !== 'android'
 
 export type TabItem = { key: string; label: string; icon: IconName; iconActive: IconName; dot?: boolean }
 
@@ -77,8 +80,9 @@ export function FloatingTabBar({ items, active, onSelect }: { items: TabItem[]; 
                      borderWidth: StyleSheet.hairlineWidth, borderColor: t.color.border, shadowColor: t.color.shadow, ...t.shadow.floating }}>
         {/* glass: the page blurs behind a near-opaque tint, so the bar reads over any content */}
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: t.radius.pill, overflow: 'hidden' }]}>
-          <BlurView intensity={40} tint={t.scheme === 'dark' ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: t.color.surfaceFloating }]} />
+          {/* Android: expo-blur draws no blur there, so the tint alone let text show through; a solid fill instead */}
+          {glass ? <BlurView intensity={40} tint={t.scheme === 'dark' ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: glass ? t.color.surfaceFloating : t.color.surfaceFloatingOpaque }]} />
         </View>
         <Animated.View pointerEvents="none"
                        style={[{ position: 'absolute', top: PAD, bottom: PAD, borderRadius: t.radius.pill, backgroundColor: t.color.surfaceRaised,

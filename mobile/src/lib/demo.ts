@@ -1,6 +1,7 @@
 // Made-up people, shaped like the real store, for when no soloyolo is reachable
 // (Expo Go on a phone away from the Mac, or the web preview). Marks change it in memory.
 import type { Edge, ImportJob, Insight, Item, LiveStatus, Mark, MergePair, Message, Person, PersonSummary, SetupStatus, Status, TodaySummary, Week } from './types'
+import { NotFound } from './errors'
 import { isOpen } from './types'
 
 const now = () => Date.now() / 1000
@@ -126,10 +127,10 @@ export const demo = {
     if (path === '/api/people')
       return PEOPLE.map((p) => ({ id: p.id, name: p.name, score: p.score, last: now() - p.lastAgo, networks: p.networks, muted: !!p.muted,
                                   commitments: items.filter((c) => c.person_id === p.id) })) satisfies PersonSummary[] as T
-    let m = path.match(/^\/api\/person\/(\d+)$/)
+    let m = path.match(/^\/api\/person\/([^/]+)$/)
     if (m) {
       const p = PEOPLE.find((x) => x.id === Number(m![1]))
-      if (!p) throw new Error('No such person')
+      if (!p) throw new NotFound('No such person')
       return { id: p.id, name: p.name, score: p.score, last: now() - p.lastAgo, networks: p.networks, muted: !!p.muted,
                handles: p.networks.map((n) => ({ network: n, address: n === 'whatsapp' ? `+91 98xxx xx${40 + p.id}` : 'from export' })),
                attributes: p.attrs.map(([key, value]) => ({ key, value, source: 'demo' })),

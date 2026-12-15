@@ -3,12 +3,14 @@
 import { CardSkeleton, EmptyState, InlineError, MergeSuggestion, Screen, useToast } from '@soloyolo/design-system'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
-import { decideMerge, refresh, undoMerge, useData } from '../lib/api'
+import { decideMerge, refresh, undoMerge, useData, useMode } from '../lib/api'
+import { failBody } from '../lib/errors'
 import type { MergePair } from '../lib/types'
 
 const FAILED = 'Couldn’t save that. Check soloyolo is running on your Mac, then try again.'
 
 export default function Merges() {
+  const mode = useMode()
   const router = useRouter()
   const toast = useToast()
   const { state: preview } = useLocalSearchParams<{ state?: 'empty' | 'error' | 'loading' }>()
@@ -33,7 +35,7 @@ export default function Merges() {
       <Screen.Header title="Same person?" subtitle="Chats that look like one person. Merging joins their promises and history."
                      onBack={() => (router.canGoBack() ? router.back() : router.replace('/people'))} />
       <Screen.Body>
-        {s.error ? <InlineError title="We couldn’t load the suggestions." body="soloyolo on your Mac didn’t answer. Check it’s running and up to date, then try again." onRetry={refresh} /> : null}
+        {s.error ? <InlineError title="We couldn’t load the suggestions." body={failBody(preview ? 'live' : mode, ' and up to date')} onRetry={refresh} /> : null}
         {s.loading && !s.data && !s.error ? <><CardSkeleton /><CardSkeleton /></> : null}
         {s.data?.map((p) => (
           <MergeSuggestion key={`${p.a.id}:${p.b.id}`} a={p.a} b={p.b} reasons={p.reasons} busy={busy === `${p.a.id}:${p.b.id}`}

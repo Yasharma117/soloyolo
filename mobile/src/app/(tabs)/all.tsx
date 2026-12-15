@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { refresh, useData } from '../../lib/api'
+import { refresh, useData, useMode } from '../../lib/api'
+import { failBody } from '../../lib/errors'
 import { useMarks } from '../../lib/marks'
 import { keyOf, type Item } from '../../lib/types'
 
@@ -26,6 +27,7 @@ export default function All() {
   const marks = useMarks()
   const [filter, setFilter] = useState<Filter>('all')
   const chrome = useScrollChrome()
+  const mode = useMode()
   const { state: preview } = useLocalSearchParams<{ state?: 'empty' | 'error' | 'loading' }>()
   const real = useData<Item[]>('/api/all')
   const { data, error, loading } = preview === 'loading' ? { data: null, error: null, loading: true }
@@ -41,7 +43,7 @@ export default function All() {
   const row = (it: Item) => {
     const st = statusOf(it)
     return (
-      <PromiseRow key={keyOf(it)} item={it} state={st} onPress={() => open(it)} onSettle={() => marks.done(it)}
+      <PromiseRow key={`${keyOf(it)}:${st}`} item={it} state={st} onPress={() => open(it)} onSettle={() => marks.done(it)}
                   trailing={st === 'quiet' ? { label: 'Still on', icon: 'refresh', tone: 'later', onAction: () => marks.keep(it) }
                     : { label: 'Done', icon: 'checkmark', tone: 'success', onAction: () => marks.done(it) }}
                   leading={{ label: 'Not needed', icon: 'close', tone: 'neutralAction', onAction: () => marks.dismiss(it) }} />
@@ -52,7 +54,7 @@ export default function All() {
     <Animated.ScrollView showsVerticalScrollIndicator={false} onScroll={chrome.onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 130 }}>
       <Wash />
       <PageTitle title="All open" subtitle="Everything still open. Quiet ones are assumed done; swipe one left if it isn’t." />
-      {error ? <InlineError title="We couldn’t load your promises." body="soloyolo on your Mac didn’t answer. Check it’s running, then try again." onRetry={refresh} /> : null}
+      {error ? <InlineError title="We couldn’t load your promises." body={failBody(preview ? 'live' : mode)} onRetry={refresh} /> : null}
       {every.length ? <View style={{ marginBottom: t.space.xs }}><ChipGroup scroll label="Show" options={options} value={filter} onChange={setFilter} /></View> : null}
       {loading && !data && !error ? <View style={{ paddingTop: t.space.lg }}>{[0, 1, 2, 3, 4].map((i) => <RowSkeleton key={i} />)}</View> : null}
       {data ? <>

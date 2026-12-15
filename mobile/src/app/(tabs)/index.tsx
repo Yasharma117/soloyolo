@@ -1,10 +1,11 @@
-import { ActionMenu, Banner, CardSkeleton, CheckInCard, Chip, InsightCard, EmptyState, Icon, InlineError, PromiseCard, TopBar, Wash, useScrollChrome, QuietPile, Row, SectionLabel, Text, TodayHeader, formatRelative, plural, useTheme } from '@soloyolo/design-system'
+import { ActionMenu, type MenuAnchor, Banner, CardSkeleton, CheckInCard, Chip, InsightCard, EmptyState, Icon, InlineError, PromiseCard, TopBar, Wash, useScrollChrome, QuietPile, Row, SectionLabel, Text, TodayHeader, formatRelative, plural, useTheme } from '@soloyolo/design-system'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { RefreshControl, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { refresh, useData, useMode } from '../../lib/api'
+import { failBody } from '../../lib/errors'
 import { useMarks } from '../../lib/marks'
 import { sayInsight } from '../../lib/insight'
 import { keyOf, type Insight, type Item, type SetupStatus, type Status, type TodaySummary } from '../../lib/types'
@@ -35,7 +36,11 @@ export default function Today() {
   const [seen, setSeen] = useState<string[]>([])
   const deck = quiet.filter((x) => !x.suggestion && !seen.includes(keyOf(x)))
   const next = (it: Item) => setSeen((s) => [...s, keyOf(it)])
-  const [menu, setMenu] = useState<Item | null>(null) // the card a long-press lifted
+  // "Still on" makes a quiet promise live, so it joins Today's list above the deck. Shown there at once, it pushed the
+  // deck a card's height down mid-tap and the next tap landed on another card. It joins once the deck is through.
+  const [kept, setKept] = useState<string[]>([])
+  const today = (s.data?.today ?? []).filter((x) => !(deck.length && kept.includes(keyOf(x))))
+  const [menu, setMenu] = useState<{ item: Item; at?: MenuAnchor } | null>(null) // the card a long-press lifted, and where it is
   const n = s.data?.today.length ?? 0
   const open = (it: Item) => router.push({ pathname: '/person/[id]', params: { id: String(it.person_id), focus: String(it.source_message_id) } })
   return (
@@ -43,7 +48,7 @@ export default function Today() {
     <Animated.ScrollView showsVerticalScrollIndicator={false} onScroll={chrome.onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 130 }}
                 refreshControl={<RefreshControl refreshing={false} onRefresh={refresh} />}>
       <Wash />
-      <TodayHeader count={s.data ? n : null} />
+      <TodayHeader count={s.data ? n : null} failed={!!s.error && !s.data} />
       {mode === 'demo' && (
         <Row padX="xl" style={{ marginBottom: t.space.md + 2 }}>
           <Row gap="xs"><Icon name="flask-outline" size="xs" tone="secondary" /><Chip label="Demo: made-up people" /></Row>
@@ -62,10 +67,10 @@ export default function Today() {
                   action={{ label: 'Read them', onPress: () => router.push('/welcome') }} />
         </View>
       ) : null}
-      {s.error ? <InlineError title="We couldn’t load today’s list." body="soloyolo on your Mac didn’t answer. Check it’s running, then try again." onRetry={refresh} /> : null}
+      {s.error ? <InlineError title="We couldn’t load today’s list." body={failBody(preview ? 'live' : mode)} onRetry={refresh} /> : null}
       {s.loading && !s.data && !s.error ? <><CardSkeleton /><CardSkeleton /><CardSkeleton /></> : null}
-      {s.data?.today.map((it) => (
-        <PromiseCard key={keyOf(it)} item={it} onPress={() => open(it)} onDone={() => marks.done(it)} onDismiss={() => marks.dismiss(it)} onSettle={() => marks.done(it)} onLongPress={() => setMenu(it)} />
+      {today.map((it) => (
+        <PromiseCard key={keyOf(it)} item={it} onPress={() => open(it)} onDone={() => marks.done(it)} onDismiss={() => marks.dismiss(it)} onSettle={() => marks.done(it)} onLongPress={(at) => setMenu({ item: it, at })} />
       ))}
       {s.data && !n ? (
         <EmptyState title="Nothing you said you’d do needs you today." body="Older things are assumed done, unless someone chases you about them." />
@@ -75,7 +80,7 @@ export default function Today() {
         <>
           <SectionLabel>{`Still on? · ${deck.length}`}</SectionLabel>
           <CheckInCard item={deck[0]!} waiting={deck.length - 1} onSkip={() => next(deck[0]!)}
-                       yes={{ label: 'Still on', onPress: () => { void marks.keep(deck[0]!); next(deck[0]!) } }}
+                       yes={{ label: 'Still on', onPress: () => { const it = deck[0]!; setKept((k) => [...k, keyOf(it)]); void marks.keep(it); next(it) } }}
                        no={{ label: 'It’s done', onPress: () => { void marks.done(deck[0]!); next(deck[0]!) } }} />
         </>
       ) : null}
@@ -88,13 +93,14 @@ export default function Today() {
       ) : null}
     </Animated.ScrollView>
     <TopBar y={chrome.y} title="Today" at={150} />
-    <ActionMenu open={!!menu} onClose={() => setMenu(null)}
-                preview={menu ? <View style={{ marginHorizontal: -t.space.lg }}><PromiseCard item={menu} /></View> : null}
+    {/* the held card is lifted where it is: with `anchor` the copy is drawn full width over the original */}
+    <ActionMenu open={!!menu} onClose={() => setMenu(null)} anchor={menu?.at}
+                preview={menu ? (menu.at ? <PromiseCard item={menu.item} /> : <View style={{ marginHorizontal: -t.space.lg }}><PromiseCard item={menu.item} /></View>) : null}
                 groups={menu ? [
-                  [{ label: 'Mark done', icon: 'checkmark', onPress: () => marks.done(menu) },
-                   { label: 'Snooze a day', icon: 'time-outline', onPress: () => marks.snooze(menu, 1) },
-                   { label: 'Open chat', icon: 'chatbubble-outline', onPress: () => open(menu) }],
-                  [{ label: 'Not needed', icon: 'close', onPress: () => marks.dismiss(menu) }],
+                  [{ label: 'Mark done', icon: 'checkmark', onPress: () => marks.done(menu.item) },
+                   { label: 'Snooze a day', icon: 'time-outline', onPress: () => marks.snooze(menu.item, 1) },
+                   { label: 'Open chat', icon: 'chatbubble-outline', onPress: () => open(menu.item) }],
+                  [{ label: 'Not needed', icon: 'close', onPress: () => marks.dismiss(menu.item) }],
                 ] : []} />
     </View>
   )

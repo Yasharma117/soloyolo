@@ -4,7 +4,8 @@
 import { Button, ImportProgress, InlineError, Loader, Screen, Text, useTheme, type ImportStage, type StepState } from '@soloyolo/design-system'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect } from 'react'
-import { refresh, setupAct, useData } from '../lib/api'
+import { refresh, setupAct, useData, useMode } from '../lib/api'
+import { failBody } from '../lib/errors'
 import { NETWORK_NAMES, type ImportJob, type SetupStatus } from '../lib/types'
 
 type At = 'start' | 'half' | 'end'
@@ -35,6 +36,7 @@ function fromJob(job: ImportJob): Show {
 }
 
 export default function Import() {
+  const mode = useMode()
   const t = useTheme()
   const router = useRouter()
   const { at = 'half', file } = useLocalSearchParams<{ at?: At; file?: string }>()
@@ -56,7 +58,7 @@ export default function Import() {
         {show ? <ImportProgress network={job?.network ?? 'linkedin'} {...show} /> : null}
         {file && job?.state === 'error' ? <InlineError title="We couldn’t read this export." body={`${job.error} Download the export again, then try once more.`}
                                                        onRetry={() => setupAct('import', { file }).catch(() => {})} /> : null}
-        {file && setup.error ? <InlineError title="We couldn’t check the import." body="soloyolo on your Mac didn’t answer. Check it’s running, then try again." onRetry={refresh} /> : null}
+        {file && setup.error ? <InlineError title="We couldn’t check the import." body={failBody(mode)} onRetry={refresh} /> : null}
         {file && !job && !setup.error ? <Loader label="Starting..." /> : null}
         {show && !finished ? <Text variant="small" tone="tertiary" align="center" style={{ paddingHorizontal: t.space.xl }}>You can leave this screen. The import keeps going on your Mac.</Text> : null}
       </Screen.Body>

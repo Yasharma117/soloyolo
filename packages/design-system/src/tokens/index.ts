@@ -42,6 +42,7 @@ const light = {
   surface: palette.paper[0], // cards sit on the paper
   surfaceRaised: palette.paper[100], // chips, search fields, pressed rows
   surfaceFloating: 'rgba(255,255,255,0.92)', // the tab bar over content
+  surfaceFloatingOpaque: palette.paper[0], // the same bars on Android, where expo-blur doesn't blur, so a tint lets text show through
   textPrimary: palette.paper[900],
   textSecondary: palette.paper[700],
   textTertiary: palette.paper[500],
@@ -92,6 +93,7 @@ const dark: ColorTokens = {
   surface: palette.night[50],
   surfaceRaised: palette.night[100],
   surfaceFloating: 'rgba(32,30,26,0.94)',
+  surfaceFloatingOpaque: palette.night[50],
   textPrimary: palette.night[900],
   textSecondary: palette.night[700],
   textTertiary: palette.night[500],

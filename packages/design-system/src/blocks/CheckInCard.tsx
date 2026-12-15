@@ -1,12 +1,21 @@
 import { Pressable, StyleSheet, View } from 'react-native'
-import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated'
+import Animated, { useReducedMotion, withTiming, type EntryAnimationsValues } from 'react-native-reanimated'
 import { Button } from '../components/Button/Button'
 import { Icon } from '../components/Icon/Icon'
 import { Text } from '../components/Text/Text'
 import { useTheme } from '../theme'
+import { withoutName } from './PromiseSentence'
 import { ago, type PromiseItem } from './types'
 
 const lower = (s: string) => (s.length > 1 && s[1] === s[1]!.toLowerCase() ? s[0]!.toLowerCase() + s.slice(1) : s)
+
+// The next card rises 12 points into place. Only position moves, never opacity: on an Android with animations off a
+// layout animation can stop at its first frame, and a fade that stops there leaves the card blank (seen on the CI emulator).
+const rise = (ms: number) => (values: EntryAnimationsValues) => {
+  'worklet'
+  void values
+  return { initialValues: { transform: [{ translateY: 12 }] }, animations: { transform: [{ translateY: withTiming(0, { duration: ms }) }] } }
+}
 
 export type CheckInAction = { label: string; onPress: () => void }
 
@@ -32,13 +41,16 @@ export function CheckInCard({ item, waiting = 0, yes, no, onSkip }: {
   const card = { backgroundColor: t.color.surface, borderRadius: t.radius.card, borderWidth: StyleSheet.hairlineWidth, borderColor: t.color.border,
                  shadowColor: t.color.shadow, ...t.shadow.card }
   const behind = Math.min(2, waiting)
+  const reduced = useReducedMotion()
+  // "Is Arjun still going to send Arjun the link" says the name twice: the question already has it
+  const action = item.owner === 'me' ? lower(item.action) : withoutName(lower(item.action), first)
   return (
     <View style={{ marginHorizontal: t.space.lg, paddingBottom: behind * 10 }}>
       {/* the stack behind: each a little narrower and lower, as in the redesign */}
       {[2, 1].filter((i) => i <= behind).map((i) => (
         <View key={i} pointerEvents="none" style={[card, { position: 'absolute', left: i * 10, right: i * 10, top: 0, bottom: (behind - i) * 10, opacity: 1 - i * 0.12 }]} />
       ))}
-      <Animated.View key={`${item.name}${item.action}`} entering={FadeInDown.duration(t.motion.base)} exiting={FadeOut.duration(t.motion.fast)}
+      <Animated.View key={`${item.name}${item.action}`} entering={reduced ? undefined : rise(t.motion.base)}
                      style={[card, { paddingHorizontal: t.space.lg, paddingBottom: t.space.lg }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: t.space.md,
                        borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.color.border }}>
@@ -53,7 +65,7 @@ export function CheckInCard({ item, waiting = 0, yes, no, onSkip }: {
         <View style={{ alignItems: 'center', gap: t.space.sm, paddingTop: t.space.lg, paddingBottom: t.space.lg }}>
           <Text variant="heading" align="center" style={{ fontSize: 22, lineHeight: 28 }}>
             {item.owner === 'me' ? 'Are you still going to ' : `Is ${first} still going to `}
-            <Text variant="heading" tone="accent" style={{ fontSize: 22, lineHeight: 28 }}>{lower(item.action)}</Text>
+            <Text variant="heading" tone="accent" style={{ fontSize: 22, lineHeight: 28 }}>{action}</Text>
             ?
           </Text>
           {item.source_text ? (

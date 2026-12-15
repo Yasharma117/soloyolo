@@ -8,7 +8,8 @@ import { useState } from 'react'
 import { Linking, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { mute, refresh, useData } from '../../lib/api'
+import { mute, refresh, useData, useMode } from '../../lib/api'
+import { failBody } from '../../lib/errors'
 import { useMarks } from '../../lib/marks'
 import { ago, isOpen, keyOf, type Item, type Message, type Person } from '../../lib/types'
 
@@ -31,6 +32,7 @@ export default function PersonScreen() {
   const toast = useToast()
   const router = useRouter()
   const marks = useMarks()
+  const mode = useMode()
   const { id, focus } = useLocalSearchParams<{ id: string; focus?: string }>()
   const [view, setView] = useState<View_>('promises')
   const [asking, setAsking] = useState(false)
@@ -45,7 +47,9 @@ export default function PersonScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: t.color.background }}>
         <View style={{ paddingTop: 64, gap: t.space.xl }}>
-          {p.error ? <InlineError title="We couldn’t load this person." body="soloyolo on your Mac didn’t answer. Check it’s running, then try again." onRetry={refresh} />
+          {p.missing ? <InlineError title="This person isn’t in soloyolo." body="They may have been merged into someone else, or the link is old."
+                                    retryLabel="Open People" onRetry={() => router.replace('/people')} />
+            : p.error ? <InlineError title="We couldn’t load this person." body={failBody(mode)} onRetry={refresh} />
             : <View style={{ gap: t.space.md, paddingHorizontal: t.space.xl }}><Skeleton width="55%" height={28} /><Skeleton width="35%" height={12} />
                 <View style={{ marginHorizontal: -t.space.xl, marginTop: t.space.xl }}>{[0, 1, 2].map((i) => <RowSkeleton key={i} />)}</View></View>}
         </View>
@@ -68,7 +72,9 @@ export default function PersonScreen() {
     const st = statusOf(it)
     const open = isOpen(it)
     return (
-      <PromiseRow key={keyOf(it)} item={it} state={st} showPerson={false} highlighted={String(it.source_message_id) === focus}
+      // keyed by state too: a row swiped done becomes a closed row with other actions, and a fresh row starts shut.
+      // Kept as the same row, it stayed swiped open as a grey strip showing only the Undo panel.
+      <PromiseRow key={`${keyOf(it)}:${st}`} item={it} state={st} showPerson={false} highlighted={String(it.source_message_id) === focus}
                   onPress={open ? () => setSnoozing({ item: it, days: it.due ? '7' : '3' }) : undefined}
                   onSettle={() => marks.done(it)}
                   trailing={!open ? { label: 'Undo', icon: 'arrow-undo', tone: 'neutralAction', onAction: () => marks.undo(it) }
@@ -129,7 +135,7 @@ export default function PersonScreen() {
       )}
       {view === 'timeline' && (
         <View style={{ paddingTop: t.space.lg }}>
-          {thread.error ? <InlineError title="We couldn’t load the chat." body="soloyolo on your Mac didn’t answer. Check it’s running, then try again." onRetry={refresh} /> : null}
+          {thread.error ? <InlineError title="We couldn’t load the chat." body={failBody(mode)} onRetry={refresh} /> : null}
           {messages.map((m, i) => (
             <TimelineEvent key={m.id} who={first} text={m.text} ts={m.ts} fromMe={!!m.from_me} call={m.text === '[call]'} isSource={sources.has(m.id)}
                            last={i === messages.length - 1} />
