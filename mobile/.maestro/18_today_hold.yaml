@@ -4,9 +4,10 @@ name: Today, hold for the menu
 tags: [today]
 ---
 - runFlow: common/launch_demo.yaml
+# A fresh launch opens at the top of Today, with Priya's card below Rohan's and Ma's, so scroll down to it.
 - scrollUntilVisible:
     element: ".*dig out Anand.s email.*"
-    direction: UP
+    direction: DOWN
     centerElement: true
     timeout: 8000
 # A slow emulator sometimes misses the hold, or reads it as a tap that opens the person. Try up to three times.
@@ -23,7 +24,7 @@ tags: [today]
             - waitForAnimationToEnd
       - scrollUntilVisible:
           element: ".*dig out Anand.s email.*"
-          direction: UP
+          direction: DOWN
           centerElement: true
           timeout: 8000
       - longPressOn: ".*dig out Anand.s email.*"
