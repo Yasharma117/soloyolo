@@ -6,6 +6,11 @@
 //	connectord [--data DIR] link --network telegram --phone N
 //	                                             sign in to Telegram (asks for the code on stdin)
 //	connectord [--data DIR] sync                 keep every linked account syncing
+//	connectord hub --root DIR [--listen ADDR]    receive connectors over SCP/1 and keep one store per person
+//
+// With --server URL, link and sync (and RPC mode) run as a connector for a hub instead (docs/PROTOCOL.md): the
+// events go to the hub, and this machine keeps only the accounts, the ids it has sent and an outbox. The token
+// comes from SOLOYOLO_CONNECTOR_TOKEN or <data>/connector-token.
 //
 // Logs and status go to stderr; in RPC mode stdout is the RPC channel.
 package main
@@ -13,9 +18,11 @@ package main
 import (
 	"bufio"
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"log"
+	"net/http"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -27,38 +34,68 @@ import (
 	"github.com/yasharma117/soloyolo/connectord/internal/adapter"
 	"github.com/yasharma117/soloyolo/connectord/internal/daemon"
 	"github.com/yasharma117/soloyolo/connectord/internal/imessage"
+	"github.com/yasharma117/soloyolo/connectord/internal/protocol"
+	"github.com/yasharma117/soloyolo/connectord/internal/relay"
 	"github.com/yasharma117/soloyolo/connectord/internal/slack"
 	"github.com/yasharma117/soloyolo/connectord/internal/store"
 	"github.com/yasharma117/soloyolo/connectord/internal/telegram"
 	"github.com/yasharma117/soloyolo/connectord/internal/whatsapp"
 )
 
+// Version is set at build time (-ldflags "-X main.Version=..."); it goes to the hub in hello.
+var Version = "dev"
+
 func main() {
 	log.SetOutput(os.Stderr) // stdout is the RPC channel
 	log.SetPrefix("connectord: ")
 	home, _ := os.UserHomeDir()
 	dataDir := flag.String("data", filepath.Join(home, ".soloyolo"), "directory for the store and per-account keys")
+	server := flag.String("server", "", "run as a connector for this hub (https://host); see docs/PROTOCOL.md")
 	flag.Parse()
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	if flag.Arg(0) == "hub" {
+		runHub(ctx, flag.Args()[1:])
+		return
+	}
 
 	if err := os.MkdirAll(*dataDir, 0o700); err != nil {
 		log.Fatal(err)
 	}
-	dbPath := filepath.Join(*dataDir, "soloyolo.db")
-	st, err := store.Open(dbPath)
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer st.Close()
-
 	reg := adapter.NewRegistry()
 	reg.Register(imessage.Network, imessage.New)
 	reg.Register(whatsapp.Network, whatsapp.New)
 	reg.Register(slack.Network, slack.New)
 	reg.Register(telegram.Network, telegram.New)
-	d := daemon.New(reg, st, *dataDir)
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
+	var d *daemon.Daemon
+	var st *store.Store
+	var rs *relay.Store
+	dbPath := filepath.Join(*dataDir, "soloyolo.db")
+	if *server != "" {
+		var err error
+		if rs, err = relay.Open(filepath.Join(*dataDir, "relay.db")); err != nil {
+			log.Fatal(err)
+		}
+		defer rs.Close()
+		client, err := relay.NewClient(*server, connectorToken(*dataDir), Version, rs)
+		if err != nil {
+			log.Fatal(err)
+		}
+		d = daemon.New(reg, rs, *dataDir)
+		d.OnStatus, d.OnAccounts = client.Status, client.Hello
+		go client.Run(ctx)
+		dbPath = *server
+	} else {
+		var err error
+		if st, err = store.Open(dbPath); err != nil {
+			log.Fatal(err)
+		}
+		defer st.Close()
+		d = daemon.New(reg, st, *dataDir)
+	}
 
 	switch flag.Arg(0) {
 	case "":
@@ -86,13 +123,49 @@ func main() {
 			log.Fatalf("link: %v", err)
 		}
 		log.Printf("account %s linked; store %s", acct.ID, dbPath)
-		go report(ctx, st)
+		go report(ctx, st, rs)
 		d.Sync(ctx, os.Stderr)
 	case "sync":
-		go report(ctx, st)
+		go report(ctx, st, rs)
 		d.Sync(ctx, os.Stderr)
 	default:
-		log.Fatalf("unknown command %q (link, sync, or none for JSON-RPC)", flag.Arg(0))
+		log.Fatalf("unknown command %q (link, sync, hub, or none for JSON-RPC)", flag.Arg(0))
+	}
+}
+
+// connectorToken is the token this connector shows the hub: the environment, else a file beside its data.
+func connectorToken(dataDir string) string {
+	if t := os.Getenv("SOLOYOLO_CONNECTOR_TOKEN"); t != "" {
+		return t
+	}
+	raw, err := os.ReadFile(filepath.Join(dataDir, "connector-token"))
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(raw))
+}
+
+// runHub serves SCP/1 for every person folder under --root until ctx ends.
+func runHub(ctx context.Context, args []string) {
+	fs := flag.NewFlagSet("hub", flag.ExitOnError)
+	root := fs.String("root", "/srv/soloyolo/users", "the folder with one folder per person")
+	listen := fs.String("listen", "127.0.0.1:8766", "address to listen on (put TLS in front of it: Caddy)")
+	fs.Parse(args)
+	if fi, err := os.Stat(*root); err != nil || !fi.IsDir() {
+		log.Fatalf("hub: %s is not a folder", *root)
+	}
+	h := protocol.NewHub(*root)
+	defer h.Close()
+	srv := &http.Server{Addr: *listen, Handler: h, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 2 * time.Minute}
+	go func() {
+		<-ctx.Done()
+		shut, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		_ = srv.Shutdown(shut)
+	}()
+	log.Printf("hub: SCP/%d on %s for %s", protocol.Version, *listen, *root)
+	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		log.Fatal(err)
 	}
 }
 
@@ -158,8 +231,13 @@ func echo(on bool) bool {
 	return !on
 }
 
-// report prints what the store holds every 15 seconds while it changes.
-func report(ctx context.Context, st *store.Store) {
+// report prints what the store holds (or, as a connector, how many events wait for the hub) every 15 seconds
+// while it changes.
+func report(ctx context.Context, st *store.Store, rs *relay.Store) {
+	if rs != nil {
+		reportQueue(ctx, rs)
+		return
+	}
 	var last store.Stats
 	t := time.NewTicker(15 * time.Second)
 	defer t.Stop()
@@ -172,6 +250,23 @@ func report(ctx context.Context, st *store.Store) {
 			if err == nil && now != last {
 				log.Printf("store: %d people, %d messages, %d group lines", now.People, now.Messages, now.GroupLines)
 				last = now
+			}
+		}
+	}
+}
+
+func reportQueue(ctx context.Context, rs *relay.Store) {
+	last := -1
+	t := time.NewTicker(15 * time.Second)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			if n, err := rs.Queued(ctx); err == nil && n != last {
+				log.Printf("relay: %d events waiting for the hub", n)
+				last = n
 			}
 		}
 	}
