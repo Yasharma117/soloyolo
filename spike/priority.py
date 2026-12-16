@@ -13,7 +13,8 @@ The weights are a first guess, written down so they can be argued with:
   due within a week               +2
   age, the "forgotten" curve      +0.5 under a day (you remember it), +1.5 under 3 days,
                                   +2 for 3-21 days (the ones that slip), +1 to 45 days, then 0
-  money, said in the item itself  +1.5  (not a stray "pay" in the message it came from)
+  money, said in the item itself  +1.5  (not a stray "pay" in the message it came from; ₹, $, €, £,
+                                        k / M / lakh / crore, never converted)
   they wrote last, you didn't reply +1
   a close person                  up to +2, from how much you two talk lately (log scale: ~100
                                         recent messages is +1.5, a handful is +0.5)
@@ -26,7 +27,8 @@ import math
 import time
 from datetime import date, datetime
 
-from .sms import _MONEY_WORDS, amounts
+from .sms import _MONEY_WORDS, money_amounts
+from .store import says_any
 
 DAY = 86400
 
@@ -62,7 +64,8 @@ def _age_points(days: float) -> float:
 
 
 def is_money(action: str) -> bool:
-    return bool(_MONEY_WORDS.search(action) or amounts(action))
+    # "$40", "€1.2k", "5 lakh" count; a bare "5k" (a run) or "2k25" (a year) doesn't.
+    return bool(_MONEY_WORDS.search(action) or money_amounts(action))
 
 
 def rank(store, now: float | None = None, limit: int | None = None) -> list[dict]:
@@ -74,13 +77,16 @@ def rank(store, now: float | None = None, limit: int | None = None) -> list[dict
         "SELECT person_id, from_me FROM message m WHERE ts = (SELECT MAX(ts) FROM message WHERE person_id = m.person_id)"
         " AND text != '[call]'")}
     muted = store.muted()  # a bot or an assistant: nothing in it is owed to a person
+    catch = store.mute_keywords()  # ...unless it says a word you asked to still catch there
     out = []
     for p in people:
-        if p["id"] in muted:
+        if p["id"] in muted and p["id"] not in catch:
             continue
         close = min(2.0, math.log1p(p["score"]) / 3)  # score: recent messages, decayed (store.people)
         for c in p["commitments"]:
             if not store.is_open(c):
+                continue
+            if p["id"] in muted and not says_any(c["source_text"], catch[p["id"]]):
                 continue
             reasons: list[str] = []
             score = 3.0 if c["owner"] == "me" else 1.5

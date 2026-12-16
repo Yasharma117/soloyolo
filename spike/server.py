@@ -1,8 +1,9 @@
 """The local viewer. Binds to 127.0.0.1 only, unless you start it with --phone: this is your message history.
 With --phone it also listens beyond this Mac, and anything not from this Mac needs a paired phone's token (phone.py).
 
-It reads everything and writes three things: your own marks on items (done, not needed, still on,
-snooze), which chats are muted (a bot or an assistant, not a person), and your yes or no when two
+It reads everything and writes these: your own marks on items (done, not needed, still on,
+snooze), items you track by hand from a message, your private note on a person (never sent to a model),
+which chats are muted (a bot or an assistant, not a person), and your yes or no when two
 chats look like one person. It can also set soloyolo up (setup.py): link WhatsApp and read an export.
 
 `/` is the app: the one in mobile/ once scripts/build-app.sh has built it, else app.html (always at `/classic`).
@@ -35,6 +36,8 @@ LIVE_ROUTES = {"/api/live/sync": "sync", "/api/linkedin/sync": "linkedin", "/api
 # Set by a proxy in front of this server (`tailscale serve`, nginx): such a request came from elsewhere, even
 # though it reaches us over loopback.
 PROXY_HEADERS = ("X-Forwarded-For", "X-Forwarded-Host", "Forwarded", "X-Real-IP", "Tailscale-User-Login")
+# A note is up to Store.NOTE_MAX characters; in Devanagari that's three bytes each, plus the JSON around it.
+NOTE_BODY = 16384
 # app.html is written as a page body (so the same file publishes as a demo); the server adds the document.
 APP_HEAD = (b'<!doctype html><html lang="en"><head><meta charset="utf-8">'
             b'<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"></head><body>')
@@ -65,8 +68,9 @@ def person(store, pid: int) -> dict | None:
     p["handles"] = [dict(r) for r in store.conn.execute(
         "SELECT network, address FROM handle WHERE person_id = ? ORDER BY network", (pid,))]
     p["attributes"] = [dict(r) for r in store.conn.execute(
-        "SELECT key, value, source FROM attribute WHERE person_id = ? AND key != 'muted' ORDER BY key", (pid,))]
+        "SELECT key, value, source FROM attribute WHERE person_id = ? AND key NOT IN ('muted', 'mute_keywords') ORDER BY key", (pid,))]
     p["muted"] = pid in store.muted()
+    p["mute_keywords"] = store.mute_keywords().get(pid, [])  # words a muted chat is still read for
     p["edges"] = edges(store, pid)
     p["networks"] = sorted({h["network"] for h in p["handles"]})
     return p
@@ -257,6 +261,10 @@ class Handler(BaseHTTPRequestHandler):
             m = re.fullmatch(r"/api/thread/(\d+)", path)
             if m:
                 return self._json([dict(r) for r in store.thread(int(m.group(1)))])
+            m = re.fullmatch(r"/api/note/(\d+)", path)
+            if m:  # your private note on a person: this app only, never a model
+                return self._json(store.note(int(m.group(1))) or {"person_id": int(m.group(1)), "text": "",
+                                                                   "updated_at": None, "expires_at": None})
             self._send(b"not found", "text/plain", 404)
         finally:
             store.close()
@@ -278,18 +286,25 @@ class Handler(BaseHTTPRequestHandler):
         route = urlsplit(self.path).path
         if route == "/api/live/token":  # the app shows it, to paste into the extension; made on first ask
             return self._json({"token": live.token(self.db, create=True)})
-        if route not in ("/api/mark", "/api/mute", "/api/merge", "/api/merge/undo",
-                         "/api/setup/whatsapp", "/api/setup/sync", "/api/setup/import", "/api/setup/read", "/api/setup/telegram", "/api/setup/telegram-code",
+        if route not in ("/api/mark", "/api/mute", "/api/merge", "/api/merge/undo", "/api/item", "/api/note",
+                         "/api/setup/whatsapp", "/api/setup/sync", "/api/setup/import", "/api/setup/read", "/api/setup/telegram", "/api/setup/telegram-code", "/api/read/stop",
                          "/api/phone/pair", "/api/phone/code", "/api/phone/revoke"):
             return self._send(b"not found", "text/plain", 404)
         try:
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
             length = -1
-        if not 0 < length <= 4096:
+        if not 0 < length <= (NOTE_BODY if route == "/api/note" else 4096):
             return self._send(b"bad length", "text/plain", 400)
         if route == "/api/mute":
             return self._mute(length)
+        if route == "/api/read/stop":  # the app's Stop: the pass ends after the chat it's reading
+            self.rfile.read(length)
+            return self._json(setup.get(self.db).stop_read())
+        if route == "/api/item":
+            return self._item(length)
+        if route == "/api/note":
+            return self._note(length)
         if route.startswith("/api/phone/"):
             return self._phone(route.rsplit("/", 1)[1], length)
         if route.startswith("/api/setup/"):
@@ -326,11 +341,61 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             store.close()
 
+    def _item(self, length: int) -> None:
+        """Track a message the reader missed: {person_id, source_message_id, owner, action, kind?}. Returns the item,
+        shaped like the person page's items. A re-read keeps it (store.replace_extraction)."""
+        try:
+            req = json.loads(self.rfile.read(length))
+            pid, src, owner, action = req["person_id"], req["source_message_id"], req["owner"], req["action"]
+            kind = req.get("kind", "promise")
+            if not (type(pid) is int and type(src) is int and owner in ("me", "them") and kind in ("promise", "ask")
+                    and isinstance(action, str) and 0 < len(" ".join(action.split())) <= Store.ACTION_MAX):
+                raise ValueError
+        except (ValueError, KeyError, TypeError):
+            return self._send(b"bad request", "text/plain", 400)
+        store = Store(self.db)
+        try:
+            try:
+                store.add_item(pid, src, owner, action, kind)
+            except LookupError:
+                return self._send(b"no such message", "text/plain", 404)
+            except ValueError:
+                return self._send(b"already tracked", "text/plain", 409)
+            p = person(store, pid)
+            c = next(c for c in p["commitments"] if (c["source_message_id"], c["owner"]) == (src, owner))
+            return self._json({**c, "person_id": pid, "name": p["name"], "networks": p["networks"]})
+        finally:
+            store.close()
+
+    def _note(self, length: int) -> None:
+        """Save your private note on a person: {person_id, text, expires_at?}. Empty text clears it."""
+        try:
+            req = json.loads(self.rfile.read(length))
+            pid, text, expires = req["person_id"], req["text"], req.get("expires_at")
+            now = time.time()
+            if not (type(pid) is int and isinstance(text, str) and len(text.strip()) <= Store.NOTE_MAX):
+                raise ValueError
+            if expires is not None and not (type(expires) in (int, float) and now < expires <= now + 5 * 365 * 86400):
+                raise ValueError
+        except (ValueError, KeyError, TypeError):
+            return self._send(b"bad request", "text/plain", 400)
+        store = Store(self.db)
+        try:
+            if not store.conn.execute("SELECT 1 FROM person WHERE id = ?", (pid,)).fetchone():
+                return self._send(b"no such person", "text/plain", 404)
+            saved = store.set_note(pid, text, expires)
+            return self._json(saved or {"person_id": pid, "text": "", "updated_at": None, "expires_at": None})
+        finally:
+            store.close()
+
     def _mute(self, length: int) -> None:
         try:
             req = json.loads(self.rfile.read(length))
             pid, on = req["person_id"], req["mute"]
+            words = req.get("keywords")  # muting: words to still catch in it ("₹", "rent", your name)
             if not (isinstance(pid, int) and isinstance(on, bool)):
+                raise ValueError
+            if words is not None and not (isinstance(words, list) and all(isinstance(w, str) for w in words)):
                 raise ValueError
         except (ValueError, KeyError, TypeError):
             return self._send(b"bad request", "text/plain", 400)
@@ -339,7 +404,8 @@ class Handler(BaseHTTPRequestHandler):
             if not store.conn.execute("SELECT 1 FROM person WHERE id = ?", (pid,)).fetchone():
                 return self._send(b"no such person", "text/plain", 404)
             store.mute(pid, "muted in the app") if on else store.unmute(pid)
-            return self._json({"ok": True})
+            kept = store.set_mute_keywords(pid, words) if on and words is not None else []
+            return self._json({"ok": True, "keywords": kept})
         finally:
             store.close()
 
@@ -409,7 +475,8 @@ class Handler(BaseHTTPRequestHandler):
                            "qr": ["".join("1" if v else "0" for v in row) for row in qr.matrix(deep)]})
 
     def _merge(self, length: int, undo: bool) -> None:
-        """Your answer to "same person?", or taking a yes back. Only a pair soloyolo asked about can be merged."""
+        """Your answer to "same person?", or taking a yes back. A pair soloyolo asked about, or, with `picked`, two
+        people you chose yourself ("Same person as..." on a person's page): both must still be people with a chat."""
         try:
             req = json.loads(self.rfile.read(length))
             if undo:
@@ -417,8 +484,9 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(log_id, int):
                     raise ValueError
             else:
-                a, b, same = req["a"], req["b"], req["same"]
-                if not (isinstance(a, int) and isinstance(b, int) and a != b and isinstance(same, bool)):
+                a, b, same, picked = req["a"], req["b"], req["same"], req.get("picked", False)
+                if not (isinstance(a, int) and isinstance(b, int) and a != b and isinstance(same, bool)
+                        and isinstance(picked, bool)):
                     raise ValueError
         except (ValueError, KeyError, TypeError):
             return self._send(b"bad request", "text/plain", 400)
@@ -430,11 +498,16 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError as err:
                     return self._send(str(err).encode(), "text/plain", 409)
                 return self._json({"ok": True})
-            if not store.conn.execute("SELECT 1 FROM merge_suggestion WHERE a = ? AND b = ? AND state = 'open'",
-                                      (min(a, b), max(a, b))).fetchone():
+            if picked:  # merged away people keep their row but lose every handle
+                if any(not store.conn.execute("SELECT 1 FROM handle WHERE person_id = ?", (x,)).fetchone() for x in (a, b)):
+                    return self._send(b"no such person", "text/plain", 404)
+            elif not store.conn.execute("SELECT 1 FROM merge_suggestion WHERE a = ? AND b = ? AND state = 'open'",
+                                        (min(a, b), max(a, b))).fetchone():
                 return self._send(b"no such suggestion", "text/plain", 404)
             if same:
-                return self._json({"ok": True, "log_id": identity.accept(store.conn, a, b)})
+                lid = identity.accept(store.conn, a, b)
+                kept = store.conn.execute("SELECT kept FROM merge_log WHERE id = ?", (lid,)).fetchone()[0]
+                return self._json({"ok": True, "log_id": lid, "kept": kept})
             identity.reject(store.conn, a, b)
             return self._json({"ok": True})
         finally:
