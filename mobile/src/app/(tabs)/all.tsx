@@ -46,6 +46,8 @@ export default function All() {
     return (
       <Animated.View key={`${keyOf(it)}:${st}`} {...gap}>
       <PromiseRow item={it} state={st} onPress={() => open(it)} onSettle={() => marks.done(it)}
+                  onShowSettled={it.suggestion_item ? () => router.push({ pathname: '/person/[id]', params: { id: String(it.person_id), focus: String(it.suggestion_item) } }) : undefined}
+                  onStillOpen={it.suggestion_item ? () => marks.keep(it) : undefined}
                   trailing={st === 'quiet' ? { label: 'Still on', icon: 'refresh', tone: 'later', onAction: () => marks.keep(it) }
                     : { label: 'Done', icon: 'checkmark', tone: 'success', onAction: () => marks.done(it) }}
                   leading={{ label: 'Not needed', icon: 'close', tone: 'neutralAction', onAction: () => marks.dismiss(it) }} />

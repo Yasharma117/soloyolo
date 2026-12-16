@@ -1,0 +1,55 @@
+# Read progress: each chat ticks off as it's read, Stop ends the pass after the chat in hand, and a full pass
+# folds to one line with each chat behind "Show each chat". The demo reads 9 chats; the flat owner's fails.
+appId: dev.soloyolo.app
+name: Read progress
+tags: [setup]
+---
+- runFlow: common/launch_demo.yaml
+- tapOn:
+    id: "tab-sources"
+- tapOn: "Set up"
+- extendedWaitUntil:
+    visible: "Set up soloyolo"
+    timeout: 8000
+- scrollUntilVisible:
+    element: "Read on Mac"
+    direction: DOWN
+    timeout: 8000
+    centerElement: true
+- tapOn: "Read on Mac"
+- extendedWaitUntil:
+    visible: "Rohan Mehta · 1 new"
+    timeout: 8000
+- takeScreenshot: 26_read_ticking
+
+# Stop: the chat in hand finishes, the rest wait
+- tapOn: "Stop"
+- extendedWaitUntil:
+    visible: "Stopped after .*"
+    timeout: 8000
+- takeScreenshot: 26_read_stopped
+
+# Read again, all the way through
+- scrollUntilVisible:
+    element: "Read on Mac"
+    direction: DOWN
+    timeout: 8000
+    centerElement: true
+- tapOn: "Read on Mac"
+- extendedWaitUntil:
+    visible: "Read 9 chats\\. 4 new promises found\\."
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Show each chat"
+    direction: DOWN
+    timeout: 8000
+    centerElement: true
+- tapOn: "Show each chat"
+- scrollUntilVisible:
+    element: "Sector 72 flat owner · failed"
+    direction: DOWN
+    timeout: 8000
+- assertVisible: "Ma · 2 new"
+- takeScreenshot: 26_read_each_chat
+- tapOn: "Hide each chat"
+- assertNotVisible: "Ma · 2 new"

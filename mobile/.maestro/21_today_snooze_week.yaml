@@ -1,0 +1,58 @@
+# Today: hold a card for its menu, snooze it for a week, then the person's page says when it comes back.
+appId: dev.soloyolo.app
+name: Today, snooze a week
+tags: [today]
+---
+- runFlow: common/launch_demo.yaml
+- scrollUntilVisible:
+    element: ".*dig out Anand.s email.*"
+    direction: DOWN
+    centerElement: true
+    timeout: 8000
+# A slow emulator sometimes misses the hold, or reads it as a tap; try up to three times (as 18_today_hold does)
+- repeat:
+    times: 3
+    while:
+      notVisible: "Snooze a week"
+    commands:
+      - runFlow:
+          when:
+            visible: "Timeline"
+          commands:
+            - tapOn: "Close"
+            - waitForAnimationToEnd
+      - scrollUntilVisible:
+          element: ".*dig out Anand.s email.*"
+          direction: DOWN
+          centerElement: true
+          timeout: 8000
+      - longPressOn: ".*dig out Anand.s email.*"
+      - extendedWaitUntil:
+          visible: "Snooze a week"
+          timeout: 5000
+          optional: true
+- extendedWaitUntil:
+    visible: "Snooze a week"
+    timeout: 5000
+- assertVisible: "Snooze a day"
+- assertVisible: "Snooze 3 days"
+- assertVisible: "Snooze a month"
+- takeScreenshot: 21_today_snooze_menu
+- tapOn: "Snooze a week"
+- extendedWaitUntil:   # toast, shown for 4.5 s; can be gone before a slow emulator looks
+    visible: "Snoozed for 7 days"
+    timeout: 5000
+    optional: true
+- assertNotVisible: ".*dig out Anand.s email.*"
+
+# Priya's page: the snoozed one says the day it comes back
+- tapOn:
+    id: "tab-people"
+- tapOn: "Priya Nair"
+- extendedWaitUntil:
+    visible: "Promises"
+    timeout: 10000
+- assertVisible: "Later"
+- assertVisible: ".*· back .*"
+- takeScreenshot: 21_today_snooze_week
+- tapOn: "Close"

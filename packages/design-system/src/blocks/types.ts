@@ -11,6 +11,8 @@ export type PromiseItem = {
   due?: string | null
   /** What a bank SMS or a group chat says about it being settled. Shown, never acted on without you. */
   suggestion?: string | null
+  /** When a snooze ends, epoch seconds: a snoozed row says when it comes back. */
+  snoozed_until?: number | null
 }
 
 export function ago(ts: number, now = Date.now() / 1000): string {

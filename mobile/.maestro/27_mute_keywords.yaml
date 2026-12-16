@@ -1,0 +1,40 @@
+# Mute, except keywords: mute Priya but still catch "₹", see the words named on her page, then unmute.
+appId: dev.soloyolo.app
+name: Mute, except keywords
+tags: [person]
+---
+- runFlow: common/launch_demo.yaml
+- tapOn:
+    id: "tab-people"
+- tapOn: "Priya Nair"
+- extendedWaitUntil:
+    visible: "Promises"
+    timeout: 10000
+- tapOn: "Mute"
+- extendedWaitUntil:
+    visible: "Mute Priya\\?"
+    timeout: 5000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: "Still catch these words"
+- tapOn: "Catch ₹"
+- extendedWaitUntil:
+    visible: "Stop catching ₹"
+    timeout: 3000
+- takeScreenshot: 27_mute_words
+- tapOn: "Mute chat"
+- extendedWaitUntil:   # toast, shown for 4.5 s; can be gone before a slow emulator looks
+    visible: "Chat muted"
+    timeout: 5000
+    optional: true
+- extendedWaitUntil:
+    visible: "Muted\\. Still reading messages that say “₹”\\."
+    timeout: 5000
+- assertVisible: ".*· muted"
+- takeScreenshot: 27_muted_with_words
+- tapOn: "Unmute"
+- extendedWaitUntil:
+    visible: "Chat unmuted"
+    timeout: 5000
+    optional: true
+- assertNotVisible: "Muted\\. Still reading.*"

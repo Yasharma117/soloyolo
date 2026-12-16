@@ -38,3 +38,15 @@ export function formatRelative(ts: number, now = Date.now() / 1000): string {
   if (s < 86400) { const h = Math.round(s / 3600); return `${h} ${h === 1 ? 'hour' : 'hours'} ago` }
   return formatDate(ts, now)
 }
+
+/** When a snoozed promise comes back, by the calendar: "back today", "back tomorrow", "back Thu 18" within two weeks,
+ *  "back Thu 15 Jan" further out (a weekday and a day number alone would be ambiguous a month away). */
+export function formatBack(ts: number, now = Date.now() / 1000): string {
+  const d = new Date(ts * 1000), n = new Date(now * 1000)
+  const days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+    - new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime()) / 86400e3)
+  if (days <= 0) return 'back today'
+  if (days === 1) return 'back tomorrow'
+  const day = `${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.getDate()}`
+  return `back ${days < 14 ? day : `${day} ${d.toLocaleDateString('en-US', { month: 'short' })}`}`
+}

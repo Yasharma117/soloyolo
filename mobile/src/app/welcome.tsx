@@ -3,12 +3,12 @@
 // then the password if one is set); the morning message is still paired on the Mac. Exports found in Downloads are read
 // from here (spike/setup.py), and so is reading the chats for promises, which says when it sends text to Claude.
 // With a soloyolo too old for /api/setup, each step shows what to run instead. ?state=new previews it with nothing set up.
-import { Banner, Button, ConfirmDialog, InlineError, QRCode, Loader, NavList, Row, Stack, Text, NetworkIcon, OnboardingStep, PairingCode, Screen, SectionCard, StepHeader, Surface, TextField, formatCount, formatRelative, plural, useTheme, useToast, type StepState } from '@soloyolo/design-system'
+import { Banner, Button, ConfirmDialog, InlineError, QRCode, Loader, NavList, ReadTicks, Row, Stack, Text, NetworkIcon, OnboardingStep, PairingCode, Screen, SectionCard, StepHeader, Surface, TextField, formatCount, formatRelative, plural, useTheme, useToast, type StepState } from '@soloyolo/design-system'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Platform, View } from 'react-native'
-import { liveToken, phoneCode, refresh, revokePhone, setupAct, useData } from '../lib/api'
-import { NETWORK_NAMES, type LiveStatus, type PhoneCode, type PhoneStatus, type SetupStatus, type Status } from '../lib/types'
+import { liveToken, phoneCode, refresh, revokePhone, setupAct, stopRead, useData } from '../lib/api'
+import { NETWORK_NAMES, type LiveStatus, type PersonSummary, type PhoneCode, type PhoneStatus, type SetupStatus, type Status } from '../lib/types'
 
 const SCAN = (url: string) => [`Or open soloyolo on your phone, tap Connect and type ${url}.`, 'Then type this code. It works once, for 10 minutes.']
 const ON_PHONE = ['On your phone, open WhatsApp, then Linked devices.', 'Tap Link a device, then Link with phone number instead.', 'Type this code. It works for a few minutes.']
@@ -55,6 +55,10 @@ export default function Welcome() {
   const check = { label: 'Check again', onPress: refresh }
   // while WhatsApp is being asked for a code, or waiting for you to type it, look again every two seconds
   const read = preview === 'new' ? undefined : setup?.read
+  // each chat the pass has read, named from your own list (the Mac sends ids and counts only)
+  const people = useData<PersonSummary[]>('/api/people').data
+  const ticks = (read?.chats ?? []).map((c, i) => ({ key: `${c.person_id}:${i}`, name: people?.find((p) => p.id === c.person_id)?.name ?? 'A chat', found: c.new, failed: c.failed }))
+  const [showChats, setShowChats] = useState(false)
   const unread = preview === 'new' ? 0 : setup?.unread ?? 0
   const tg = setup?.telegram
   const tgAsks = tg?.state === 'code' || tg?.state === 'password' || tg?.state === 'checking'
@@ -104,11 +108,26 @@ export default function Welcome() {
           <SectionCard title="Find your promises">
             <Stack pad="lg" gap="md">
               {read.state === 'reading' ? (
-                <Loader label={read.total ? `Reading chat ${Math.min(read.done + 1, read.total)} of ${read.total}...` : 'Looking for chats with new messages...'} />
+                <>
+                  <Loader label={read.stopping ? 'Stopping after this chat...'
+                    : read.total ? `Reading chat ${Math.min(read.done + 1, read.total)} of ${read.total}...` : 'Looking for chats with new messages...'} />
+                  <ReadTicks ticks={ticks} />
+                  {read.chats ? <Button label="Stop" variant="secondary" disabled={!!read.stopping} onPress={async () => {
+                    try { await stopRead() } catch { toast.show('Couldn’t reach soloyolo on your Mac. Check it’s running, then try again.') }
+                  }} /> : null}
+                </>
               ) : (
                 <>
                   {read.state === 'done' ? (
-                    <Text variant="bodyStrong">{read.done ? `Read ${plural(read.done, 'chat')}. ${read.new ? `${plural(read.new, 'new promise')} found.` : 'Nothing new in them.'}` : 'Nothing new to read.'}</Text>
+                    <Text variant="bodyStrong">{read.stopped
+                      ? `Stopped after ${plural(read.done, 'chat')}. ${read.new ? `${plural(read.new, 'new promise')} found.` : 'Nothing new in them.'}`
+                      : read.done ? `Read ${plural(read.done, 'chat')}. ${read.new ? `${plural(read.new, 'new promise')} found.` : 'Nothing new in them.'}` : 'Nothing new to read.'}</Text>
+                  ) : null}
+                  {read.state !== 'idle' && ticks.length ? (
+                    <>
+                      {showChats ? <ReadTicks ticks={ticks} /> : null}
+                      <Button label={showChats ? 'Hide each chat' : 'Show each chat'} variant="ghost" onPress={() => setShowChats(!showChats)} />
+                    </>
                   ) : null}
                   {read.state === 'error' ? <View style={{ marginHorizontal: -t.space.lg }}><InlineError title="Your chats weren’t read." body={read.message ?? 'Try again.'} /></View> : null}
                   {unread ? (

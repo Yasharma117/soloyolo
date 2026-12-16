@@ -3,7 +3,7 @@
 import { ease, useTheme, useToast, type FlyFrom } from '@soloyolo/design-system'
 import { FadeOut, LinearTransition, ReduceMotion, useReducedMotion } from 'react-native-reanimated'
 import { mark } from './api'
-import { useAskWhy, type ReasonKey } from './reasons'
+import { useAskStillOn, useAskWhy, type ReasonKey } from './reasons'
 import type { Item, Mark } from './types'
 
 const SAID: Record<Mark, string> = {
@@ -17,6 +17,7 @@ const FAILED = 'Couldn’t save that. Check soloyolo is running on your Mac, the
 export function useMarks() {
   const toast = useToast()
   const askWhy = useAskWhy()
+  const askStillOn = useAskStillOn()
   // `from`: where the person's avatar was when Done was picked, so it flies into the toast's Undo. Only Done flies.
   const act = async (item: Item, state: Mark, from?: FlyFrom) => {
     try {
@@ -41,7 +42,16 @@ export function useMarks() {
       toast.show(FAILED)
     }
   }
+  // A second snooze asks once: still on (snooze as asked), or let it go (not needed, why already said).
   const snooze = async (item: Item, days: number) => {
+    if ((item.snooze_count ?? 0) >= 1 && (await askStillOn(item)) === 'let_go') {
+      try {
+        await mark(item, 'dismissed', 'let_go')
+        return toast.show(SAID_WHY.let_go, () => mark(item, 'clear'))
+      } catch {
+        return toast.show(FAILED)
+      }
+    }
     try {
       await mark(item, 'snoozed', undefined, days)
       toast.show(days === 1 ? 'Snoozed until tomorrow' : `Snoozed for ${days} days`, () => mark(item, 'clear'))

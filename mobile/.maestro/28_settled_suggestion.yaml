@@ -1,0 +1,49 @@
+# A repeat of something already done: Ma asks for the electricity bill photo again, and the row says when you sent
+# it. Show me lights up the closed one; Still open drops the suggestion. Then the Timeline marks her voice note.
+appId: dev.soloyolo.app
+name: Settled before you chase
+tags: [person]
+---
+- runFlow: common/launch_demo.yaml
+- tapOn:
+    id: "tab-people"
+- tapOn: "Ma"
+- extendedWaitUntil:
+    visible: "Promises"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "You answered this on .*"
+    direction: DOWN
+    timeout: 8000
+    centerElement: true
+- assertVisible: "Still open"
+- takeScreenshot: 28_settled_suggestion
+# The open row comes before the closed one, so its Show me is the first on the page
+- tapOn:
+    text: "Show me"
+    index: 0
+- assertVisible: "Promises"
+- assertVisible: "You answered this on .*"
+- takeScreenshot: 28_show_me
+- tapOn: "Still open"
+- extendedWaitUntil:   # toast, shown for 4.5 s; can be gone before a slow emulator looks
+    visible: "Kept on for 3 more days"
+    timeout: 5000
+    optional: true
+- extendedWaitUntil:
+    notVisible: "You answered this on .*"
+    timeout: 5000
+- takeScreenshot: 28_still_open
+
+# Ma's voice note: soloyolo can't hear it, so the Timeline says a promise may be in it
+- scrollUntilVisible:
+    element: "Timeline"
+    direction: UP
+    timeout: 8000
+- tapOn: "Timeline"
+- scrollUntilVisible:
+    element: "Voice note"
+    direction: DOWN
+    timeout: 8000
+- assertVisible: ".*can.t hear voice notes.*"
+- takeScreenshot: 28_voice_note

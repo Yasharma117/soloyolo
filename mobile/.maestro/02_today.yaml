@@ -19,8 +19,8 @@ tags: [today]
     direction: UP
     timeout: 8000
 
-# Tap a card: opens the person with that promise in focus
-- tapOn: ".*Agreement ka scan bhej dena.*"
+# Tap a card: opens the person with that promise in focus (its sentence; the quote jumps to the message, 20_jump_to_message)
+- tapOn: ".*rent agreement scan.*"
 - extendedWaitUntil:
     visible: "Promises"
     timeout: 10000

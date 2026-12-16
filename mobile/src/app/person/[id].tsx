@@ -1,16 +1,20 @@
 // A person, Mesh-style: a sheet with their name and orb, a strip of actions, and three views.
 import {
-  BottomSheet, Button, ConfirmDialog, EdgeRow, IconButton, InlineError, KeyValueList, NavList, NETWORK_NAME, NetworkIcon, OptionList, PersonHeader,
+  BottomSheet, Button, ConfirmDialog, EdgeRow, IconButton, InlineError, KeyValueList, KeywordField, NavList, NETWORK_NAME, NetworkIcon, OptionList, PersonHeader,
   PromiseParts, PromiseRow, RowSkeleton, SectionCard, SectionLabel, Skeleton, SplitBar, Stack, StatusScreen, Surface, Tabs, Text, TimelineEvent, TopBar, Wash, statusOf, useScrollChrome, useTheme, useToast, type Option,
 } from '@soloyolo/design-system'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Linking, View } from 'react-native'
-import Animated from 'react-native-reanimated'
+import Animated, { scrollTo, useAnimatedRef } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { scheduleOnUI } from 'react-native-worklets'
 import { mute, refresh, useData, useMode } from '../../lib/api'
 import { failBody } from '../../lib/errors'
 import { useGapMotion, useMarks } from '../../lib/marks'
+import { Nudge } from '../../lib/nudge'
+import { PersonNote } from '../../lib/note'
+import { useTrack } from '../../lib/track'
 import { ago, isOpen, keyOf, type Item, type Message, type Person } from '../../lib/types'
 
 type View_ = 'promises' | 'timeline' | 'about'
@@ -34,10 +38,18 @@ export default function PersonScreen() {
   const marks = useMarks()
   const gap = useGapMotion() // a row that changes height or leaves lets the ones under it slide
   const mode = useMode()
-  const { id, focus } = useLocalSearchParams<{ id: string; focus?: string }>()
-  const [view, setView] = useState<View_>('promises')
+  // `at`: a message to land on in the Timeline (a card's quote on Today)
+  const { id, focus, at } = useLocalSearchParams<{ id: string; focus?: string; at?: string }>()
+  const [view, setView] = useState<View_>(at ? 'timeline' : 'promises')
+  // the message the Timeline scrolls to and lights up; `n` counts jumps, so landing on the same one again scrolls again
+  const [jump, setJump] = useState<{ id: number; n: number } | null>(at ? { id: Number(at), n: 1 } : null)
+  const scroller = useAnimatedRef<Animated.ScrollView>()
+  const spot = useRef<{ list: number | null; row: number | null; landed: number }>({ list: null, row: null, landed: 0 })
   const [asking, setAsking] = useState(false)
+  const [catchWords, setCatchWords] = useState<string[]>([]) // muting: words still caught in this chat
   const [snoozing, setSnoozing] = useState<{ item: Item; days: Days } | null>(null)
+  const [nudge, setNudge] = useState<Item | null>(null) // the promise a message is being drafted for
+  const tracker = useTrack() // hold a Timeline message to track a promise the reader missed
   const p = useData<Person>(`/api/person/${id}`)
   const thread = useData<Message[]>(`/api/thread/${id}`)
   const person = p.data
@@ -89,6 +101,9 @@ export default function PersonScreen() {
       <PromiseRow item={it} state={st} showPerson={false} highlighted={String(it.source_message_id) === focus}
                   onPress={open ? () => setSnoozing({ item: it, days: it.due ? '7' : '3' }) : undefined}
                   onSettle={() => marks.done(it)}
+                  onShowDone={it.status === 'done' && it.done_message_id && inChat.has(it.done_message_id) ? () => showMe(it.done_message_id!) : undefined}
+                  onShowSettled={it.suggestion_item ? () => router.setParams({ focus: String(it.suggestion_item) }) : undefined}
+                  onStillOpen={it.suggestion_item ? () => marks.keep(it) : undefined}
                   trailing={!open ? { label: 'Undo', icon: 'arrow-undo', tone: 'neutralAction', onAction: () => marks.undo(it) }
                     : st === 'quiet' ? { label: 'Still on', icon: 'refresh', tone: 'later', onAction: () => marks.keep(it) }
                     : { label: 'Done', icon: 'checkmark', tone: 'success', onAction: () => marks.done(it) }}
@@ -97,10 +112,28 @@ export default function PersonScreen() {
     )
   }
   const none = <Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.space.xl }}>Nothing.</Text>
-  const messages = (thread.data ?? []).slice(-60).reverse()
+  const loaded = thread.data ?? []
+  // the newest 60, reaching further back when the message to land on is older than those
+  const target = jump ? loaded.findIndex((m) => m.id === jump.id) : -1
+  const messages = loaded.slice(target >= 0 ? Math.min(target, Math.max(0, loaded.length - 60)) : -60).reverse()
+  const inChat = new Set(loaded.map((m) => m.id))
+  const closers = new Set(items.flatMap((x) => (x.status === 'done' && x.done_message_id ? [x.done_message_id] : [])))
+  // once both the timeline and the row are laid out: scroll so the row sits a little under the top bar
+  const land = () => {
+    const s = spot.current
+    if (!jump || s.landed === jump.n || s.list === null || s.row === null) return
+    s.landed = jump.n
+    const y = Math.max(0, s.list + s.row - top - t.space.xl)
+    scheduleOnUI(() => { 'worklet'; scrollTo(scroller, 0, y, true) })
+  }
+  const showMe = (msg: number) => {
+    spot.current = { ...spot.current, list: null, row: null }
+    setJump({ id: msg, n: spot.current.landed + 1 }) // always past the last landing, so it scrolls
+    setView('timeline')
+  }
   return (
     <View style={{ flex: 1, backgroundColor: t.color.background }}>
-    <Animated.ScrollView showsVerticalScrollIndicator={false} onScroll={chrome.onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingTop: top, paddingBottom: insets.bottom + t.space.huge }}>
+    <Animated.ScrollView ref={scroller} showsVerticalScrollIndicator={false} onScroll={chrome.onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingTop: top, paddingBottom: insets.bottom + t.space.huge }}>
       <Wash />
       <PersonHeader
         name={person.name} network={person.networks[0]} subtitle={`last talked ${ago(person.last)} ago${person.muted ? ' · muted' : ''}`}
@@ -108,7 +141,7 @@ export default function PersonScreen() {
           { icon: 'chatbubble-outline', label: 'Open chat', disabled: !phone || phone.length < 8, onPress: () => phone && Linking.openURL(`https://wa.me/${phone}`) },
           { icon: person.muted ? 'notifications-outline' : 'notifications-off-outline', label: person.muted ? 'Unmute' : 'Mute',
             onPress: async () => {
-              if (!person.muted) return setAsking(true)
+              if (!person.muted) { setCatchWords([]); return setAsking(true) }
               await mute(person.id, false); toast.show('Chat unmuted')
             } },
         ]}
@@ -116,7 +149,15 @@ export default function PersonScreen() {
       <ConfirmDialog open={asking} destructive title={`Mute ${first}?`}
                      body={`${first}’s promises leave Today and soloyolo stops reading this chat. You can unmute it anytime.`}
                      confirmLabel="Mute chat" onCancel={() => setAsking(false)}
-                     onConfirm={async () => { setAsking(false); await mute(person.id, true); toast.show('Chat muted') }} />
+                     onConfirm={async () => { setAsking(false); await mute(person.id, true, catchWords); toast.show('Chat muted') }}>
+        <KeywordField label="Still catch these words" words={catchWords} onChange={setCatchWords} suggestions={['₹', 'rent', 'pay']}
+                      placeholder="A word, then return" hint="Optional. Messages here that say one of these are still read for promises. The rest stay unread." />
+      </ConfirmDialog>
+      {person.muted && person.mute_keywords?.length ? (
+        <Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.layout.gutter, marginTop: t.space.sm }}>
+          {`Muted. Still reading messages that say ${person.mute_keywords.map((w) => `“${w}”`).join(', ').replace(/, ([^,]*)$/, ' or $1')}.`}
+        </Text>
+      ) : null}
       <BottomSheet open={!!snoozing} onClose={() => setSnoozing(null)} title="Snooze until" subtitle={snoozing?.item.action}
                    footer={<Button label="Snooze" variant="primary" onPress={() => {
                      if (snoozing) void marks.snooze(snoozing.item, Number(snoozing.days))
@@ -126,13 +167,16 @@ export default function PersonScreen() {
                                 onChange={(days) => setSnoozing({ ...snoozing, days })} /> : null}
       </BottomSheet>
       <View style={{ marginTop: t.space.md }}>
-        <Tabs value={view} onChange={setView} items={[{ key: 'promises', label: 'Promises' }, { key: 'timeline', label: 'Timeline' }, { key: 'about', label: 'About' }]} />
+        <Tabs value={view} onChange={(v) => { setView(v); setJump(null) }} items={[{ key: 'promises', label: 'Promises' }, { key: 'timeline', label: 'Timeline' }, { key: 'about', label: 'About' }]} />
       </View>
       {view === 'promises' && (
         <>
           {hero ? (
-            <View style={{ marginHorizontal: t.layout.gutter, marginTop: t.space.lg }}>
+            <View style={{ marginHorizontal: t.layout.gutter, marginTop: t.space.lg, gap: t.space.sm }}>
               <Surface><PromiseParts item={hero} /></Surface>
+              <View style={{ alignItems: 'flex-start' }}>
+                <Button label="Draft a message" size="sm" variant="ghost" icon="paper-plane-outline" onPress={() => setNudge(hero)} />
+              </View>
             </View>
           ) : null}
           <SectionLabel>You owe</SectionLabel>
@@ -149,11 +193,14 @@ export default function PersonScreen() {
         </>
       )}
       {view === 'timeline' && (
-        <View style={{ paddingTop: t.space.lg }}>
+        <View style={{ paddingTop: t.space.lg }} onLayout={(e) => { spot.current.list = e.nativeEvent.layout.y; land() }}>
           {thread.error ? <InlineError title="We couldn’t load the chat." body={failBody(mode)} onRetry={refresh} /> : null}
           {messages.map((m, i) => (
-            <TimelineEvent key={m.id} who={first} text={m.text} ts={m.ts} fromMe={!!m.from_me} call={m.text === '[call]'} isSource={sources.has(m.id)}
-                           last={i === messages.length - 1} />
+            <View key={m.id} onLayout={m.id === jump?.id ? (e) => { spot.current.row = e.nativeEvent.layout.y; land() } : undefined}>
+              <TimelineEvent who={first} text={m.text} ts={m.ts} fromMe={!!m.from_me} call={m.text === '[call]'} isSource={sources.has(m.id)}
+                             isDone={closers.has(m.id)} highlighted={m.id === jump?.id} last={i === messages.length - 1}
+                             onLongPress={tracker.hold({ person, items, sources }, m)} />
+            </View>
           ))}
           {!thread.error && !messages.length && <Text variant="small" tone="tertiary" style={{ padding: t.space.xl }}>No messages loaded.</Text>}
         </View>
@@ -170,6 +217,7 @@ export default function PersonScreen() {
             You owe {first} {youOwe || 'nothing'} and {first} owes you {theyOwe || 'nothing'}. You last talked {ago(person.last)} ago
             {person.networks[0] ? ` on ${NETWORK_NAME[person.networks[0]] ?? person.networks[0]}` : ''}.
           </Text>
+          <PersonNote key={person.id} personId={person.id} first={first} />
           {person.attributes.length ? (
             <SectionCard title="Properties">
               <KeyValueList items={person.attributes.map((a) => ({ label: a.key[0]!.toUpperCase() + a.key.slice(1), value: a.value }))} />
@@ -188,9 +236,15 @@ export default function PersonScreen() {
             <NavList rows={person.handles.map((h) => ({ key: `${h.network}${h.address}`, lead: <NetworkIcon network={h.network} size="md" />,
                                                          label: NETWORK_NAME[h.network] ?? h.network, description: h.address }))} />
           </SectionCard>
+          <SectionCard>
+            <NavList rows={[{ icon: 'link-outline', label: 'Same person as…', description: `Join ${first}’s chat with another chat of theirs`,
+                              onPress: () => router.push({ pathname: '/merges', params: { with: String(person.id) } }) }]} />
+          </SectionCard>
         </View>
       )}
     </Animated.ScrollView>
+    <Nudge item={nudge} onClose={() => setNudge(null)} />
+    {tracker.ui({ person, items, sources })}
     <TopBar y={chrome.y} title={person.name} at={70} leading={close} />
     </View>
   )

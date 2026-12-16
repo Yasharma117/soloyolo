@@ -1,0 +1,55 @@
+# Today: hold Rohan's card, Draft a message, pick another draft, and see the words and both ways out.
+# Never taps Open in WhatsApp: it would leave the app. soloyolo sends nothing; the sheet says so.
+appId: dev.soloyolo.app
+name: Today, draft a message
+tags: [today]
+---
+- runFlow: common/launch_demo.yaml
+- scrollUntilVisible:
+    element: ".*Agreement ka scan bhej dena.*"
+    direction: UP
+    centerElement: true
+    timeout: 8000
+# A slow emulator sometimes misses the hold, or reads it as a tap that opens the person. Try up to three times.
+- repeat:
+    times: 3
+    while:
+      notVisible: "Draft a message"
+    commands:
+      - runFlow:
+          when:
+            visible: "Timeline"
+          commands:
+            - tapOn: "Close"
+            - waitForAnimationToEnd
+      - longPressOn: ".*Agreement ka scan bhej dena.*"
+      - extendedWaitUntil:
+          visible: "Draft a message"
+          timeout: 5000
+          optional: true
+      - evalScript: ${output.nudgeTry = (output.nudgeTry || 0) + 1}
+      - takeScreenshot: 22_after_hold_${output.nudgeTry}
+- assertVisible: "Snooze a day"
+- takeScreenshot: 22_hold_menu
+- tapOn: "Draft a message"
+- extendedWaitUntil:
+    visible: "Nothing is sent from soloyolo. You press Send yourself."
+    timeout: 8000
+# Rohan's promise is yours and due tomorrow: the first draft says you're on it, with the date
+- assertVisible: "Say you.re on it"
+- assertVisible: "Sorry for the wait"
+- assertVisible: ".*I.ll send you the rent agreement scan by tomorrow.*"
+# Rohan has a WhatsApp number in the demo, so both ways out show
+- assertVisible: "Open in WhatsApp"
+- assertVisible: "Share text"
+- takeScreenshot: 22_nudge_sheet
+- tapOn: "Sorry for the wait"
+- assertVisible: ".*sorry this is taking a while.*"
+- assertVisible: "Open in WhatsApp"
+- assertVisible: "Share text"
+- takeScreenshot: 22_nudge_picked
+- tapOn: "Close"
+- extendedWaitUntil:
+    notVisible: "Open in WhatsApp"
+    timeout: 5000
+- assertVisible: ".*Agreement ka scan bhej dena.*"
