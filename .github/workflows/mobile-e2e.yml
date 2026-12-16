@@ -86,8 +86,13 @@ jobs:
 
       # For 19_slow_mac: soloyolo on its synthetic demo store (made-up chats, stdlib only), and in front of it a proxy
       # that holds /api/today for 5 s, so the app's launch check times out and it has to find the server on its own.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Start a slow soloyolo server (made-up data)
         run: |
+          python3 -m pip install -q -r spike/requirements.txt
           mkdir -p "$RUNNER_TEMP/sy"
           python3 -m spike --db "$RUNNER_TEMP/sy/unused.db" demo --demo-db "$RUNNER_TEMP/sy/demo.db" --no-serve > /dev/null
           nohup python3 -m spike --db "$RUNNER_TEMP/sy/demo.db" serve --phone --port 8765 --url http://10.0.2.2:8766 > "$RUNNER_TEMP/sy/serve.log" 2>&1 &
