@@ -1,4 +1,4 @@
-import { ActionMenu, type MenuAnchor, Banner, CardSkeleton, CheckInCard, Chip, InsightCard, EmptyState, Icon, InlineError, PromiseCard, TopBar, Wash, useScrollChrome, QuietPile, Row, SectionLabel, Text, TodayHeader, formatRelative, plural, useTheme } from '@soloyolo/design-system'
+import { ActionMenu, type FlyFrom, type MenuAnchor, Banner, CardSkeleton, CheckInCard, Chip, InsightCard, EmptyState, Icon, InlineError, PromiseCard, TopBar, Wash, useScrollChrome, QuietPile, Row, SectionLabel, Text, TodayHeader, formatRelative, plural, useTheme } from '@soloyolo/design-system'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { RefreshControl, View } from 'react-native'
@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { refresh, useData, useMode } from '../../lib/api'
 import { failBody } from '../../lib/errors'
 import { sayInsight } from '../../lib/insight'
-import { useMarks } from '../../lib/marks'
+import { useGapMotion, useMarks } from '../../lib/marks'
 import { keyOf, type Insight, type Item, type SetupStatus, type Status, type TodaySummary } from '../../lib/types'
 
 export default function Today() {
@@ -16,6 +16,7 @@ export default function Today() {
   const router = useRouter()
   const mode = useMode()
   const marks = useMarks()
+  const gap = useGapMotion() // a card that leaves lets the ones under it slide up
   const chrome = useScrollChrome()
   // ?state=empty|error|loading shows that state on demand, for review (listed in /screens)
   const { state: preview } = useLocalSearchParams<{ state?: 'empty' | 'error' | 'loading' }>()
@@ -40,7 +41,7 @@ export default function Today() {
   // deck a card's height down mid-tap and the next tap landed on another card. It joins once the deck is through.
   const [kept, setKept] = useState<string[]>([])
   const today = (s.data?.today ?? []).filter((x) => !(deck.length && kept.includes(keyOf(x))))
-  const [menu, setMenu] = useState<{ item: Item; at?: MenuAnchor } | null>(null) // the card a long-press lifted, and where it is
+  const [menu, setMenu] = useState<{ item: Item; at?: MenuAnchor; from?: FlyFrom } | null>(null) // the card a long-press lifted, where it is, and its avatar
   const n = s.data?.today.length ?? 0
   const open = (it: Item) => router.push({ pathname: '/person/[id]', params: { id: String(it.person_id), focus: String(it.source_message_id) } })
   return (
@@ -70,8 +71,11 @@ export default function Today() {
       {s.error ? <InlineError title="We couldn’t load today’s list." body={failBody(preview ? 'live' : mode)} onRetry={refresh} /> : null}
       {s.loading && !s.data && !s.error ? <><CardSkeleton /><CardSkeleton /><CardSkeleton /></> : null}
       {today.map((it) => (
-        <PromiseCard key={keyOf(it)} item={it} onPress={() => open(it)} onDone={() => marks.done(it)} onDismiss={() => marks.dismiss(it)} onSettle={() => marks.done(it)} onLongPress={(at) => setMenu({ item: it, at })} />
+        <Animated.View key={keyOf(it)} {...gap}>
+          <PromiseCard item={it} onPress={() => open(it)} onDone={(from) => marks.done(it, from)} onDismiss={() => marks.dismiss(it)} onSettle={(from) => marks.done(it, from)} onLongPress={(at, from) => setMenu({ item: it, at, from })} />
+        </Animated.View>
       ))}
+      <Animated.View layout={gap.layout}>
       {s.data && !n ? (
         <EmptyState title="Nothing you said you’d do needs you today." body="Older things are assumed done, unless someone chases you about them." />
       ) : null}
@@ -91,13 +95,14 @@ export default function Today() {
           <QuietPile names={quiet.map((q) => q.name)} onPress={() => router.navigate('/all')} />
         </>
       ) : null}
+      </Animated.View>
     </Animated.ScrollView>
     <TopBar y={chrome.y} title="Today" at={150} />
     {/* the held card is lifted where it is: with `anchor` the copy is drawn full width over the original */}
     <ActionMenu open={!!menu} onClose={() => setMenu(null)} anchor={menu?.at}
                 preview={menu ? (menu.at ? <PromiseCard item={menu.item} /> : <View style={{ marginHorizontal: -t.layout.gutter }}><PromiseCard item={menu.item} /></View>) : null}
                 groups={menu ? [
-                  [{ label: 'Mark done', icon: 'checkmark', onPress: () => marks.done(menu.item) },
+                  [{ label: 'Mark done', icon: 'checkmark', onPress: () => marks.done(menu.item, menu.from) },
                    { label: 'Snooze a day', icon: 'time-outline', onPress: () => marks.snooze(menu.item, 1) },
                    { label: 'Open chat', icon: 'chatbubble-outline', onPress: () => open(menu.item) }],
                   [{ label: 'Not needed', icon: 'close', onPress: () => marks.dismiss(menu.item) }],
