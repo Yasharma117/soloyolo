@@ -6,8 +6,8 @@ import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { refresh, useData, useMode } from '../../lib/api'
 import { failBody } from '../../lib/errors'
-import { useMarks } from '../../lib/marks'
 import { sayInsight } from '../../lib/insight'
+import { useMarks } from '../../lib/marks'
 import { keyOf, type Insight, type Item, type SetupStatus, type Status, type TodaySummary } from '../../lib/types'
 
 export default function Today() {
@@ -45,24 +45,24 @@ export default function Today() {
   const open = (it: Item) => router.push({ pathname: '/person/[id]', params: { id: String(it.person_id), focus: String(it.source_message_id) } })
   return (
     <View style={{ flex: 1, backgroundColor: t.color.background }}>
-    <Animated.ScrollView showsVerticalScrollIndicator={false} onScroll={chrome.onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 130 }}
+    <Animated.ScrollView showsVerticalScrollIndicator={false} onScroll={chrome.onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: t.layout.tabBarClearance }}
                 refreshControl={<RefreshControl refreshing={false} onRefresh={refresh} />}>
       <Wash />
       <TodayHeader count={s.data ? n : null} failed={!!s.error && !s.data} />
       {mode === 'demo' && (
-        <Row padX="xl" style={{ marginBottom: t.space.md + 2 }}>
-          <Row gap="xs"><Icon name="flask-outline" size="xs" tone="secondary" /><Chip label="Demo: made-up people" /></Row>
+        <Row padX="xl" gap="xs" style={{ marginBottom: t.space.lg }}>
+          <Icon name="flask-outline" size="xs" tone="secondary" /><Chip label="Demo: made-up people" />
         </Row>
       )}
       {stale ? (
-        <View style={{ paddingHorizontal: t.space.lg, marginBottom: t.space.md + 2 }}>
+        <View style={{ paddingHorizontal: t.layout.gutter, marginBottom: t.space.lg }}>
           <Banner tone="warning" title="WhatsApp isn’t syncing"
                   body={`Last message arrived ${formatRelative(wa!.last)}. New promises won’t show up until your Mac syncs again.`}
                   action={{ label: 'Open sources', onPress: () => router.navigate('/sources') }} />
         </View>
       ) : null}
       {unread && mode === 'live' ? (
-        <View style={{ paddingHorizontal: t.space.lg, marginBottom: t.space.md + 2 }}>
+        <View style={{ paddingHorizontal: t.layout.gutter, marginBottom: t.space.lg }}>
           <Banner title={`${plural(unread, 'chat hasn’t', 'chats haven’t')} been read yet`} body="Promises in them won’t show up here until soloyolo reads them."
                   action={{ label: 'Read them', onPress: () => router.push('/welcome') }} />
         </View>
@@ -84,7 +84,7 @@ export default function Today() {
                        no={{ label: 'It’s done', onPress: () => { void marks.done(deck[0]!); next(deck[0]!) } }} />
         </>
       ) : null}
-      {insight && s.data ? <View style={{ marginTop: t.space.xl }}><InsightCard {...insight} /></View> : null}
+      {insight && s.data ? <View style={{ marginTop: t.layout.sectionGap }}><InsightCard {...insight} /></View> : null}
       {quiet.length && s.data ? (
         <>
           <SectionLabel>Quiet · assumed done</SectionLabel>
@@ -95,7 +95,7 @@ export default function Today() {
     <TopBar y={chrome.y} title="Today" at={150} />
     {/* the held card is lifted where it is: with `anchor` the copy is drawn full width over the original */}
     <ActionMenu open={!!menu} onClose={() => setMenu(null)} anchor={menu?.at}
-                preview={menu ? (menu.at ? <PromiseCard item={menu.item} /> : <View style={{ marginHorizontal: -t.space.lg }}><PromiseCard item={menu.item} /></View>) : null}
+                preview={menu ? (menu.at ? <PromiseCard item={menu.item} /> : <View style={{ marginHorizontal: -t.layout.gutter }}><PromiseCard item={menu.item} /></View>) : null}
                 groups={menu ? [
                   [{ label: 'Mark done', icon: 'checkmark', onPress: () => marks.done(menu.item) },
                    { label: 'Snooze a day', icon: 'time-outline', onPress: () => marks.snooze(menu.item, 1) },

@@ -1,4 +1,3 @@
-import type { TextStyle } from 'react-native'
 import { Text } from '../components/Text/Text'
 import { useTheme } from '../theme'
 import type { PromiseItem } from './types'
@@ -37,7 +36,7 @@ export function withoutName(action: string, name: string): string {
 }
 
 /** True when the lead (promiseLead) already says who: everything but "You said you'd". */
-export const leadNames = (item: Pick<PromiseItem, 'owner' | 'kind'>) => !(item.owner === 'me' && item.kind !== 'ask')
+const leadNames = (item: Pick<PromiseItem, 'owner' | 'kind'>) => !(item.owner === 'me' && item.kind !== 'ask')
 
 /** The action as the sentence says it: lower-cased, and without the person's name when the lead already has it. */
 export function sayAction(item: Pick<PromiseItem, 'name' | 'owner' | 'kind' | 'action'>): string {
@@ -46,19 +45,19 @@ export function sayAction(item: Pick<PromiseItem, 'name' | 'owner' | 'kind' | 'a
 }
 
 /** The core of the product: who owes what, said as a sentence, the owed part underlined. */
-export function promiseLead(item: Pick<PromiseItem, 'name' | 'owner' | 'kind'>): string {
+function promiseLead(item: Pick<PromiseItem, 'name' | 'owner' | 'kind'>): string {
   const first = item.name.split(' ')[0]!
   if (item.owner === 'me') return item.kind === 'ask' ? `${first} asked you to ` : 'You said you’d '
   return item.kind === 'ask' ? `You asked ${first} to ` : `Waiting on ${first} to `
 }
 
-export function PromiseSentence({ item, size = 'large', struck, style }: { item: PromiseItem; size?: 'large' | 'small'; struck?: boolean; style?: TextStyle }) {
+export function PromiseSentence({ item, size = 'large', struck }: { item: PromiseItem; size?: 'large' | 'small'; struck?: boolean }) {
   const t = useTheme()
+  const variant = size === 'large' ? 'sentence' : 'sentenceSmall'
   return (
-    <Text variant={size === 'large' ? 'sentence' : 'sentenceSmall'} tone={struck ? 'tertiary' : 'primary'}
-          style={[struck && { textDecorationLine: 'line-through' }, style]}>
-      <Text variant={size === 'large' ? 'sentence' : 'sentenceSmall'} tone={struck ? 'tertiary' : 'secondary'}>{promiseLead(item)}</Text>
-      <Text variant={size === 'large' ? 'sentence' : 'sentenceSmall'} tone={struck ? 'tertiary' : 'primary'}
+    <Text variant={variant} tone={struck ? 'tertiary' : 'primary'} style={struck && { textDecorationLine: 'line-through' }}>
+      <Text variant={variant} tone={struck ? 'tertiary' : 'secondary'}>{promiseLead(item)}</Text>
+      <Text variant={variant} tone={struck ? 'tertiary' : 'primary'}
             style={{ textDecorationLine: struck ? 'line-through' : 'underline', textDecorationColor: t.color.accent }}>{sayAction(item)}</Text>
     </Text>
   )

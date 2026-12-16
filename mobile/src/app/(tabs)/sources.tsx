@@ -1,4 +1,4 @@
-import { Button, ChipGroup, NavList, PageTitle, SectionCard, SectionLabel, SourceRow, StatRow, StatTile, Surface, Text, TopBar, Wash, formatCompact, useScrollChrome, useTheme, type IconName } from '@soloyolo/design-system'
+import { Button, ChipGroup, NavList, PageTitle, SectionCard, SectionLabel, SourceRow, Stack, StatRow, StatTile, Text, TopBar, Wash, formatCompact, useScrollChrome, useTheme, type IconName } from '@soloyolo/design-system'
 import { useRouter } from 'expo-router'
 import { Platform, View } from 'react-native'
 import Animated from 'react-native-reanimated'
@@ -42,15 +42,13 @@ export default function Sources() {
       note: 'Claude reads the chats that changed, every 30 minutes' },
   ]
   const group = (rows: Src[]) => (
-    <View style={{ marginHorizontal: t.space.lg }}>
-      <Surface variant="outline" radius="xl" padded={false} style={{ overflow: 'hidden' }}>
-        {rows.map((r, i) => <SourceRow key={r.name} {...r} last={i === rows.length - 1} />)}
-      </Surface>
-    </View>
+    <SectionCard>
+      {rows.map((r, i) => <SourceRow key={r.name} {...r} last={i === rows.length - 1} />)}
+    </SectionCard>
   )
   return (
     <View style={{ flex: 1, backgroundColor: t.color.background }}>
-    <Animated.ScrollView showsVerticalScrollIndicator={false} onScroll={chrome.onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 130 }}>
+    <Animated.ScrollView showsVerticalScrollIndicator={false} onScroll={chrome.onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: t.layout.tabBarClearance }}>
       <Wash />
       <PageTitle title="Sources" subtitle={mode === 'live' ? `Where soloyolo reads from. Connected to ${conn.url}.` : 'Where soloyolo reads from. Showing the demo: soloyolo on your computer isn’t reachable.'} />
       {s ? (
@@ -77,36 +75,35 @@ export default function Sources() {
       <SectionLabel>Every morning</SectionLabel>
       {group(daily)}
       <SectionLabel>Appearance</SectionLabel>
-      <View style={{ paddingHorizontal: t.space.lg }}>
+      <View style={{ paddingHorizontal: t.layout.gutter }}>
         <ChipGroup<Appearance> label="Appearance" value={look.appearance} onChange={look.set}
                                options={[{ value: 'system', label: 'Match phone' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
       </View>
       <SectionLabel>Privacy</SectionLabel>
-      <View style={{ marginHorizontal: t.space.lg }}>
-        <Surface variant="outline" radius="xl">
+      <SectionCard>
+        <Stack pad="lg">
           <Text variant="body" tone="secondary">
             {s?.disclosures.length
               ? `Text from your store has been sent to: ${s.disclosures.join(', ')}. Each send is logged before it happens.`
               : 'No text from your store has left your Mac.'}
           </Text>
-        </Surface>
-      </View>
+        </Stack>
+      </SectionCard>
       {s?.muted.length ? (
         <>
           <SectionLabel>Muted</SectionLabel>
-          {s.muted.map((m) => (
-            <View key={m.id} style={{ paddingHorizontal: t.space.lg, marginBottom: t.space.xs }}>
-              <Button label={`${m.name}: unmute or view`} variant="ghost" onPress={() => router.push({ pathname: '/person/[id]', params: { id: String(m.id) } })} />
-            </View>
-          ))}
+          <Stack padX="lg" gap="xs">
+            {s.muted.map((m) => (
+              <Button key={m.id} label={`${m.name}: unmute or view`} variant="ghost" onPress={() => router.push({ pathname: '/person/[id]', params: { id: String(m.id) } })} />
+            ))}
+          </Stack>
         </>
       ) : null}
       <SectionLabel>For builders</SectionLabel>
-      <View style={{ paddingHorizontal: t.space.lg, alignItems: 'flex-start' }}>
+      <Stack padX="lg" gap="sm" align="flex-start">
         <Button label="Design system" icon="color-palette-outline" onPress={() => router.push('/design')} />
-        <View style={{ height: t.space.sm }} />
         <Button label="Every screen" icon="albums-outline" onPress={() => router.push('/screens')} />
-      </View>
+      </Stack>
     </Animated.ScrollView>
     <TopBar y={chrome.y} title="Sources" at={60} />
     </View>

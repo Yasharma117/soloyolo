@@ -1,9 +1,13 @@
-import { StyleSheet, View } from 'react-native'
+import { View } from 'react-native'
 import Svg, { Line } from 'react-native-svg'
 import { Icon } from '../components/Icon/Icon'
 import { Text } from '../components/Text/Text'
+import { size } from '../tokens'
 import { useTheme } from '../theme'
 import { ago } from './types'
+
+/** The round marker on the rail (and the rail's column). */
+const MARKER = size.marker
 
 /**
  * One message in a person's timeline, laid out as an activity feed: a marker on a dotted rail, who and when,
@@ -16,36 +20,38 @@ export function TimelineEvent({ who, text, ts, fromMe, call, isSource, last }: {
   const t = useTheme()
   const name = fromMe ? 'You' : who
   return (
-    <View style={{ flexDirection: 'row', gap: t.space.md, paddingHorizontal: t.space.xl }}>
-      <View style={{ width: 24, alignItems: 'center' }}>
-        <View style={{ width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center',
+    <View style={{ flexDirection: 'row', gap: t.space.md, paddingHorizontal: t.layout.rowPaddingX }}>
+      <View style={{ width: MARKER, alignItems: 'center' }}>
+        <View style={{ width: MARKER, height: MARKER, borderRadius: t.radius.pill, alignItems: 'center', justifyContent: 'center',
                        backgroundColor: isSource ? t.color.accentSoft : t.color.surfaceRaised,
-                       borderWidth: StyleSheet.hairlineWidth, borderColor: isSource ? t.color.accent : t.color.border }}>
+                       borderWidth: t.stroke.hairline, borderColor: isSource ? t.color.accent : t.color.border }}>
           <Icon name={call ? 'call' : fromMe ? 'arrow-up' : 'arrow-down'} size="xs" tone={isSource ? 'accent' : 'secondary'} />
         </View>
         {last ? null : (
-          // drawn over the row, not inside its layout: an svg that sizes itself is 150 tall on web and stretches the row
-          <View style={{ position: 'absolute', top: 28, bottom: 4, left: 11, width: 2 }}>
-            <Svg width={2} height="100%">
-              <Line x1={1} y1={1} x2={1} y2="100%" stroke={t.color.border} strokeWidth={2} strokeDasharray="0,6" strokeLinecap="round" />
+          // drawn over the row, not inside its layout: an svg that sizes itself is 150 tall on web and stretches the row.
+          // It starts a step under this marker and stops a step above the next one, centred on the marker.
+          <View style={{ position: 'absolute', top: MARKER + t.space.xs, bottom: t.space.xs, left: (MARKER - t.stroke.thick) / 2, width: t.stroke.thick }}>
+            <Svg width={t.stroke.thick} height="100%">
+              <Line x1={1} y1={1} x2={1} y2="100%" stroke={t.color.border} strokeWidth={t.stroke.thick} strokeDasharray="0,6" strokeLinecap="round" />
             </Svg>
           </View>
         )}
       </View>
-      <View style={{ flex: 1, gap: 6, paddingBottom: last ? t.space.md : t.space.xl }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm, minHeight: 24 }}>
-          <Text variant="small" style={{ fontWeight: '600' }}>{name}</Text>
+      <View style={{ flex: 1, gap: t.space.xs, paddingBottom: last ? t.space.md : t.space.xl }}>
+        {/* as tall as the marker, so who and when sit on its centre line */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm, minHeight: MARKER }}>
+          <Text variant="smallStrong">{name}</Text>
           <Text variant="caption" tone="tertiary">{ago(ts)}</Text>
-          {isSource ? <Text variant="caption" tone="accent" style={{ marginLeft: 'auto', fontWeight: '700' }}>The promise</Text> : null}
+          {isSource ? <Text variant="caption" tone="accent" style={{ marginLeft: 'auto' }}>The promise</Text> : null}
         </View>
         {call ? (
           <Text variant="small" tone="tertiary">{fromMe ? 'You called' : `${who} called`}</Text>
         ) : (
-          <View style={{ alignSelf: 'flex-start', maxWidth: '100%', paddingHorizontal: t.space.md, paddingVertical: t.space.sm + 1,
-                         borderRadius: t.radius.lg, borderTopLeftRadius: 2,
+          <View style={{ alignSelf: 'flex-start', maxWidth: '100%', paddingHorizontal: t.space.md, paddingVertical: t.space.sm,
+                         borderRadius: t.radius.lg, borderTopLeftRadius: t.radius.xs,
                          backgroundColor: isSource ? t.color.accentSoft : t.color.surface,
-                         borderWidth: isSource ? 1 : StyleSheet.hairlineWidth, borderColor: isSource ? t.color.accent : t.color.border }}>
-            <Text variant="body" style={{ fontSize: 15, lineHeight: 21 }}>{text}</Text>
+                         borderWidth: isSource ? t.stroke.thin : t.stroke.hairline, borderColor: isSource ? t.color.accent : t.color.border }}>
+            <Text variant="body">{text}</Text>
           </View>
         )}
       </View>

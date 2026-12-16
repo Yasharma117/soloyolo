@@ -15,22 +15,22 @@ export function SplitBar({ parts }: { parts: Split[] }) {
   const total = parts.reduce((a, p) => a + p.value, 0)
   return (
     <View style={{ gap: t.space.sm }}>
-      <View style={{ height: 64, flexDirection: 'row', borderRadius: t.radius.md, overflow: 'hidden', backgroundColor: t.color.surfaceRaised }}>
+      <View style={{ height: t.size.tile, flexDirection: 'row', borderRadius: t.radius.md, overflow: 'hidden', backgroundColor: t.color.surfaceRaised }}>
         {total ? parts.filter((p) => p.value).map((p) => (
           <View key={p.label} style={{ flex: p.value, minWidth: 28 }}>
             {/* solid at the top, fading out at the foot, as in the redesign */}
             <LinearGradient colors={[t.color[p.color], t.color[p.color], t.color.surfaceRaised]} locations={[0, 0.66, 1.2]} style={StyleSheet.absoluteFill} />
-            <Text variant="small" tone="onColor" style={{ position: 'absolute', right: 8, bottom: 6, fontWeight: '700' }}>{p.value}</Text>
+            <Text variant="smallStrong" tone="onColor" style={{ position: 'absolute', right: t.space.sm, bottom: t.space.sm }}>{p.value}</Text>
           </View>
         )) : null}
       </View>
-      <View style={{ gap: 4 }}>
+      <View style={{ gap: t.space.xs }}>
         {parts.map((p) => (
-          <View key={p.label} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: t.space.md + 2,
-                                       paddingVertical: t.space.sm + 1, borderRadius: t.radius.sm + 1, backgroundColor: t.color.surfaceRaised }}>
+          <View key={p.label} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: t.space.md,
+                                       paddingVertical: t.space.sm, borderRadius: t.radius.sm, backgroundColor: t.color.surfaceRaised }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
-              <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: t.color[p.color] }} />
-              <Text variant="sentenceSmall" tone="secondary" style={{ fontSize: 16 }}>{p.label}</Text>
+              <View style={{ width: t.size.dot.md, height: t.size.dot.md, borderRadius: t.radius.pill, backgroundColor: t.color[p.color] }} />
+              <Text variant="sentenceSmall" tone="secondary">{p.label}</Text>
             </View>
             <Text variant="body" tone="secondary">{p.value}</Text>
           </View>

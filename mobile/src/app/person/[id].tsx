@@ -1,7 +1,7 @@
 // A person, Mesh-style: a sheet with their name and orb, a strip of actions, and three views.
 import {
   BottomSheet, Button, ConfirmDialog, EdgeRow, IconButton, InlineError, KeyValueList, NavList, NETWORK_NAME, NetworkIcon, OptionList, PersonHeader,
-  PromiseParts, PromiseRow, RowSkeleton, SectionCard, SectionLabel, Skeleton, SplitBar, StatusScreen, Surface, Tabs, Text, TimelineEvent, TopBar, Wash, statusOf, useScrollChrome, useTheme, useToast, type Option,
+  PromiseParts, PromiseRow, RowSkeleton, SectionCard, SectionLabel, Skeleton, SplitBar, Stack, StatusScreen, Surface, Tabs, Text, TimelineEvent, TopBar, Wash, statusOf, useScrollChrome, useTheme, useToast, type Option,
 } from '@soloyolo/design-system'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
@@ -44,6 +44,7 @@ export default function PersonScreen() {
   // pinned in the top bar, so it never scrolls away on a long timeline (back stays put)
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/people'))
   const close = <IconButton icon="chevron-down" label="Close" onPress={leave} />
+  const top = insets.top + t.size.topBar // content starts under the TopBar
   if (!person && p.missing) {
     // a whole screen with nothing on it is a result, not an inline error
     return <StatusScreen tone="info" title="This person isn’t in soloyolo."
@@ -54,10 +55,13 @@ export default function PersonScreen() {
   if (!person) {
     return (
       <View style={{ flex: 1, backgroundColor: t.color.background }}>
-        <View style={{ paddingTop: 64, gap: t.space.xl }}>
-          {p.error ? <InlineError title="We couldn’t load this person." body={failBody(mode)} onRetry={refresh} />
-            : <View style={{ gap: t.space.md, paddingHorizontal: t.space.xl }}><Skeleton width="55%" height={28} /><Skeleton width="35%" height={12} />
-                <View style={{ marginHorizontal: -t.space.xl, marginTop: t.space.xl }}>{[0, 1, 2].map((i) => <RowSkeleton key={i} />)}</View></View>}
+        <View style={{ paddingTop: top, gap: t.space.xxxl }}>
+          {p.error ? <InlineError title="We couldn’t load this person." body={failBody(mode)} onRetry={refresh} /> : (
+            <>
+              <View style={{ gap: t.space.md, paddingHorizontal: t.space.xl }}><Skeleton width="55%" height={28} /><Skeleton width="35%" height={12} /></View>
+              <View>{[0, 1, 2].map((i) => <RowSkeleton key={i} />)}</View>
+            </>
+          )}
         </View>
         <TopBar y={chrome.y} leading={close} />
       </View>
@@ -93,7 +97,7 @@ export default function PersonScreen() {
   const messages = (thread.data ?? []).slice(-60).reverse()
   return (
     <View style={{ flex: 1, backgroundColor: t.color.background }}>
-    <Animated.ScrollView showsVerticalScrollIndicator={false} onScroll={chrome.onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingTop: insets.top + 52, paddingBottom: 60 }}>
+    <Animated.ScrollView showsVerticalScrollIndicator={false} onScroll={chrome.onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingTop: top, paddingBottom: insets.bottom + t.space.huge }}>
       <Wash />
       <PersonHeader
         name={person.name} network={person.networks[0]} subtitle={`last talked ${ago(person.last)} ago${person.muted ? ' · muted' : ''}`}
@@ -118,14 +122,14 @@ export default function PersonScreen() {
         {snoozing ? <OptionList label="Snooze until" options={snoozeOptions(snoozing.item)} value={snoozing.days}
                                 onChange={(days) => setSnoozing({ ...snoozing, days })} /> : null}
       </BottomSheet>
-      <View style={{ marginTop: t.space.md + 2 }}>
+      <View style={{ marginTop: t.space.md }}>
         <Tabs value={view} onChange={setView} items={[{ key: 'promises', label: 'Promises' }, { key: 'timeline', label: 'Timeline' }, { key: 'about', label: 'About' }]} />
       </View>
       {view === 'promises' && (
         <>
           {hero ? (
-            <View style={{ marginHorizontal: t.space.lg, marginTop: t.space.lg }}>
-              <Surface style={{ padding: t.space.lg }}><PromiseParts item={hero} /></Surface>
+            <View style={{ marginHorizontal: t.layout.gutter, marginTop: t.space.lg }}>
+              <Surface><PromiseParts item={hero} /></Surface>
             </View>
           ) : null}
           <SectionLabel>You owe</SectionLabel>
@@ -134,7 +138,7 @@ export default function PersonScreen() {
           <SectionLabel>{`${first} owes you`}</SectionLabel>
           {items.filter((x) => x.owner === 'them').map(row)}
           {!items.some((x) => x.owner === 'them') && none}
-          <Text variant="caption" tone="tertiary" style={{ paddingHorizontal: t.space.xl, paddingTop: t.space.lg }}>
+          <Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.space.xl, paddingTop: t.space.lg }}>
             Tap an open one to snooze it. Swipe left when it’s done, right if it’s not needed.
           </Text>
         </>
@@ -152,10 +156,10 @@ export default function PersonScreen() {
       {view === 'about' && (
         <View style={{ gap: t.space.lg, paddingTop: t.space.lg }}>
           <SectionCard title={`So far with ${first}`}>
-            <View style={{ padding: t.space.md }}>
+            <Stack pad="lg">
               <SplitBar parts={[{ label: 'Closed', value: closed, color: 'series1' }, { label: 'On today', value: onToday, color: 'series2' },
                                 { label: 'Quiet, assumed done', value: quietCount, color: 'series3' }]} />
-            </View>
+            </Stack>
           </SectionCard>
           <Text variant="body" tone="secondary" style={{ paddingHorizontal: t.space.xl }}>
             You owe {first} {youOwe || 'nothing'} and {first} owes you {theyOwe || 'nothing'}. You last talked {ago(person.last)} ago

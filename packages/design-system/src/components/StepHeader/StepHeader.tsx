@@ -10,7 +10,7 @@ export function StepHeader({ step, total, label }: { step: number; total: number
       <Text variant="caption" tone="tertiary">{`Step ${step} of ${total}`}{label ? ` · ${label}` : ''}</Text>
       <View style={{ flexDirection: 'row', gap: t.space.xs }}>
         {Array.from({ length: total }, (_, i) => (
-          <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i < step ? t.color.accent : t.color.surfaceRaised }} />
+          <View key={i} style={{ flex: 1, height: t.size.progress, borderRadius: t.radius.pill, backgroundColor: i < step ? t.color.accent : t.color.surfaceRaised }} />
         ))}
       </View>
     </View>
