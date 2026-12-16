@@ -213,6 +213,14 @@ export const demo = {
     }
   },
 
+  unlink(network: 'whatsapp' | 'telegram'): { told: boolean; note: string } {
+    if (network === 'whatsapp') setupState.wa = { state: 'idle', code: null, message: null, linked: false, syncing: false }
+    else Object.assign(setupState.tg, { state: 'idle', hint: null, message: null, linked: false })
+    return { told: true, note: network === 'whatsapp'
+      ? 'To be sure, open WhatsApp on your phone: Settings, Linked devices. soloyolo shouldn’t be listed; if it is, tap it and Log out.'
+      : 'To be sure, open Telegram: Settings, Devices. soloyolo shouldn’t be listed; if it is, end that session.' }
+  },
+
   /** Same: the smaller chat folds into the bigger one. Different: the pair is never asked again. */
   async merge(a: number, b: number, same: boolean): Promise<number | null> {
     const pair = pairs.find((x) => (x.a === a && x.b === b) || (x.a === b && x.b === a))

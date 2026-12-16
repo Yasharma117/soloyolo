@@ -47,6 +47,10 @@ Point the phone's camera at the code and tap the link. It opens soloyolo, which 
 In the app, open Connect (it opens by itself the first time; later, Sources, Your soloyolo) and type the address
 and code shown under the QR code.
 
+**A hosted soloyolo instead of your computer** (docs/DEPLOY.md): in Connect, type its `https://` address and the
+8-character invite code its owner gave you. The app shows the server's consent text; tap **Agree and connect**.
+A build made with `EXPO_PUBLIC_SOLOYOLO_CLOUD_URL` fills in the address for you.
+
 ## How pairing works
 
 - The QR code is a link: `soloyolo://pair?url=<server address>&code=<one-time code>`.
