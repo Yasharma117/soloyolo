@@ -10,20 +10,29 @@ import { useTheme } from '../theme'
  * A few words, typed and kept as chips: "Still catch these words" when muting a chat. Type one and press return
  * (or a comma) to keep it; tap a kept word to take it off; tap a suggestion to add it.
  */
-export function KeywordField({ label, hint, words, onChange, suggestions = [], max = 10, placeholder }: {
+/** The kept words plus one typed but not kept yet: what a confirm button should save. */
+export function withDraft(words: string[], draft: string, max = 10): string[] {
+  const next = [...words]
+  for (const part of draft.split(',')) {
+    const w = part.trim().replace(/\s+/g, ' ')
+    if (w && next.length < max && !next.some((x) => x.toLocaleLowerCase() === w.toLocaleLowerCase())) next.push(w)
+  }
+  return next
+}
+
+export function KeywordField({ label, hint, words, onChange, onDraft, suggestions = [], max = 10, placeholder }: {
   label: string; hint?: string; words: string[]; onChange: (words: string[]) => void
+  /** The word typed but not kept yet, so a confirm button can keep it too (use `withDraft`). */
+  onDraft?: (draft: string) => void
   /** Offered under the field until picked: "₹", "rent". */
   suggestions?: string[]; max?: number; placeholder?: string
 }) {
   const t = useTheme()
-  const [draft, setDraft] = useState('')
+  const [draft, setDraftState] = useState('')
+  const setDraft = (v: string) => { setDraftState(v); onDraft?.(v) }
   const has = (w: string) => words.some((x) => x.toLocaleLowerCase() === w.toLocaleLowerCase())
   const keep = (typed: string) => {
-    const next = [...words]
-    for (const part of typed.split(',')) {
-      const w = part.trim().replace(/\s+/g, ' ')
-      if (w && next.length < max && !next.some((x) => x.toLocaleLowerCase() === w.toLocaleLowerCase())) next.push(w)
-    }
+    const next = withDraft(words, typed, max)
     if (next.length !== words.length) onChange(next)
     setDraft('')
   }

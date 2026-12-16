@@ -1,7 +1,7 @@
 // Track this: hold a message in a person's Timeline to add a promise the reader missed. The menu asks whose promise
 // it is, a sheet lets you say it short (it starts as the message), and the item joins the Promises tab. A re-read on
 // the Mac keeps it (spike/store.py replace_extraction).
-import { ActionMenu, BottomSheet, Button, TextField, TimelineEvent, useToast, type MenuAction, type MenuAnchor } from '@soloyolo/design-system'
+import { ActionMenu, BottomSheet, Button, TextField, TimelineEvent, useTheme, useToast, type MenuAction, type MenuAnchor } from '@soloyolo/design-system'
 import { useState } from 'react'
 import { AlreadyTracked, track } from './api'
 import type { Item, Message, Owner } from './types'
@@ -23,6 +23,7 @@ export type TrackOn = { person: { id: number; name: string }; items: Item[]; sou
 /** Called before the screen knows the person (hooks can't wait for the data); `hold` and `ui` take it once it does. */
 export function useTrack() {
   const toast = useToast()
+  const t = useTheme()
   const [held, setHeld] = useState<{ m: Message; at?: MenuAnchor } | null>(null)
   const [draft, setDraft] = useState<{ m: Message; owner: Owner; action: string } | null>(null)
   const [saving, setSaving] = useState(false)
@@ -30,7 +31,8 @@ export function useTrack() {
   /** For TimelineEvent's onLongPress: nothing for a call, or a message already tracked both ways. */
   const hold = (on: TrackOn, m: Message) => (m.text === '[call]' || (tracked(on, m, 'me') && tracked(on, m, 'them'))
     ? undefined : (at?: MenuAnchor) => setHeld({ m, at }))
-  const pick = (m: Message, owner: Owner) => setDraft({ m, owner, action: draftOf(m.text) })
+  // the menu's layer goes first: a sheet opened in the same frame as the menu closes can fail to show on iOS
+  const pick = (m: Message, owner: Owner) => { setTimeout(() => setDraft({ m, owner, action: draftOf(m.text) }), t.motion.base) }
   // the likelier one first: what you wrote is more often your promise, what they wrote theirs
   const actions = (on: TrackOn, first: string, m: Message): MenuAction[] => {
     const mine: MenuAction = { label: 'Track my promise', icon: 'arrow-up', onPress: () => pick(m, 'me') }

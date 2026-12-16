@@ -1,7 +1,7 @@
 // A person, Mesh-style: a sheet with their name and orb, a strip of actions, and three views.
 import {
   BottomSheet, Button, ConfirmDialog, EdgeRow, IconButton, InlineError, KeyValueList, KeywordField, NavList, NETWORK_NAME, NetworkIcon, OptionList, PersonHeader,
-  PromiseParts, PromiseRow, RowSkeleton, SectionCard, SectionLabel, Skeleton, SplitBar, Stack, StatusScreen, Surface, Tabs, Text, TimelineEvent, TopBar, Wash, agoText, statusOf, useScrollChrome, useTheme, useToast, type Option,
+  PromiseParts, PromiseRow, RowSkeleton, SectionCard, SectionLabel, Skeleton, SplitBar, Stack, StatusScreen, Surface, Tabs, Text, TimelineEvent, TopBar, Wash, agoText, statusOf, useScrollChrome, useTheme, useToast, withDraft, type Option,
 } from '@soloyolo/design-system'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
@@ -16,6 +16,8 @@ import { Nudge, waNumber } from '../../lib/nudge'
 import { PersonNote } from '../../lib/note'
 import { useTrack } from '../../lib/track'
 import { isOpen, keyOf, type Item, type Message, type Person } from '../../lib/types'
+
+const MUTE_FAILED = 'Couldn’t change that. Check soloyolo is running on your Mac, then try again.'
 
 type View_ = 'promises' | 'timeline' | 'about'
 type Days = '1' | '3' | '7' | '30'
@@ -47,6 +49,7 @@ export default function PersonScreen() {
   const spot = useRef<{ list: number | null; row: number | null; landed: number }>({ list: null, row: null, landed: 0 })
   const [asking, setAsking] = useState(false)
   const [catchWords, setCatchWords] = useState<string[]>([]) // muting: words still caught in this chat
+  const [catchDraft, setCatchDraft] = useState('') // a word typed but not kept with return: Mute keeps it too
   const [snoozing, setSnoozing] = useState<{ item: Item; days: Days } | null>(null)
   const [nudge, setNudge] = useState<Item | null>(null) // the promise a message is being drafted for
   const tracker = useTrack() // hold a Timeline message to track a promise the reader missed
@@ -146,16 +149,19 @@ export default function PersonScreen() {
           { label: 'Open chat', disabled: !phone, onPress: () => phone && Linking.openURL(`https://wa.me/${phone}`) },
           { label: person.muted ? 'Unmute' : 'Mute',
             onPress: async () => {
-              if (!person.muted) { setCatchWords([]); return setAsking(true) }
-              await mute(person.id, false); toast.show('Chat unmuted')
+              if (!person.muted) { setCatchWords([]); setCatchDraft(''); return setAsking(true) }
+              try { await mute(person.id, false); toast.show('Chat unmuted') } catch { toast.show(MUTE_FAILED) }
             } },
         ]}
       />
       <ConfirmDialog open={asking} destructive title={`Mute ${first}?`}
                      body={`${first}’s promises leave Today and soloyolo stops reading this chat. You can unmute it anytime.`}
                      confirmLabel="Mute chat" onCancel={() => setAsking(false)}
-                     onConfirm={async () => { setAsking(false); await mute(person.id, true, catchWords); toast.show('Chat muted') }}>
-        <KeywordField label="Still catch these words" words={catchWords} onChange={setCatchWords} suggestions={['₹', 'rent', 'pay']}
+                     onConfirm={async () => {
+                       setAsking(false)
+                       try { await mute(person.id, true, withDraft(catchWords, catchDraft)); toast.show('Chat muted') } catch { toast.show(MUTE_FAILED) }
+                     }}>
+        <KeywordField label="Still catch these words" words={catchWords} onChange={setCatchWords} onDraft={setCatchDraft} suggestions={['₹', 'rent', 'pay']}
                       placeholder="A word, then return" hint="Optional. Messages here that say one of these are still read for promises. The rest stay unread." />
       </ConfirmDialog>
       {person.muted && person.mute_keywords?.length ? (

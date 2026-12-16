@@ -65,7 +65,7 @@ export function CheckInCard({ item, waiting = 0, yes, no, onSkip }: {
       {[2, 1].filter((i) => i <= behind).map((i) => (
         <View key={i} pointerEvents="none" style={[card, { position: 'absolute', left: i * peek, right: i * peek, top: 0, bottom: (behind - i) * peek, opacity: 1 - i * t.opacity.stackStep }]} />
       ))}
-      <Front key={`${item.name}${item.action}`} onSkip={onSkip} enter={reduced ? undefined : stepForward(peek, t.spring.settle)}
+      <Front key={`${item.owner}:${item.name}:${item.action}:${item.source_ts}`} onSkip={onSkip} enter={reduced ? undefined : stepForward(peek, t.spring.settle)}
              style={[card, { paddingHorizontal: t.layout.cardPadding, paddingBottom: t.layout.cardPadding, gap: t.space.lg }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: t.space.xs, paddingVertical: t.space.md,
                        borderBottomWidth: t.stroke.hairline, borderBottomColor: t.color.border }}>
@@ -107,7 +107,8 @@ export function CheckInCard({ item, waiting = 0, yes, no, onSkip }: {
 }
 
 /**
- * The front card: steps forward when it mounts, and a sideways drag skips it. Its own component, keyed by the item,
+ * The front card: steps forward when it mounts, and a sideways drag skips it. Its own component, keyed by the item
+ * (who, what and when: two promises in the same words would otherwise share one card, left where the drag threw it),
  * so a new card starts upright at the centre. The step forward sits on the outer view and the drag on the inner one,
  * so the layout animation and the drag never write the same transform.
  */

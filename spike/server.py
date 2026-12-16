@@ -404,7 +404,8 @@ class Handler(BaseHTTPRequestHandler):
             if not store.conn.execute("SELECT 1 FROM person WHERE id = ?", (pid,)).fetchone():
                 return self._send(b"no such person", "text/plain", 404)
             store.mute(pid, "muted in the app") if on else store.unmute(pid)
-            kept = store.set_mute_keywords(pid, words) if on and words is not None else []
+            # muting without words means none: words from an earlier mute must not keep reading the chat
+            kept = store.set_mute_keywords(pid, words or []) if on else []
             return self._json({"ok": True, "keywords": kept})
         finally:
             store.close()

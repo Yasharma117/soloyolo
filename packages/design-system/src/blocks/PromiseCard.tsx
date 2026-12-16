@@ -78,7 +78,9 @@ export function PromiseCard({ item, onPress, onDone, onDismiss, onSettle, onLong
       box.current.measureInWindow((bx, by, width, height) => {
         const at = width && height ? { x: bx, y: by, width, height } : undefined
         if (reduced || !at) return opened(at, from)
-        shrink.value = withTiming((width - t.gesture.holdShrink) / width, { duration: t.motion.shrink, easing: ease.focus }, () => scheduleOnRN(opened, at, from))
+        shrink.value = withTiming((width - t.gesture.holdShrink) / width, { duration: t.motion.shrink, easing: ease.focus },
+                                   // cut short only when the card unmounts mid-hold: no menu for a card that's gone
+                                   (done) => { if (done) scheduleOnRN(opened, at, from) })
       })
     })
   }

@@ -485,7 +485,10 @@ def _merge_notes(conn: sqlite3.Connection, kept: int, gone: int, moved: dict) ->
     so a merge never hides a note. Both are remembered for undo. Only ever moved between your own cards."""
     if not conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'note'").fetchone():
         return
-    get = lambda pid: conn.execute("SELECT text, updated_at, expires_at FROM note WHERE person_id = ?", (pid,)).fetchone()
+    now = time.time()
+    # An expired note is only deleted when it's next read: here it counts as gone, or the merge would bring it back
+    get = lambda pid: conn.execute("SELECT text, updated_at, expires_at FROM note WHERE person_id = ?"
+                                   " AND (expires_at IS NULL OR expires_at > ?)", (pid, now)).fetchone()
     a, b = get(kept), get(gone)
     if not b:
         return

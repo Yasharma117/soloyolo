@@ -35,7 +35,7 @@ let pairs: { a: number; b: number; score: number; reasons: string[] }[] = [
 ]
 const merged: { id: number; gone: P; pair: (typeof pairs)[number] }[] = []
 // "Same person as...": pairs you picked, with what moved, so Undo can put it back
-const picked: { id: number; kept: number; gone: P; moved: Item[]; dropped: typeof pairs }[] = []
+const picked: { id: number; kept: number; gone: P; moved: Item[]; dropped: typeof pairs; notes: [Note | undefined, Note | undefined] }[] = []
 const MESSAGES: Record<number, number> = { 3: 312, 4: 890, 10: 14, 11: 6 }
 
 const EDGES: Omit<Edge, 'src_name' | 'dst_name' | 'ts'>[] = [
@@ -190,6 +190,7 @@ export const demo = {
     if (path === '/api/all') return [...open.filter((c) => c.live), ...open.filter((c) => !c.live)] as T
     if (path === '/api/people')
       return PEOPLE.map((p) => ({ id: p.id, name: p.name, score: p.score, last: now() - p.lastAgo, networks: p.networks, muted: !!p.muted,
+                                  count: MESSAGES[p.id] ?? THREADS[p.id]?.length ?? 0,
                                   commitments: items.filter((c) => c.person_id === p.id) })) satisfies PersonSummary[] as T
     let m = path.match(/^\/api\/person\/([^/]+)$/)
     if (m) {
@@ -339,7 +340,16 @@ export const demo = {
     const moved = items.filter((c) => c.person_id === gone.id)
     moved.forEach((c) => Object.assign(c, { person_id: kept.id, name: kept.name }))
     PEOPLE = PEOPLE.filter((p) => p !== gone)
-    picked.push({ id: 1000 + picked.length, kept: kept.id, gone, moved, dropped })
+    // a private note moves with the chat, onto the end of the kept one's, as identity.py's merge does
+    const notes: [Note | undefined, Note | undefined] = [NOTES.get(kept.id), NOTES.get(gone.id)]
+    const [nk, ng] = notes
+    if (ng) {
+      NOTES.delete(gone.id)
+      NOTES.set(kept.id, nk ? { person_id: kept.id, text: `${nk.text}\n\n${ng.text}`, updated_at: Math.max(nk.updated_at ?? 0, ng.updated_at ?? 0),
+                               expires_at: nk.expires_at === null || ng.expires_at === null ? null : Math.max(nk.expires_at, ng.expires_at) }
+                            : { ...ng, person_id: kept.id })
+    }
+    picked.push({ id: 1000 + picked.length, kept: kept.id, gone, moved, dropped, notes })
     return { logId: 1000 + picked.length - 1, kept: kept.id }
   },
 
@@ -348,6 +358,12 @@ export const demo = {
     if (pk && !PEOPLE.includes(pk.gone)) {
       PEOPLE = [...PEOPLE, pk.gone]
       pk.moved.forEach((c) => Object.assign(c, { person_id: pk.gone.id, name: pk.gone.name }))
+      const [nk, ng] = pk.notes // both notes back as they were
+      if (ng) {
+        if (nk) NOTES.set(pk.kept, nk)
+        else NOTES.delete(pk.kept)
+        NOTES.set(pk.gone.id, ng)
+      }
       // a merge you took back is a no: that pair isn't asked about again, the others are
       pairs = [...pairs, ...pk.dropped.filter((x) => ![x.a, x.b].includes(pk.kept))]
       return

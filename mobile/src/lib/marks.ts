@@ -18,6 +18,7 @@ export function useMarks() {
   const toast = useToast()
   const askWhy = useAskWhy()
   const askStillOn = useAskStillOn()
+  const t = useTheme()
   // `from`: where the person's avatar was when Done was picked, so it flies into the toast's Undo. Only Done flies.
   const act = async (item: Item, state: Mark, from?: FlyFrom) => {
     try {
@@ -43,8 +44,12 @@ export function useMarks() {
     }
   }
   // A second snooze asks once: still on (snooze as asked), or let it go (not needed, why already said).
+  // The question waits for the layer the snooze came from (Today's menu, the person page's sheet) to go first: a
+  // dialog opened while another layer is still up or leaving can fail to show on iOS, and the snooze would never land.
   const snooze = async (item: Item, days: number) => {
-    if ((item.snooze_count ?? 0) >= 1 && (await askStillOn(item)) === 'let_go') {
+    const again = (item.snooze_count ?? 0) >= 1
+    if (again) await new Promise((go) => setTimeout(go, t.motion.slow))
+    if (again && (await askStillOn(item)) === 'let_go') {
       try {
         await mark(item, 'dismissed', 'let_go')
         return toast.show(SAID_WHY.let_go, () => mark(item, 'clear'))

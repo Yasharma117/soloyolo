@@ -131,6 +131,9 @@ class MuteKeywordsTest(unittest.TestCase):
         self.assertEqual(post({"person_id": self.pid, "mute": False})[0], 200)
         person = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{port}/api/person/{self.pid}").read())
         self.assertEqual((person["muted"], person["mute_keywords"]), (False, []))
+        post({"person_id": self.pid, "mute": True, "keywords": ["rent"]})
+        code, out = post({"person_id": self.pid, "mute": True})  # muted again without words: none kept
+        self.assertEqual((code, out["keywords"], self.st.mute_keywords()), (200, [], {}))
 
 
 if __name__ == "__main__":

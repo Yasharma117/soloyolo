@@ -45,9 +45,23 @@ class Store:
                 self.conn.execute("ALTER TABLE commitment ADD COLUMN kind TEXT NOT NULL DEFAULT 'promise'"
                                   " CHECK (kind IN ('promise', 'ask'))")
         if "origin" not in cols:  # every older row came from a read
+            try:
+                with self.conn:
+                    self.conn.execute("ALTER TABLE commitment ADD COLUMN origin TEXT NOT NULL DEFAULT 'read'"
+                                      " CHECK (origin IN ('read', 'you'))")
+            except sqlite3.OperationalError as err:  # the server and a read opened the old store at once
+                if "duplicate column" not in str(err):
+                    raise
+        # A store made before resolution_log keeps your current marks in resolution only: log them once, so a
+        # snooze from before the upgrade still counts toward "snoozed twice". Checked read-only first, so opening
+        # a store doesn't take the write lock every time; the insert re-checks, so two openers log it once.
+        if not self.conn.execute("SELECT 1 FROM resolution_log LIMIT 1").fetchone() \
+                and self.conn.execute("SELECT 1 FROM resolution LIMIT 1").fetchone():
             with self.conn:
-                self.conn.execute("ALTER TABLE commitment ADD COLUMN origin TEXT NOT NULL DEFAULT 'read'"
-                                  " CHECK (origin IN ('read', 'you'))")
+                self.conn.execute(
+                    "INSERT INTO resolution_log(person_id, source_message_id, owner, state, decided_by, at)"
+                    " SELECT person_id, source_message_id, owner, state, decided_by, at FROM resolution"
+                    " WHERE NOT EXISTS (SELECT 1 FROM resolution_log) ORDER BY at")
 
     def close(self) -> None:
         self.conn.close()
@@ -265,17 +279,18 @@ class Store:
 
     def snooze_counts(self) -> dict[tuple[int, str], int]:
         """(source_message_id, owner) -> how many times you snoozed it. An undo takes back the mark before it,
-        so a snooze you undid at once doesn't count."""
-        marks: dict[tuple[int, str], list[str]] = {}
-        for src, owner, state in self.conn.execute(
-                "SELECT source_message_id, owner, state FROM resolution_log WHERE decided_by = 'you' ORDER BY at, id"):
+        so a snooze you undid at once doesn't count. That mark may be a signal's (undoing a closure's Done), so
+        every mark is kept in order, not only yours: an undo must never take back an earlier snooze of yours."""
+        marks: dict[tuple[int, str], list[tuple[str, str]]] = {}
+        for src, owner, state, by in self.conn.execute(
+                "SELECT source_message_id, owner, state, decided_by FROM resolution_log ORDER BY at, id"):
             seq = marks.setdefault((src, owner), [])
             if state == "clear":
                 if seq:
                     seq.pop()
             else:
-                seq.append(state)
-        return {k: n for k, v in marks.items() if (n := v.count("snoozed"))}
+                seq.append((state, by))
+        return {k: n for k, v in marks.items() if (n := v.count(("snoozed", "you")))}
 
     def unresolve(self, person_id: int, source_message_id: int, owner: str) -> None:
         """Undo: back to whatever the extractor said."""

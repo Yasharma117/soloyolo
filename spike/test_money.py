@@ -48,6 +48,12 @@ class MoneyAmountsTest(unittest.TestCase):
         self.assertFalse(is_money_item(dict(action="Send $40 for the domain", source_text="$40 ok?")))
         self.assertTrue(is_money_item(dict(action="Return the 5 lakh", source_text="")))
 
+    def test_a_dollar_item_never_takes_a_rupee_sum_from_a_nearby_message(self):
+        from spike.sms import candidate_amounts
+        item = dict(action="Pay $40 for the tickets", source_text="can you pay $40 for the tickets")
+        self.assertEqual(candidate_amounts(item, ["the cab was ₹450"]), set())
+        self.assertEqual(candidate_amounts(dict(action="Pay me back", source_text="pay me back"), ["the cab was ₹450"]), {450.0})
+
 
 class MoneyRankTest(unittest.TestCase):
     def test_dollar_item_gets_the_money_reason(self):

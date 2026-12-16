@@ -140,6 +140,30 @@ class MigrationTest(unittest.TestCase):
             finally:
                 st.close()
 
+    def test_a_snooze_from_before_the_upgrade_still_counts_once(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "old.db"
+            old = re.sub(r"\('promise', 'ask'\)\),([^\n]*)\n  origin TEXT[^\n]*", r"('promise', 'ask'))\1", SCHEMA)
+            old = re.sub(r"CREATE TABLE IF NOT EXISTS (resolution_log|note) \(.*?\n\);", "", old, flags=re.S)
+            old = old.replace("CREATE INDEX IF NOT EXISTS resolution_log_item ON resolution_log(source_message_id, owner);", "")
+            conn = sqlite3.connect(db)
+            conn.executescript(old)
+            conn.execute("INSERT INTO person(id, display_name) VALUES (1, 'Sam')")
+            conn.execute("INSERT INTO message(id, network, remote_id, person_id, ts, from_me, text) VALUES (1, 'x', 'a', 1, 1, 1, 'hi')")
+            conn.execute("INSERT INTO commitment(person_id, owner, action, status, source_message_id, extractor)"
+                         " VALUES (1, 'me', 'Say hi', 'open', 1, 'model')")
+            conn.execute("INSERT INTO resolution(person_id, source_message_id, owner, state, until, decided_by, at)"
+                         " VALUES (1, 1, 'me', 'snoozed', ?, 'you', ?)", (time.time() + 86400, time.time() - 60))
+            conn.commit()
+            conn.close()
+            for _ in range(2):  # the server and a read both open it: logged once
+                st = Store(db)
+                try:
+                    self.assertEqual(st.people()[0]["commitments"][0]["snooze_count"], 1)
+                    self.assertEqual(st.conn.execute("SELECT COUNT(*) FROM resolution_log").fetchone()[0], 1)
+                finally:
+                    st.close()
+
 
 class ResolutionLogTest(Base):
     def setUp(self):
@@ -176,6 +200,17 @@ class ResolutionLogTest(Base):
         self.st.rekey(self.sam, (self.src, "me"), (new, "me"))
         self.st.replace_extraction(self.sam, [dict(kind="promise", owner="me", action="Send the lease", due=None,
                                                    status="open", source_message_id=new, done_message_id=None)], [], "m")
+        self.assertEqual(self.count(), 1)
+
+    def test_undoing_a_signals_mark_keeps_your_earlier_snooze(self):
+        # A re-read moves your snoozed item onto a key a closure guess already holds: the guess stays current.
+        self.st.resolve(self.sam, self.src, "me", "snoozed", "you", until=time.time() + 60)
+        new = self.add("sam", 60, "sending the lease tonight", me=True)
+        self.st.resolve(self.sam, new, "me", "suggested", "closure", evidence="maybe")
+        self.st.rekey(self.sam, (self.src, "me"), (new, "me"))
+        self.st.replace_extraction(self.sam, [dict(kind="promise", owner="me", action="Send the lease", due=None,
+                                                   status="open", source_message_id=new, done_message_id=None)], [], "m")
+        self.st.unresolve(self.sam, new, "me")  # Undo takes back the guess, not your snooze
         self.assertEqual(self.count(), 1)
 
 
@@ -254,6 +289,18 @@ class NoteTest(Base):
         self.assertIsNone(self.st.note(self.sam)["expires_at"])  # one of them never expires: neither does the pair
         identity.undo(self.st.conn, lid)
         self.assertEqual((self.st.note(self.sam)["text"], self.st.note(other)["text"]), ("owes me a book", "met at the trek"))
+
+    def test_a_merge_never_brings_back_an_expired_note(self):
+        from spike import identity
+        self.add("sam2", 100, "hey")
+        other = self.pid("sam2")
+        self.st.set_note(self.sam, "owes me a book")
+        self.st.set_note(other, "only for the trip", expires_at=time.time() + 60)
+        self.st.conn.execute("UPDATE note SET expires_at = ? WHERE person_id = ?", (time.time() - 1, other))  # expired, unread
+        self.st.conn.commit()
+        identity.merge(self.st.conn, self.sam, other, "you", "you")
+        self.assertEqual(self.st.note(self.sam)["text"], "owes me a book")
+        self.assertIsNone(self.st.note(self.sam)["expires_at"])
 
     def test_only_the_store_and_the_api_touch_the_note_table(self):
         """A guard for later code: nothing else in spike/ reads notes, so nothing can put one in a prompt."""

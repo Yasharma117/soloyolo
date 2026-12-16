@@ -8,8 +8,16 @@ import type { Item, Person } from './types'
 
 /** Their WhatsApp number as digits, the way wa.me wants it, or null when soloyolo doesn't have a whole one. */
 export function waNumber(person: Pick<Person, 'handles'> | null | undefined): string | null {
-  const digits = person?.handles.find((h) => h.network === 'whatsapp')?.address.split('@')[0]?.replace(/\D/g, '') ?? ''
-  return digits.length >= 8 ? digits : null
+  for (const h of person?.handles ?? []) {
+    if (h.network !== 'whatsapp') continue
+    // a JID: '9198...@s.whatsapp.net', maybe with a device ('9198...:7@...'). A '...@lid' is a privacy id, not a
+    // number, and a group or a broadcast is no one's number: wa.me would open the wrong chat or none.
+    const [user = '', server] = h.address.split('@')
+    if (server !== undefined && server !== 's.whatsapp.net' && server !== 'c.us') continue
+    const digits = (server === undefined ? user : user.split(':')[0]!).replace(/\D/g, '')
+    if (digits.length >= 8 && digits.length <= 15) return digits
+  }
+  return null
 }
 
 /** A link that opens their chat with the words filled in, or, with no number, WhatsApp's own chat picker with the

@@ -159,6 +159,9 @@ def candidate_amounts(item: dict, nearby: list[str]) -> set[float]:
     message that names money (nearby: nearest first, the asker's messages before the payer's), plus their
     sum when a few are listed ("2.7k for meds and 700 for the cab"). Never a union of everything around
     it: a neighbouring request for a different sum would match the wrong payment."""
+    stated = money_amounts(item["action"]) + money_amounts(item.get("source_text") or "")
+    if stated and all(c != "INR" for c, _ in stated):
+        return set()  # "$40": a rupee alert can't pay it, and a rupee sum in a nearby message isn't its amount
     own = (amounts(item["action"], bare=True) if _MONEY_WORDS.search(item["action"]) else set())
     own |= amounts(item.get("source_text") or "", bare=bool(_MONEY_WORDS.search(item.get("source_text") or "")))
     if own:
