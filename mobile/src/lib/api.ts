@@ -6,7 +6,7 @@
 // by connection.ts and sent as a Bearer token. Not paired yet, it tries EXPO_PUBLIC_SOLOYOLO_URL or
 // 127.0.0.1:8765 (the iOS Simulator shares the Mac's network), so development works as before.
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
-import { Platform } from 'react-native'
+import { AppState, Platform } from 'react-native'
 import * as connection from './connection'
 import { demo } from './demo'
 import { NotFound } from './errors'
@@ -44,16 +44,71 @@ async function fetchWithin(url: string, init: RequestInit, ms: number): Promise<
   }
 }
 
-async function probe(): Promise<void> {
+/** Ask the server whether it's there. `ms` is how long to wait: short at launch, so a phone away from the Mac opens
+ *  on the demo at once; longer on a retry in the background, where nobody is waiting on it. */
+async function probe(ms = 2500): Promise<void> {
+  const was = mode
+  const asked = gen
   try {
-    const r = await fetchWithin(`${conn.url}/api/today`, { headers: auth() }, 2500)
+    const r = await fetchWithin(`${conn.url}/api/today`, { headers: auth() }, ms)
+    if (asked !== gen) return // paired elsewhere or disconnected meanwhile: this answer is about the old server
     mode = r.ok && (r.headers.get('content-type') ?? '').includes('json') ? 'live' : 'demo'
     if (r.status === 401 && conn.paired) conn = { ...conn, lost: true }
   } catch {
+    if (asked !== gen) return
     mode = 'demo'
   }
+  // came back from the demo: every screen reloads from the server
+  if (was === 'demo' && mode === 'live') version++
   emit()
+  retryIfAway()
 }
+
+// A paired phone that couldn't reach its server (the Mac slow to answer, asleep, or off Tailscale) keeps asking in the
+// background, and switches from the demo to the real data the moment the server answers, without a restart.
+const RETRY_MS = [3000, 6000, 12000, 24000, 30000]
+let tries = 0
+let gen = 0 // bumped when the server changes, so a check still out about the old one is ignored
+let retryTimer: ReturnType<typeof setTimeout> | undefined
+let probing = false
+
+function stopRetry(): void {
+  clearTimeout(retryTimer)
+  retryTimer = undefined
+  tries = 0
+}
+
+function retryIfAway(): void {
+  if (mode === 'live' || !conn.paired || conn.lost) return stopRetry()
+  if (retryTimer || probing) return
+  const wait = RETRY_MS[Math.min(tries, RETRY_MS.length - 1)]!
+  tries++
+  retryTimer = setTimeout(() => {
+    retryTimer = undefined
+    void reprobe()
+  }, wait)
+}
+
+/** One background check, never two at once. */
+async function reprobe(): Promise<void> {
+  if (probing) return
+  probing = true
+  try {
+    await probe(8000)
+  } finally {
+    probing = false
+  }
+  retryIfAway()
+}
+
+// Back in the app after a while: check now rather than wait out the backoff.
+AppState.addEventListener('change', (state) => {
+  if (state !== 'active' || mode !== 'demo' || !conn.paired || conn.lost) return
+  clearTimeout(retryTimer)
+  retryTimer = undefined
+  tries = 0
+  void reprobe()
+})
 
 async function start(): Promise<void> {
   const { saved, demo: demoChosen } = await connection.load()
@@ -81,6 +136,8 @@ export async function pair(url: string, code: string): Promise<void> {
   token = out.token
   conn = { url, paired: true, lost: false, demoChosen: false, loaded: true }
   mode = 'checking'
+  gen++
+  stopRetry()
   ready = probe()
   await ready
   version++
@@ -92,6 +149,8 @@ export async function disconnect(): Promise<void> {
   await connection.forget()
   token = null
   conn = { ...conn, url: FALLBACK, paired: false, lost: false }
+  gen++
+  stopRetry()
   ready = probe()
   await ready
   version++

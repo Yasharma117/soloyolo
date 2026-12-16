@@ -1,7 +1,8 @@
 name: Mobile E2E (Maestro, Android emulator)
 
 # Builds the Android app and walks every screen with the Maestro flows in mobile/.maestro on an emulator.
-# The app runs on its built-in demo data (no soloyolo server), so nothing else needs to be running.
+# The app runs on its built-in demo data, except 19_slow_mac: it pairs with a real soloyolo server on made-up data,
+# reached through a proxy that answers slowly (mobile/.maestro/server), started in the step before the flows.
 # Screenshots, the JUnit report and Maestro's logs are uploaded as the "maestro-results" artifact.
 
 on:
@@ -83,6 +84,17 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # For 19_slow_mac: soloyolo on its synthetic demo store (made-up chats, stdlib only), and in front of it a proxy
+      # that holds /api/today for 5 s, so the app's launch check times out and it has to find the server on its own.
+      - name: Start a slow soloyolo server (made-up data)
+        run: |
+          mkdir -p "$RUNNER_TEMP/sy"
+          python3 -m spike --db "$RUNNER_TEMP/sy/unused.db" demo --demo-db "$RUNNER_TEMP/sy/demo.db" --no-serve > /dev/null
+          nohup python3 -m spike --db "$RUNNER_TEMP/sy/demo.db" serve --phone --port 8765 --url http://10.0.2.2:8766 > "$RUNNER_TEMP/sy/serve.log" 2>&1 &
+          nohup python3 mobile/.maestro/server/slow_proxy.py --db "$RUNNER_TEMP/sy/demo.db" > "$RUNNER_TEMP/sy/proxy.log" 2>&1 &
+          for i in $(seq 1 20); do curl -sf -X POST http://127.0.0.1:8766/e2e/code > /dev/null && break; sleep 1; done
+          curl -sf -X POST http://127.0.0.1:8766/e2e/code > /dev/null && echo "slow server up"
+
       - name: Run the flows on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -122,6 +134,7 @@ jobs:
       - name: Print the hold flow's record and screenshots
         if: failure()
         run: |
+          echo "=== slow proxy log"; tail -n 60 "$RUNNER_TEMP/sy/proxy.log" 2>/dev/null || true
           # read names with -print0: Maestro names folders after flows, and those have spaces
           find maestro-out/debug -name 'commands-*' -print0 2>/dev/null | while IFS= read -r -d '' f; do
             case "$f" in *[Hh]old*) ;; *) continue ;; esac
