@@ -21,6 +21,7 @@ export const palette = {
   sky: { 100: '#e1effa', 400: '#7cb8f2', 500: '#2f7fd1', 700: '#1f5f9e', 900: '#122a3d' },
   leafSoft: { 100: '#e2f1e9', 900: '#11261c' },
   white: '#ffffff',
+  black: '#000000',
   shadow: '#2b2310',
 } as const
 
@@ -71,6 +72,7 @@ const light = {
   qrInk: palette.paper[900], // a QR code is dark on white in both themes, or cameras miss it
   qrPaper: palette.white,
   shadow: palette.shadow,
+  deviceInk: palette.black, // the web preview's phone frame: its bezel, island and camera hole
 }
 
 export type ColorTokens = { [K in keyof typeof light]: string }
@@ -122,6 +124,7 @@ const dark: ColorTokens = {
   qrInk: palette.paper[900],
   qrPaper: palette.white,
   shadow: '#000000',
+  deviceInk: palette.black,
 }
 
 export const colors = { light, dark }
@@ -139,14 +142,16 @@ export const space = { none: 0, xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xx
 
 /** Spacing with a job. Screens and blocks read these, so one change moves every screen the same way. */
 export const layout = {
-  gutter: space.lg, // a screen's left and right edge
+  gutter: space.xl, // a screen's left and right edge: titles, section labels, cards and row content share it
   sectionGap: space.xxl, // between two sections of a screen
   cardPadding: space.xl, // inside a card (Surface card, CheckInCard, InsightCard)
   cardGap: space.md, // between cards in a list
-  rowPaddingX: space.xl, // list rows run to the edge, their content sits on the gutter + 4
+  rowPaddingX: space.xl, // list rows run to the edge; their content sits on the gutter
   rowPaddingY: space.md, // a list row's top and bottom
   stackGap: space.md, // between the parts inside a card
   tight: space.xs, // a title and its subtitle
+  tabBarClearance: 128, // room at the end of a tab's scroller, so the last row clears the floating tab bar
+  toastOffset: 72, // a toast sits this far above the bottom inset, over the tab bar
 } as const
 
 /** Radius grows with the object. */
@@ -160,6 +165,15 @@ export const size = {
   touch: 44, // the smallest thing a finger has to hit (Apple HIG, Material 48dp with hitSlop)
   control: { sm: 32, md: 44 }, // button heights
   iconButton: 36,
+  avatar: { xs: 22, sm: 26, md: 34, lg: 40, xl: 76 },
+  topBar: 52, // the bar every screen's title and close button sit in
+  tabBar: 64, // the floating dock
+  tile: 64, // a source's icon tile (ImportProgress)
+  stepMark: 32, // the numbered circle of an onboarding step
+  marker: 24, // a timeline event's circle
+  statusMark: 88, // the big circle on a result screen
+  radio: 20,
+  toggle: { width: 50, height: 30, knob: 26 },
   dot: { sm: 6, md: 8 }, // status and unread dots
   badge: 18,
   grabber: { width: 36, height: 4 },
@@ -195,9 +209,11 @@ export const type = {
   small: { fontSize: 13, lineHeight: 18, fontWeight: '400', letterSpacing: 0 },
   smallStrong: { fontSize: 13, lineHeight: 18, fontWeight: '600', letterSpacing: 0 }, // names over a card, chip labels
   caption: { fontSize: 12, lineHeight: 16, fontWeight: '500', letterSpacing: 0 },
+  captionStrong: { fontSize: 12, lineHeight: 16, fontWeight: '600', letterSpacing: 0 }, // chip labels, counts
   label: { fontSize: 11, lineHeight: 14, fontWeight: '600', letterSpacing: 1.2 }, // uppercase section labels
   sentence: { fontSize: 22, lineHeight: 29, fontWeight: '400', letterSpacing: -0.2 }, // serif: a promise on a card
   sentenceSmall: { fontSize: 17, lineHeight: 22, fontWeight: '400', letterSpacing: -0.1 }, // serif: a promise in a row
+  code: { fontSize: 30, lineHeight: 36, fontWeight: '700', letterSpacing: 4 }, // a pairing code read across to another screen
 } as const
 
 /** The variants set in the serif. Everything else is the platform sans. */
@@ -243,7 +259,7 @@ export const spring = {
 } as const
 
 /** Scales a press, a pop or a flight lands on. */
-export const scale = { pressed: 0.97, menuFrom: 0.95, popFrom: 0.8, swipeIconFrom: 0.65, swipeIconPeak: 1.1 } as const
+export const scale = { pressed: 0.97, menuFrom: 0.95, dialogFrom: 0.95, toastFrom: 0.96, popFrom: 0.8, popPeak: 1.1, swipeIconFrom: 0.65, swipeIconPeak: 1.1 } as const
 
 /** Gesture thresholds in points (and points per second), shared so every swipe commits at the same place. */
 export const gesture = {

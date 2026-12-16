@@ -11,15 +11,15 @@ export function QuietPile({ names, onPress }: { names: string[]; onPress?: () =>
   const t = useTheme()
   const firsts = [...new Set(names.map((n) => n.split(' ')[0]!))]
   return (
-    <View style={{ marginHorizontal: t.space.lg }}>
-      <Surface variant="outline" radius="xl" onPress={onPress} style={{ padding: t.space.md + 2 }}>
+    <View style={{ marginHorizontal: t.layout.gutter }}>
+      <Surface variant="outline" radius="xl" onPress={onPress} style={{ padding: t.space.lg }}>
         <Row gap="md">
           <Facepile names={names} size="sm" />
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, gap: t.layout.tight }}>
             <Text variant="bodyStrong">{names.length} quiet {names.length === 1 ? 'thing' : 'things'}</Text>
             <Text variant="small" tone="secondary" numberOfLines={1}>{firsts.slice(0, 3).join(', ')}{firsts.length > 3 ? ' and others' : ''}</Text>
           </View>
-          <Icon name="chevron-forward" size="lg" tone="tertiary" />
+          <Icon name="chevron-forward" size="md" tone="tertiary" />
         </Row>
       </Surface>
     </View>

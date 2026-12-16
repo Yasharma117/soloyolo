@@ -9,7 +9,7 @@ const word = (n: number) => WORDS[n] ?? String(n)
 const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1)
 
 /** The week in a sentence: "You closed five things. Two went quiet." Numbers as words, as in the greeting. */
-export function weekSentence(closed: number, quiet: number): string {
+function weekSentence(closed: number, quiet: number): string {
   const first = closed ? `You closed ${word(closed)} ${closed === 1 ? 'thing' : 'things'}.` : 'Nothing closed this week.'
   return quiet ? `${first} ${cap(word(quiet))} went quiet.` : first
 }
@@ -22,10 +22,10 @@ export function weekSentence(closed: number, quiet: number): string {
 export function WeekReview({ range, done, settled, quiet }: { /** "3 to 9 November" */ range: string; done: number; settled: number; quiet: number }) {
   const t = useTheme()
   return (
-    <View style={{ marginHorizontal: t.space.lg, borderRadius: t.radius.card + 2, overflow: 'hidden', borderWidth: 1, borderColor: t.color.surface,
+    <View style={{ marginHorizontal: t.layout.gutter, borderRadius: t.radius.card, overflow: 'hidden', borderWidth: t.stroke.thin, borderColor: t.color.surface,
                    shadowColor: t.color.shadow, ...t.shadow.card }}>
       <LinearGradient colors={[t.color.cardWarmFrom, t.color.cardWarmTo]} start={{ x: 0.9, y: 0.1 }} end={{ x: 0.1, y: 0.9 }} style={StyleSheet.absoluteFill} />
-      <View style={{ padding: t.space.lg, gap: t.space.lg }}>
+      <View style={{ padding: t.layout.cardPadding, gap: t.space.lg }}>
         <View style={{ gap: t.space.sm }}>
           <Text variant="label" tone="tertiary" upper>{range}</Text>
           <Text variant="headline" accessibilityRole="header">{weekSentence(done + settled, quiet)}</Text>

@@ -51,11 +51,11 @@ export default function All() {
   }
   return (
     <View style={{ flex: 1, backgroundColor: t.color.background }}>
-    <Animated.ScrollView showsVerticalScrollIndicator={false} onScroll={chrome.onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 130 }}>
+    <Animated.ScrollView showsVerticalScrollIndicator={false} onScroll={chrome.onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: t.layout.tabBarClearance }}>
       <Wash />
       <PageTitle title="All open" subtitle="Everything still open. Quiet ones are assumed done; swipe one left if it isn’t." />
       {error ? <InlineError title="We couldn’t load your promises." body={failBody(preview ? 'live' : mode)} onRetry={refresh} /> : null}
-      {every.length ? <View style={{ marginBottom: t.space.xs }}><ChipGroup scroll label="Show" options={options} value={filter} onChange={setFilter} /></View> : null}
+      {every.length ? <View style={{ marginTop: t.space.md }}><ChipGroup scroll label="Show" options={options} value={filter} onChange={setFilter} /></View> : null}
       {loading && !data && !error ? <View style={{ paddingTop: t.space.lg }}>{[0, 1, 2, 3, 4].map((i) => <RowSkeleton key={i} />)}</View> : null}
       {data ? <>
       <SectionLabel>{`On today · ${live.length}`}</SectionLabel>

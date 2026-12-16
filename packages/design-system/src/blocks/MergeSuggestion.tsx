@@ -13,12 +13,14 @@ export type MergePerson = { name: string; networks?: string[]; /** What tells th
 function Side({ p }: { p: MergePerson }) {
   const t = useTheme()
   return (
-    <View style={{ flex: 1, alignItems: 'center', gap: t.space.xs }}>
+    <View style={{ flex: 1, alignItems: 'center', gap: t.space.sm }}>
       <Avatar name={p.name} size="lg" />
-      <Text variant="bodyStrong" align="center" numberOfLines={2} style={{ marginTop: t.space.xs }}>{p.name}</Text>
-      {p.networks?.length ? <Row gap="xs">{p.networks.slice(0, 3).map((n) => <NetworkIcon key={n} network={n} size="sm" />)}</Row> : null}
-      {p.detail ? <Text variant="small" tone="secondary" align="center" numberOfLines={1}>{p.detail}</Text> : null}
-      {p.messages != null ? <Text variant="caption" tone="tertiary">{p.messages === 1 ? '1 message' : `${p.messages.toLocaleString()} messages`}</Text> : null}
+      <View style={{ alignItems: 'center', gap: t.space.xs }}>
+        <Text variant="bodyStrong" align="center" numberOfLines={2}>{p.name}</Text>
+        {p.networks?.length ? <Row gap="xs">{p.networks.slice(0, 3).map((n) => <NetworkIcon key={n} network={n} size="sm" />)}</Row> : null}
+        {p.detail ? <Text variant="small" tone="secondary" align="center" numberOfLines={1}>{p.detail}</Text> : null}
+        {p.messages != null ? <Text variant="caption" tone="tertiary">{p.messages === 1 ? '1 message' : `${p.messages.toLocaleString()} messages`}</Text> : null}
+      </View>
     </View>
   )
 }
@@ -33,18 +35,20 @@ export function MergeSuggestion({ a, b, reasons, onSame, onDifferent, busy }: {
 }) {
   const t = useTheme()
   return (
-    <View style={{ marginHorizontal: t.space.lg }}>
+    <View style={{ marginHorizontal: t.layout.gutter }}>
       <Surface style={{ gap: t.space.lg }}>
         <Row gap="sm" align="flex-start">
           <Side p={a} />
-          <View style={{ width: 32, height: 32, borderRadius: 16, marginTop: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: t.color.surfaceRaised }}>
+          {/* the link sits on the avatars' centre line: (40 avatar - 32 mark) / 2 */}
+          <View style={{ width: t.size.control.sm, height: t.size.control.sm, borderRadius: t.radius.pill, marginTop: t.space.xs, alignItems: 'center',
+                         justifyContent: 'center', backgroundColor: t.color.surfaceRaised }}>
             <Icon name="link-outline" size="md" tone="secondary" />
           </View>
           <Side p={b} />
         </Row>
         {reasons.length ? (
           <View style={{ gap: t.space.sm }}>
-            <Text variant="label" tone="tertiary" upper>Why soloyolo asks</Text>
+            <Text variant="label" tone="tertiary">Why soloyolo asks</Text>
             <Row gap="xs" wrap>{reasons.map((r) => <Chip key={r} label={r} />)}</Row>
           </View>
         ) : null}

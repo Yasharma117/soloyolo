@@ -1,7 +1,7 @@
 // The skeleton of a full screen: a header with an optional back button and a
 // title block, a scrolling body, and a footer that sticks to the bottom with the screen's one primary action.
 import type { ReactNode } from 'react'
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { IconButton } from '../components/Button/Button'
 import { Text } from '../components/Text/Text'
@@ -19,14 +19,14 @@ function Header({ title, subtitle, onBack, backIcon = 'chevron-back', large, tra
   const t = useTheme()
   const insets = useSafeAreaInsets()
   return (
-    <View style={{ paddingTop: insets.top + t.space.sm, paddingHorizontal: t.space.xl, paddingBottom: t.space.md, gap: t.space.md }}>
+    <View style={{ paddingTop: insets.top + t.space.sm, paddingHorizontal: t.layout.gutter, paddingBottom: t.space.md, gap: t.space.md }}>
       {onBack || trailing ? (
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginHorizontal: -t.space.xs }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           {onBack ? <IconButton icon={backIcon} label="Back" onPress={onBack} /> : <View />}
           {trailing}
         </View>
       ) : null}
-      <View style={{ gap: t.space.xs }}>
+      <View style={{ gap: t.layout.tight }}>
         <Text variant={large ? 'title' : 'heading'}>{title}</Text>
         {subtitle ? <Text variant="body" tone="secondary">{subtitle}</Text> : null}
       </View>
@@ -37,8 +37,8 @@ function Header({ title, subtitle, onBack, backIcon = 'chevron-back', large, tra
 
 function Body({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
   const t = useTheme()
-  if (!scroll) return <View style={{ flex: 1, gap: t.space.lg }}>{children}</View>
-  return <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: t.space.xxl, gap: t.space.lg }}>{children}</ScrollView>
+  if (!scroll) return <View style={{ flex: 1, gap: t.layout.sectionGap }}>{children}</View>
+  return <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: t.space.xxl, gap: t.layout.sectionGap }}>{children}</ScrollView>
 }
 
 /** Sticks to the bottom above the home indicator. Put one primary Button here; secondary actions above it. */
@@ -46,8 +46,8 @@ function Footer({ children }: { children: ReactNode }) {
   const t = useTheme()
   const insets = useSafeAreaInsets()
   return (
-    <View style={{ paddingHorizontal: t.space.xl, paddingTop: t.space.md, paddingBottom: Math.max(insets.bottom, t.space.lg), gap: t.space.sm,
-                   borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.color.border, backgroundColor: t.color.background }}>
+    <View style={{ paddingHorizontal: t.layout.gutter, paddingTop: t.space.md, paddingBottom: Math.max(insets.bottom, t.space.lg), gap: t.space.sm,
+                   borderTopWidth: t.stroke.hairline, borderTopColor: t.color.border, backgroundColor: t.color.background }}>
       {children}
     </View>
   )

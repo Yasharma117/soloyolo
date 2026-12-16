@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated'
 import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context'
+import { ease } from '../../motion'
 import { useTheme } from '../../theme'
 import { IconButton } from '../Button/Button'
 import { Overlay } from '../Overlay/Overlay'
@@ -36,28 +37,29 @@ export function BottomSheet({ open, onClose, title, subtitle, children, footer }
             {/* tap outside to close; the sheet's own X is the labelled Close */}
             <Pressable accessible={false} importantForAccessibility="no" style={{ flex: 1 }} onPress={onClose} />
           </Animated.View>
-          <Animated.View entering={SlideInDown.duration(t.motion.base + 60)}
+          <Animated.View entering={SlideInDown.duration(t.motion.slow).easing(ease.settle)}
                          accessibilityViewIsModal
                          style={{ maxHeight: height * 0.88, backgroundColor: t.color.background,
                                   borderTopLeftRadius: t.radius.card, borderTopRightRadius: t.radius.card }}>
-            <View style={{ alignSelf: 'center', width: 36, height: 5, borderRadius: 3, backgroundColor: t.color.border, marginTop: t.space.sm }} />
-            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: t.space.md, paddingHorizontal: t.space.xl,
+            <View style={{ alignSelf: 'center', width: t.size.grabber.width, height: t.size.grabber.height, borderRadius: t.radius.pill,
+                           backgroundColor: t.color.border, marginTop: t.space.sm }} />
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: t.space.md, paddingHorizontal: t.layout.cardPadding,
                            paddingTop: t.space.md, paddingBottom: t.space.lg }}>
-              <View style={{ flex: 1, gap: t.space.xs }}>
-                <Text variant="heading" style={{ fontSize: 20, lineHeight: 26 }} accessibilityRole="header">{title}</Text>
+              <View style={{ flex: 1, gap: t.layout.tight }}>
+                <Text variant="headingSmall" accessibilityRole="header">{title}</Text>
                 {subtitle ? <Text variant="body" tone="secondary">{subtitle}</Text> : null}
               </View>
               <IconButton icon="close" label="Close" onPress={onClose} />
             </View>
             {children ? (
-              <ScrollView showsVerticalScrollIndicator={false} style={{ flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: t.space.xl, paddingBottom: footer ? t.space.lg : bottom, gap: t.space.lg }}
+              <ScrollView showsVerticalScrollIndicator={false} style={{ flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: t.layout.cardPadding, paddingBottom: footer ? t.space.lg : bottom, gap: t.space.lg }}
                           keyboardShouldPersistTaps="handled" bounces={false}>
                 {children}
               </ScrollView>
             ) : null}
             {footer ? (
-              <View style={{ paddingHorizontal: t.space.xl, paddingTop: t.space.md, paddingBottom: bottom, gap: t.space.sm,
-                             borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.color.border }}>
+              <View style={{ paddingHorizontal: t.layout.cardPadding, paddingTop: t.space.md, paddingBottom: bottom, gap: t.space.sm,
+                             borderTopWidth: t.stroke.hairline, borderTopColor: t.color.border }}>
                 {footer}
               </View>
             ) : null}

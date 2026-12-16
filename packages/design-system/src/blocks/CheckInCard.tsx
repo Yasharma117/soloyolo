@@ -1,20 +1,21 @@
-import { Pressable, StyleSheet, View } from 'react-native'
+import { View } from 'react-native'
 import Animated, { useReducedMotion, withTiming, type EntryAnimationsValues } from 'react-native-reanimated'
 import { Button } from '../components/Button/Button'
 import { Icon } from '../components/Icon/Icon'
 import { Text } from '../components/Text/Text'
+import { Press } from '../motion'
 import { useTheme } from '../theme'
 import { withoutName } from './PromiseSentence'
 import { ago, type PromiseItem } from './types'
 
 const lower = (s: string) => (s.length > 1 && s[1] === s[1]!.toLowerCase() ? s[0]!.toLowerCase() + s.slice(1) : s)
 
-// The next card rises 12 points into place. Only position moves, never opacity: on an Android with animations off a
-// layout animation can stop at its first frame, and a fade that stops there leaves the card blank (seen on the CI emulator).
-const rise = (ms: number) => (values: EntryAnimationsValues) => {
+// The next card rises into place. Only position moves, never opacity: on an Android with animations off a layout
+// animation can stop at its first frame, and a fade that stops there would leave the card blank.
+const rise = (ms: number, by: number) => (values: EntryAnimationsValues) => {
   'worklet'
   void values
-  return { initialValues: { transform: [{ translateY: 12 }] }, animations: { transform: [{ translateY: withTiming(0, { duration: ms }) }] } }
+  return { initialValues: { transform: [{ translateY: by }] }, animations: { transform: [{ translateY: withTiming(0, { duration: ms }) }] } }
 }
 
 export type CheckInAction = { label: string; onPress: () => void }
@@ -38,50 +39,51 @@ export function CheckInCard({ item, waiting = 0, yes, no, onSkip }: {
 }) {
   const t = useTheme()
   const first = item.name.split(' ')[0]!
-  const card = { backgroundColor: t.color.surface, borderRadius: t.radius.card, borderWidth: StyleSheet.hairlineWidth, borderColor: t.color.border,
+  const card = { backgroundColor: t.color.surface, borderRadius: t.radius.card, borderWidth: t.stroke.hairline, borderColor: t.color.border,
                  shadowColor: t.color.shadow, ...t.shadow.card }
   const behind = Math.min(2, waiting)
+  const peek = t.space.md // how far each card behind shows below the one in front, and how much narrower it is per side
   const reduced = useReducedMotion()
   // "Is Arjun still going to send Arjun the link" says the name twice: the question already has it
   const action = item.owner === 'me' ? lower(item.action) : withoutName(lower(item.action), item.name)
   return (
-    <View style={{ marginHorizontal: t.space.lg, paddingBottom: behind * 10 }}>
+    <View style={{ marginHorizontal: t.layout.gutter, paddingBottom: behind * peek }}>
       {/* the stack behind: each a little narrower and lower, as in the redesign */}
       {[2, 1].filter((i) => i <= behind).map((i) => (
-        <View key={i} pointerEvents="none" style={[card, { position: 'absolute', left: i * 10, right: i * 10, top: 0, bottom: (behind - i) * 10, opacity: 1 - i * 0.12 }]} />
+        <View key={i} pointerEvents="none" style={[card, { position: 'absolute', left: i * peek, right: i * peek, top: 0, bottom: (behind - i) * peek, opacity: 1 - i * 0.12 }]} />
       ))}
-      <Animated.View key={`${item.name}${item.action}`} entering={reduced ? undefined : rise(t.motion.base)}
-                     style={[card, { paddingHorizontal: t.space.lg, paddingBottom: t.space.lg }]}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: t.space.md,
-                       borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.color.border }}>
+      <Animated.View key={`${item.name}${item.action}`} entering={reduced ? undefined : rise(t.motion.base, t.space.md)}
+                     style={[card, { paddingHorizontal: t.layout.cardPadding, paddingBottom: t.layout.cardPadding, gap: t.space.lg }]}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: t.space.xs, paddingVertical: t.space.md,
+                       borderBottomWidth: t.stroke.hairline, borderBottomColor: t.color.border }}>
           <Icon name="sparkles" size="xs" tone="primary" />
-          <Text variant="small" style={{ fontWeight: '700' }}>Still on?</Text>
+          <Text variant="smallStrong">Still on?</Text>
           {onSkip ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Skip" onPress={onSkip} hitSlop={10} style={{ position: 'absolute', right: 0 }}>
+            <Press accessibilityRole="button" accessibilityLabel="Skip" onPress={onSkip} hitSlop={10} style={{ position: 'absolute', right: 0 }}>
               <Text variant="small" tone="tertiary">Skip</Text>
-            </Pressable>
+            </Press>
           ) : null}
         </View>
-        <View style={{ alignItems: 'center', gap: t.space.sm, paddingTop: t.space.lg, paddingBottom: t.space.lg }}>
-          <Text variant="heading" align="center" style={{ fontSize: 22, lineHeight: 28 }}>
+        <View style={{ alignItems: 'center', gap: t.space.sm }}>
+          <Text variant="heading" align="center">
             {item.owner === 'me' ? 'Are you still going to ' : `Is ${first} still going to `}
-            <Text variant="heading" tone="accent" style={{ fontSize: 22, lineHeight: 28 }}>{action}</Text>
+            <Text variant="heading" tone="accent">{action}</Text>
             ?
           </Text>
           {item.source_text ? (
             <Text variant="small" tone="tertiary" align="center" numberOfLines={2}>“{item.source_text}”</Text>
           ) : null}
         </View>
-        <View style={{ flexDirection: 'row', backgroundColor: t.color.background, borderRadius: t.radius.md + 2, borderWidth: StyleSheet.hairlineWidth,
-                       borderColor: t.color.border, marginBottom: t.space.lg }}>
+        <View style={{ flexDirection: 'row', backgroundColor: t.color.background, borderRadius: t.radius.lg, borderWidth: t.stroke.hairline,
+                       borderColor: t.color.border }}>
           {[['Said', `${ago(item.source_ts)} ago`], [item.owner === 'me' ? 'Owed to' : 'Owed by', first]].map(([label, value], i) => (
-            <View key={label} style={{ flex: 1, alignItems: 'center', paddingVertical: t.space.sm + 2, borderLeftWidth: i ? StyleSheet.hairlineWidth : 0, borderLeftColor: t.color.border }}>
-              <Text variant="caption" style={{ fontWeight: '700' }}>{label}</Text>
-              <Text variant="heading" style={{ fontSize: 22, lineHeight: 28 }}>{value}</Text>
+            <View key={label} style={{ flex: 1, alignItems: 'center', paddingVertical: t.space.md, borderLeftWidth: i ? t.stroke.hairline : 0, borderLeftColor: t.color.border }}>
+              <Text variant="caption" tone="secondary">{label}</Text>
+              <Text variant="headingSmall">{value}</Text>
             </View>
           ))}
         </View>
-        <View style={{ gap: t.space.xs + 2 }}>
+        <View style={{ gap: t.space.sm }}>
           <Button label={yes.label} variant="warm" onPress={yes.onPress} />
           <Button label={no.label} variant="soft" onPress={no.onPress} />
         </View>

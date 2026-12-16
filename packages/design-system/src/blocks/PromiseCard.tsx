@@ -19,8 +19,8 @@ export function Quote({ text }: { text?: string | null }) {
   if (!text) return null
   return (
     <Row gap="sm" align="stretch">
-      <View style={{ width: 2, borderRadius: 1, backgroundColor: t.color.border }} />
-      <Text variant="small" tone="secondary" numberOfLines={2} style={{ flex: 1, fontSize: 14, lineHeight: 19 }}>“{text}”</Text>
+      <View style={{ width: t.stroke.thick, borderRadius: t.radius.xs, backgroundColor: t.color.border }} />
+      <Text variant="small" tone="secondary" numberOfLines={2} style={{ flex: 1 }}>“{text}”</Text>
     </Row>
   )
 }
@@ -41,16 +41,16 @@ export function PromiseCard({ item, onPress, onDone, onDismiss, onSettle, onLong
   // opened the person like a tap. Once the hold activates, the gesture system cancels the card's press.
   const hold = useLongPressGesture({ minDuration: 350, enabled: !!onLongPress, runOnJS: true, onActivate: longPress })
   return (
-    <View ref={box} collapsable={false} style={{ marginHorizontal: t.space.lg, marginBottom: t.space.md + 2 }}>
+    <View ref={box} collapsable={false} style={{ marginHorizontal: t.layout.gutter, marginBottom: t.layout.cardGap }}>
       <SwipeRow radius={t.radius.card} onDragStart={swipe.dragStart}
                 trailing={onDone ? { label: 'Done', icon: 'checkmark', tone: 'success', onAction: onDone } : undefined}
                 leading={onDismiss ? { label: 'Not needed', icon: 'close', tone: 'neutralAction', onAction: onDismiss } : undefined}>
         <GestureDetector gesture={hold}>
         <View collapsable={false}>
-        <Surface onPress={swipe.tap} style={{ gap: t.space.md }}>
+        <Surface onPress={swipe.tap} style={{ gap: t.layout.stackGap }}>
           <Row gap="sm">
             <Avatar name={item.name} size="sm" />
-            <Text variant="small" style={{ fontWeight: '600', flexShrink: 1, fontSize: 14 }} numberOfLines={1}>{item.name}</Text>
+            <Text variant="smallStrong" style={{ flexShrink: 1 }} numberOfLines={1}>{item.name}</Text>
             {item.networks?.[0] ? <NetworkIcon network={item.networks[0]} /> : null}
             <Text variant="caption" tone="tertiary" style={{ marginLeft: 'auto' }}>{ago(item.source_ts)}</Text>
           </Row>

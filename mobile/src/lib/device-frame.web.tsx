@@ -1,3 +1,4 @@
+// ds-allow-file: web preview frame around the app, not app UI
 // The web build as a phone. On a phone or tablet the app fills the browser. On a desktop it sits in a
 // device-sized frame with that OS's status bar and home indicator drawn in, a device picker above, scaled to fit.
 import { useTheme } from '@soloyolo/design-system'
@@ -107,8 +108,8 @@ function Stage({ children }: { children: ReactNode }) {
             zoom: scale, width: device.width, height: device.height, position: 'relative', overflow: 'hidden',
             // contain: paint makes fixed-position layers (sheets, dialogs) fill the frame, like a real screen.
             contain: 'paint', cursor: 'none', backgroundColor: t.color.background,
-            border: `${BEZEL}px solid #111`, borderRadius: device.cutout === 'none' ? 38 : 54, boxSizing: 'content-box',
-            boxShadow: '0 30px 80px -20px rgba(0,0,0,0.35), 0 0 0 1px rgba(0,0,0,0.25)',
+            border: `${BEZEL}px solid ${t.color.deviceInk}`, borderRadius: device.cutout === 'none' ? 38 : 54, boxSizing: 'content-box',
+            boxShadow: `0 30px 80px -20px ${t.color.shadow}59, 0 0 0 1px ${t.color.shadow}40`, // 35% and 25% alpha
           } as CSSProperties}>
             <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRadius: device.cutout === 'none' ? 28 : 44 }}>
               <SafeAreaFrameContext.Provider value={{ x: 0, y: 0, width: device.width, height: device.height }}>
@@ -174,7 +175,7 @@ function StatusBar({ device }: { device: Device }) {
     return (
       <div style={{ ...base, alignItems: device.cutout === 'island' ? 'flex-end' : 'center', padding: device.cutout === 'island' ? '0 28px 8px' : '0 16px' }}>
         <span style={{ width: 64, fontSize: device.cutout === 'island' ? 15 : 13, fontWeight: 600 }}>{time}</span>
-        {device.cutout === 'island' && <span style={{ position: 'absolute', top: 10, left: '50%', width: 108, height: 30, marginLeft: -54, borderRadius: 999, background: '#000' }} />}
+        {device.cutout === 'island' && <span style={{ position: 'absolute', top: 10, left: '50%', width: 108, height: 30, marginLeft: -54, borderRadius: 999, background: t.color.deviceInk }} />}
         <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Signal /><Wifi /><Battery /></span>
       </div>
     )
@@ -185,7 +186,7 @@ function StatusBar({ device }: { device: Device }) {
       <span style={{ display: 'flex', alignItems: 'baseline', gap: 8, fontSize: 13, fontWeight: 500 }}>
         {time}<span style={{ fontSize: 11, color: t.color.textTertiary }}>{date}</span>
       </span>
-      <span style={{ position: 'absolute', top: 6, left: '50%', width: 16, height: 16, marginLeft: -8, borderRadius: 999, background: '#000' }} />
+      <span style={{ position: 'absolute', top: 6, left: '50%', width: 16, height: 16, marginLeft: -8, borderRadius: 999, background: t.color.deviceInk }} />
       <span style={{ display: 'flex', alignItems: 'center', gap: 6, transform: 'scale(0.85)' }}><Wifi /><Signal /><Battery /></span>
     </div>
   )

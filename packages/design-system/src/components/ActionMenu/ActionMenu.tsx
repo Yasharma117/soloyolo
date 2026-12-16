@@ -1,8 +1,8 @@
-import * as Haptics from 'expo-haptics'
 import { useEffect, useState, type ReactNode } from 'react'
-import { Platform, Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, { FadeIn, Keyframe } from 'react-native-reanimated'
 import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context'
+import { haptic, Press } from '../../motion'
 import { useTheme } from '../../theme'
 import { Icon, type IconName } from '../Icon/Icon'
 import { Overlay } from '../Overlay/Overlay'
@@ -35,13 +35,14 @@ export type ActionMenuProps = {
 
 // Grows from 95% like ConfirmDialog: it arrives, it doesn't explode. Only scale moves, never opacity: on an Android with
 // animations off a layout animation can stop at its first frame, and a fade stopped there leaves the menu invisible over
-// a scrim that eats every tap (the CI emulator's hold test saw the menu's window open with no menu in it). The scrim
-// fades on its own, beside the menu rather than around it, so a stalled fade can only leave the scrim clear.
-const arrive = (ms: number) => new Keyframe({ 0: { transform: [{ scale: 0.95 }] }, 100: { transform: [{ scale: 1 }] } }).duration(ms)
+// a scrim that eats every tap. The scrim fades on its own, beside the menu rather than around it, so a stalled fade can
+// only leave the scrim clear.
+const arrive = (ms: number, from: number) =>
+  new Keyframe({ 0: { transform: [{ scale: from }] }, 100: { transform: [{ scale: 1 }] } }).duration(ms)
 
 /**
- * What a long-press opens: the pressed thing lifted, and its actions under it, near the thumb. A light haptic on
- * open. Picking an action closes the menu first, so a sheet the action opens (ReasonSheet) doesn't stack on it.
+ * What a long-press opens: the pressed thing lifted, and its actions under it, near the thumb. A haptic on open.
+ * Picking an action closes the menu first, so a sheet the action opens (ReasonSheet) doesn't stack on it.
  */
 export function ActionMenu({ open, onClose, preview, groups, anchor }: ActionMenuProps) {
   const t = useTheme()
@@ -51,28 +52,32 @@ export function ActionMenu({ open, onClose, preview, groups, anchor }: ActionMen
   // lifted in place: the copy sits over the original; if the menu wouldn't fit under it, both move up just enough
   const gap = t.space.md
   const floor = screen - Math.max(insets.bottom, t.space.lg) - t.space.sm
-  const guess = menuH || groups.reduce((h, g) => h + g.length * 52 + 6, 0)
+  // before the first layout, estimate the menu from its rows and group gaps
+  const pad = t.layout.rowPaddingY
+  const rowH = t.type.bodyLarge.lineHeight + 2 * pad
+  const guess = menuH || groups.reduce((h, g, gi) => h + g.length * rowH + (gi ? t.space.sm : 0), 0)
   const ceiling = insets.top + t.space.sm
   // a preview taller than the room left above the actions is cut at the bottom, so the actions always stay on screen
   const room = Math.max(0, floor - ceiling - guess - gap)
   const shown = anchor ? Math.min(anchor.height, room) : 0
   const top = anchor ? Math.max(ceiling, Math.min(anchor.y, floor - guess - gap - shown)) : 0
   useEffect(() => {
-    if (open && Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {})
+    if (open) haptic.hold()
   }, [open])
   const list = (
-    <Animated.View entering={arrive(t.motion.fast)} accessibilityViewIsModal accessibilityRole="menu" onAccessibilityEscape={onClose}
+    <Animated.View entering={arrive(t.motion.fast, t.scale.menuFrom)} accessibilityViewIsModal accessibilityRole="menu" onAccessibilityEscape={onClose}
                    style={{ backgroundColor: t.color.surface, borderRadius: t.radius.xl, overflow: 'hidden', shadowColor: t.color.shadow, ...t.shadow.floating }}>
       {groups.map((g, gi) => (
-        <View key={gi} style={{ borderTopWidth: gi ? 6 : 0, borderTopColor: t.color.surfaceRaised }}>
+        <View key={gi}>
+          {gi ? <View style={{ height: t.space.sm, backgroundColor: t.color.surfaceRaised }} /> : null}
           {g.map((a, i) => (
-            <Pressable key={a.label} accessibilityRole="menuitem" onPress={() => { onClose(); a.onPress() }}
-                       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: t.space.md, paddingHorizontal: t.space.lg, paddingVertical: t.space.md + 2,
-                                                  backgroundColor: pressed ? t.color.surfaceRaised : 'transparent',
-                                                  borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: t.color.border })}>
+            <Press key={a.label} accessibilityRole="menuitem" onPress={() => { onClose(); a.onPress() }} pressScale={1}
+                   pressedStyle={{ backgroundColor: t.color.surfaceRaised }}
+                   style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.md, paddingHorizontal: t.space.lg, paddingVertical: pad,
+                            borderTopWidth: i ? t.stroke.hairline : 0, borderTopColor: t.color.border }}>
               <Icon name={a.icon} size="lg" tone={a.danger ? 'danger' : 'primary'} />
-              <Text variant="body" tone={a.danger ? 'danger' : 'primary'} style={{ fontSize: 16 }}>{a.label}</Text>
-            </Pressable>
+              <Text variant="bodyLarge" tone={a.danger ? 'danger' : 'primary'}>{a.label}</Text>
+            </Press>
           ))}
         </View>
       ))}
@@ -92,15 +97,15 @@ export function ActionMenu({ open, onClose, preview, groups, anchor }: ActionMen
             {scrim}
             {preview ? <View pointerEvents="none" style={{ position: 'absolute', top, left: 0, right: 0, height: shown, overflow: 'hidden' }}>{preview}</View> : null}
             <View onLayout={(e) => setMenuH(e.nativeEvent.layout.height)}
-                  style={{ position: 'absolute', top: top + shown + gap, left: t.space.lg, right: t.space.lg }}>
+                  style={{ position: 'absolute', top: top + shown + gap, left: t.layout.gutter, right: t.layout.gutter }}>
               {list}
             </View>
           </View>
         ) : (
-          <View style={{ flex: 1, justifyContent: 'flex-end', gap: t.space.md,
-                         paddingHorizontal: t.space.lg, paddingBottom: Math.max(insets.bottom, t.space.lg) + t.space.sm }}>
+          <View style={{ flex: 1, justifyContent: 'flex-end', gap,
+                         paddingHorizontal: t.layout.gutter, paddingBottom: Math.max(insets.bottom, t.space.lg) + t.space.sm }}>
             {scrim}
-            {preview ? <Animated.View entering={arrive(t.motion.base)} pointerEvents="none" style={{ maxHeight: room, overflow: 'hidden' }}>{preview}</Animated.View> : null}
+            {preview ? <Animated.View entering={arrive(t.motion.base, t.scale.menuFrom)} pointerEvents="none" style={{ maxHeight: room, overflow: 'hidden' }}>{preview}</Animated.View> : null}
             {list}
           </View>
         )
