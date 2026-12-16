@@ -32,7 +32,9 @@ tags: [today]
           visible: "Snooze a day"
           timeout: 5000
           optional: true
-      - takeScreenshot: 18_after_hold
+      # one screenshot per try, so a later try doesn't overwrite the one that shows what went wrong
+      - evalScript: ${output.holdTry = (output.holdTry || 0) + 1}
+      - takeScreenshot: 18_after_hold_${output.holdTry}
 - takeScreenshot: 02_hold_tries
 - extendedWaitUntil:
     visible: "Snooze a day"

@@ -1,7 +1,7 @@
 // A person, Mesh-style: a sheet with their name and orb, a strip of actions, and three views.
 import {
   BottomSheet, Button, ConfirmDialog, EdgeRow, IconButton, InlineError, KeyValueList, NavList, NETWORK_NAME, NetworkIcon, OptionList, PersonHeader,
-  PromiseParts, PromiseRow, RowSkeleton, SectionCard, SectionLabel, Skeleton, SplitBar, Surface, Tabs, Text, TimelineEvent, TopBar, Wash, statusOf, useScrollChrome, useTheme, useToast, type Option,
+  PromiseParts, PromiseRow, RowSkeleton, SectionCard, SectionLabel, Skeleton, SplitBar, StatusScreen, Surface, Tabs, Text, TimelineEvent, TopBar, Wash, statusOf, useScrollChrome, useTheme, useToast, type Option,
 } from '@soloyolo/design-system'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
@@ -42,14 +42,20 @@ export default function PersonScreen() {
   const person = p.data
   const chrome = useScrollChrome()
   // pinned in the top bar, so it never scrolls away on a long timeline (back stays put)
-  const close = <IconButton icon="chevron-down" label="Close" onPress={() => (router.canGoBack() ? router.back() : router.replace('/people'))} />
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/people'))
+  const close = <IconButton icon="chevron-down" label="Close" onPress={leave} />
+  if (!person && p.missing) {
+    // a whole screen with nothing on it is a result, not an inline error
+    return <StatusScreen tone="info" title="This person isn’t in soloyolo."
+                         body="They may have been merged into someone else, or the link is old."
+                         primary={{ label: 'Open People', onPress: () => router.replace('/people') }}
+                         secondary={{ label: 'Close', onPress: leave }} />
+  }
   if (!person) {
     return (
       <View style={{ flex: 1, backgroundColor: t.color.background }}>
         <View style={{ paddingTop: 64, gap: t.space.xl }}>
-          {p.missing ? <InlineError title="This person isn’t in soloyolo." body="They may have been merged into someone else, or the link is old."
-                                    retryLabel="Open People" onRetry={() => router.replace('/people')} />
-            : p.error ? <InlineError title="We couldn’t load this person." body={failBody(mode)} onRetry={refresh} />
+          {p.error ? <InlineError title="We couldn’t load this person." body={failBody(mode)} onRetry={refresh} />
             : <View style={{ gap: t.space.md, paddingHorizontal: t.space.xl }}><Skeleton width="55%" height={28} /><Skeleton width="35%" height={12} />
                 <View style={{ marginHorizontal: -t.space.xl, marginTop: t.space.xl }}>{[0, 1, 2].map((i) => <RowSkeleton key={i} />)}</View></View>}
         </View>

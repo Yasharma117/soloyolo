@@ -44,7 +44,7 @@ export function PromiseParts({ item }: { item: PromiseItem }) {
   const t = useTheme()
   const first = item.name.split(' ')[0]!
   // "Arjun asked you to send Arjun the link": where the sentence already names them, the action says "them"
-  const action = leadNames(item) ? withoutName(lower(item.action), first) : lower(item.action)
+  const action = leadNames(item) ? withoutName(lower(item.action), item.name) : lower(item.action)
   const by = <Part n={2} words={item.due ? `by ${item.due}` : 'no date said'} />
   const who = <Part n={3} words={first} />
   // "send Rohan the scan ... for Rohan" says it twice: when the action names them, 03 is already in 01

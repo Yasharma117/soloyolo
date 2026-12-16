@@ -12,5 +12,5 @@ export class NotFound extends Error {
 export function failBody(mode: 'checking' | 'live' | 'demo', extra = ''): string {
   return mode === 'live'
     ? `soloyolo on your Mac didn’t answer. Check it’s running${extra}, then try again.`
-    : 'Something went wrong showing this. Try again.'
+    : 'This part of the app didn’t load. Try again, and if it keeps failing, close and reopen soloyolo.'
 }

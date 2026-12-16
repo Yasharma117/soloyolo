@@ -52,12 +52,16 @@ export function ActionMenu({ open, onClose, preview, groups, anchor }: ActionMen
   const gap = t.space.md
   const floor = screen - Math.max(insets.bottom, t.space.lg) - t.space.sm
   const guess = menuH || groups.reduce((h, g) => h + g.length * 52 + 6, 0)
-  const top = anchor ? Math.max(insets.top + t.space.sm, Math.min(anchor.y, floor - guess - gap - anchor.height)) : 0
+  const ceiling = insets.top + t.space.sm
+  // a preview taller than the room left above the actions is cut at the bottom, so the actions always stay on screen
+  const room = Math.max(0, floor - ceiling - guess - gap)
+  const shown = anchor ? Math.min(anchor.height, room) : 0
+  const top = anchor ? Math.max(ceiling, Math.min(anchor.y, floor - guess - gap - shown)) : 0
   useEffect(() => {
     if (open && Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {})
   }, [open])
   const list = (
-    <Animated.View entering={arrive(t.motion.fast)} accessibilityViewIsModal accessibilityRole="menu"
+    <Animated.View entering={arrive(t.motion.fast)} accessibilityViewIsModal accessibilityRole="menu" onAccessibilityEscape={onClose}
                    style={{ backgroundColor: t.color.surface, borderRadius: t.radius.xl, overflow: 'hidden', shadowColor: t.color.shadow, ...t.shadow.floating }}>
       {groups.map((g, gi) => (
         <View key={gi} style={{ borderTopWidth: gi ? 6 : 0, borderTopColor: t.color.surfaceRaised }}>
@@ -86,9 +90,9 @@ export function ActionMenu({ open, onClose, preview, groups, anchor }: ActionMen
         anchor ? (
           <View style={{ flex: 1 }}>
             {scrim}
-            {preview ? <View pointerEvents="none" style={{ position: 'absolute', top, left: 0, right: 0 }}>{preview}</View> : null}
+            {preview ? <View pointerEvents="none" style={{ position: 'absolute', top, left: 0, right: 0, height: shown, overflow: 'hidden' }}>{preview}</View> : null}
             <View onLayout={(e) => setMenuH(e.nativeEvent.layout.height)}
-                  style={{ position: 'absolute', top: top + anchor.height + gap, left: t.space.lg, right: t.space.lg }}>
+                  style={{ position: 'absolute', top: top + shown + gap, left: t.space.lg, right: t.space.lg }}>
               {list}
             </View>
           </View>
@@ -96,7 +100,7 @@ export function ActionMenu({ open, onClose, preview, groups, anchor }: ActionMen
           <View style={{ flex: 1, justifyContent: 'flex-end', gap: t.space.md,
                          paddingHorizontal: t.space.lg, paddingBottom: Math.max(insets.bottom, t.space.lg) + t.space.sm }}>
             {scrim}
-            {preview ? <Animated.View entering={arrive(t.motion.base)} pointerEvents="none">{preview}</Animated.View> : null}
+            {preview ? <Animated.View entering={arrive(t.motion.base)} pointerEvents="none" style={{ maxHeight: room, overflow: 'hidden' }}>{preview}</Animated.View> : null}
             {list}
           </View>
         )

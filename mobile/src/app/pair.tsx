@@ -62,6 +62,9 @@ export default function Pair() {
   // Leaving the first-launch screen any other way (Android's back) means "not now": that's the demo, so remember it,
   // or every link to an unknown page (which opens Today) brings Connect back.
   useEffect(() => () => { void demoIfUndecided() }, [])
+  // Until the saved connection is read (a few milliseconds), we can't tell first launch from a returning visit,
+  // so draw nothing rather than a header whose back button would appear a moment later.
+  if (!conn.loaded) return <View style={{ flex: 1, backgroundColor: t.color.background }} />
   return (
     <Screen>
       <Screen.Header title="Connect to soloyolo" subtitle="Pair this phone with soloyolo on your own computer." onBack={back} />

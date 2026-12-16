@@ -43,7 +43,7 @@ export function CheckInCard({ item, waiting = 0, yes, no, onSkip }: {
   const behind = Math.min(2, waiting)
   const reduced = useReducedMotion()
   // "Is Arjun still going to send Arjun the link" says the name twice: the question already has it
-  const action = item.owner === 'me' ? lower(item.action) : withoutName(lower(item.action), first)
+  const action = item.owner === 'me' ? lower(item.action) : withoutName(lower(item.action), item.name)
   return (
     <View style={{ marginHorizontal: t.space.lg, paddingBottom: behind * 10 }}>
       {/* the stack behind: each a little narrower and lower, as in the redesign */}

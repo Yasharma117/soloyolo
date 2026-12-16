@@ -122,11 +122,13 @@ jobs:
       - name: Print the hold flow's record and screenshots
         if: failure()
         run: |
-          for f in $(find maestro-out/debug -name 'commands-*' 2>/dev/null | grep -i hold); do
+          # read names with -print0: Maestro names folders after flows, and those have spaces
+          find maestro-out/debug -name 'commands-*' -print0 2>/dev/null | while IFS= read -r -d '' f; do
+            case "$f" in *[Hh]old*) ;; *) continue ;; esac
             echo "=== $f"; python3 -c 'import json,sys; [print(c.get("command",{}).keys(), c.get("metadata",{}).get("status"), c.get("metadata",{}).get("error",{}) and c["metadata"]["error"].get("message")) for c in json.load(open(sys.argv[1]))]' "$f" || cat "$f" | head -c 4000
           done
           command -v convert >/dev/null || sudo apt-get install -y -qq imagemagick >/dev/null 2>&1 || true
-          for f in $(find maestro-out/screenshots -name '18_after_hold*.png' -o -name '02_hold_tries*.png' 2>/dev/null | sort); do
+          find maestro-out/screenshots \( -name '18_after_hold*.png' -o -name '02_hold_tries*.png' \) -print0 2>/dev/null | sort -z | while IFS= read -r -d '' f; do
             echo "=== IMG $(basename "$f")"
             if command -v convert >/dev/null; then convert "$f" -resize 360x -colors 64 png:- | base64 -w0; else base64 -w0 "$f"; fi
             echo; echo "=== END"
