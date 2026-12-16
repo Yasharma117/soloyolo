@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
-import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown } from 'react-native-reanimated'
+import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated'
 import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTheme } from '../../theme'
 import { IconButton } from '../Button/Button'
@@ -31,11 +31,12 @@ export function BottomSheet({ open, onClose, title, subtitle, children, footer }
     <Overlay open={open} onClose={onClose}>
       {open ? (
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end' }}>
-          <Animated.View entering={FadeIn.duration(t.motion.fast)} exiting={FadeOut.duration(t.motion.fast)}
+          <Animated.View entering={FadeIn.duration(t.motion.fast)}
                          style={[StyleSheet.absoluteFill, { backgroundColor: t.color.scrim }]}>
-            <Pressable accessibilityLabel="Close" style={{ flex: 1 }} onPress={onClose} />
+            {/* tap outside to close; the sheet's own X is the labelled Close */}
+            <Pressable accessible={false} importantForAccessibility="no" style={{ flex: 1 }} onPress={onClose} />
           </Animated.View>
-          <Animated.View entering={SlideInDown.duration(t.motion.base + 60)} exiting={SlideOutDown.duration(t.motion.base)}
+          <Animated.View entering={SlideInDown.duration(t.motion.base + 60)}
                          accessibilityViewIsModal
                          style={{ maxHeight: height * 0.88, backgroundColor: t.color.background,
                                   borderTopLeftRadius: t.radius.card, borderTopRightRadius: t.radius.card }}>

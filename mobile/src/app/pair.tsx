@@ -7,7 +7,7 @@ import { Button, InlineError, Loader, NavList, Row, Screen, SectionCard, Stack, 
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
-import { chooseDemo, disconnect, pair, useConnection, useMode } from '../lib/api'
+import { chooseDemo, demoIfUndecided, disconnect, pair, useConnection, useMode } from '../lib/api'
 import { normalizeUrl } from '../lib/connection'
 
 const STEPS = [
@@ -55,7 +55,16 @@ export default function Pair() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.url, params.code])
 
-  const back = router.canGoBack() ? router.back : undefined
+  // First launch, nothing chosen yet: this screen is a choice (connect, or try the demo), so there's no back button.
+  // Otherwise back is always shown, so it never pops in a moment after the screen opens and shifts every field down.
+  const gate = !conn.paired && !conn.demoChosen
+  const back = gate ? undefined : () => (router.canGoBack() ? router.back() : router.replace('/'))
+  // Leaving the first-launch screen any other way (Android's back) means "not now": that's the demo, so remember it,
+  // or every link to an unknown page (which opens Today) brings Connect back.
+  useEffect(() => () => { void demoIfUndecided() }, [])
+  // Until the saved connection is read (a few milliseconds), we can't tell first launch from a returning visit,
+  // so draw nothing rather than a header whose back button would appear a moment later.
+  if (!conn.loaded) return <View style={{ flex: 1, backgroundColor: t.color.background }} />
   return (
     <Screen>
       <Screen.Header title="Connect to soloyolo" subtitle="Pair this phone with soloyolo on your own computer." onBack={back} />
@@ -88,7 +97,7 @@ export default function Pair() {
             <TextField label="Code" value={code} onChangeText={setCode} placeholder="ABCD-EFGH" autoCapitalize="characters" autoComplete="off"
                        hint="Works once, for 10 minutes." />
             {error ? <View style={{ marginHorizontal: -t.space.lg }}><InlineError title="Couldn’t connect." body={error} /></View> : null}
-            <Button label="Connect" variant="primary" loading={busy} disabled={!url.trim() || code.replace(/[^a-z0-9]/gi, '').length < 8}
+            <Button label={busy ? 'Connecting...' : 'Connect'} variant="primary" loading={busy} disabled={!url.trim() || code.replace(/[^a-z0-9]/gi, '').length < 8}
                     onPress={() => connect(url, code)} />
           </Stack>
         </SectionCard>

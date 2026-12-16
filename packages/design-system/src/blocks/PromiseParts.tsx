@@ -2,6 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient'
 import { View } from 'react-native'
 import { Text } from '../components/Text/Text'
 import { useTheme } from '../theme'
+import { leadNames, withoutName } from './PromiseSentence'
 import type { PromiseItem } from './types'
 
 const lower = (s: string) => (s.length > 1 && s[1] === s[1]!.toLowerCase() ? s[0]!.toLowerCase() + s.slice(1) : s)
@@ -42,7 +43,8 @@ const Gap = ({ words }: { words: string }) => <Text variant="sentence" tone="ter
 export function PromiseParts({ item }: { item: PromiseItem }) {
   const t = useTheme()
   const first = item.name.split(' ')[0]!
-  const action = lower(item.action)
+  // "Arjun asked you to send Arjun the link": where the sentence already names them, the action says "them"
+  const action = leadNames(item) ? withoutName(lower(item.action), item.name) : lower(item.action)
   const by = <Part n={2} words={item.due ? `by ${item.due}` : 'no date said'} />
   const who = <Part n={3} words={first} />
   // "send Rohan the scan ... for Rohan" says it twice: when the action names them, 03 is already in 01

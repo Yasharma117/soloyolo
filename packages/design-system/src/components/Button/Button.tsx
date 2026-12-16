@@ -31,7 +31,8 @@ export function Button({ label, onPress, variant = 'secondary', size = 'md', ico
       })}
     >
       {variant === 'warm' ? <LinearGradient colors={[t.color.warmFrom, t.color.warmTo]} start={{ x: 0.45, y: 0 }} end={{ x: 0.55, y: 1 }} style={StyleSheet.absoluteFill} /> : null}
-      {loading ? <ActivityIndicator size="small" color={variant === 'primary' ? t.color.onInverse : t.color.textSecondary} />
+      {/* the spinner takes the label's own color, so it reads on every fill (it was a faint grey dot on some) */}
+      {loading ? <ActivityIndicator size="small" color={variant === 'primary' ? t.color.onInverse : variant === 'warm' ? t.color.onWarm : variant === 'danger' ? t.color.dangerText : t.color.textPrimary} />
         : icon ? <Icon name={icon} size="md" tone={variant === 'primary' ? 'inverse' : 'primary'} /> : null}
       <Text variant={size === 'sm' ? 'small' : 'bodyStrong'} tone={textTone} style={[{ fontWeight: '600' }, variant === 'warm' && { color: t.color.onWarm }]}>{label}</Text>
     </Pressable>

@@ -11,8 +11,9 @@ function greeting(d: Date) {
   return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
 }
 
-/** The top of Today (Atoms): the date as a small label, then a serif greeting that says how much is owed. */
-export function TodayHeader({ count, now = new Date() }: { count: number | null; now?: Date }) {
+/** The top of Today (Atoms): the date as a small label, then a serif greeting that says how much is owed.
+ *  `failed`: the list didn't load, so the greeting says so instead of "reading your promises...". */
+export function TodayHeader({ count, failed, now = new Date() }: { count: number | null; failed?: boolean; now?: Date }) {
   const t = useTheme()
   const what = count === null ? '…' : WORDS[count] ?? `${count} things`
   const date = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
@@ -26,7 +27,9 @@ export function TodayHeader({ count, now = new Date() }: { count: number | null;
         </Row>
         <Text variant="headline">
           {greeting(now)},{'\n'}
-          {count === null
+          {count === null && failed
+            ? <Text variant="headline" tone="tertiary">your promises didn’t load.</Text>
+            : count === null
             ? <Text variant="headline" tone="tertiary">reading your promises...</Text>
             : <Text variant="headline" tone="tertiary">you have <Text variant="headline">{what}</Text> {count ? 'to do today.' : 'owed today.'}</Text>}
         </Text>

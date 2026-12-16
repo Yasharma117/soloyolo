@@ -1,10 +1,11 @@
-import { InlineError, PageTitle, PersonRow, RowSkeleton, SearchField, SectionLabel, TopBar, Wash, useScrollChrome, useTheme } from '@soloyolo/design-system'
+import { EmptyState, InlineError, PageTitle, PersonRow, RowSkeleton, SearchField, SectionLabel, TopBar, Wash, useScrollChrome, useTheme } from '@soloyolo/design-system'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useMemo, useState } from 'react'
 import { View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { refresh, useData } from '../../lib/api'
+import { refresh, useData, useMode } from '../../lib/api'
+import { failBody } from '../../lib/errors'
 import { isOpen, type PersonSummary } from '../../lib/types'
 
 export default function People() {
@@ -13,15 +14,19 @@ export default function People() {
   const router = useRouter()
   const [q, setQ] = useState('')
   const chrome = useScrollChrome()
+  const mode = useMode()
   const { state: preview } = useLocalSearchParams<{ state?: 'empty' | 'error' | 'loading' }>()
   const real = useData<PersonSummary[]>('/api/people')
   const { data, error, loading } = preview === 'loading' ? { data: null, error: null, loading: true }
     : preview === 'error' ? { data: null, error: 'preview', loading: false }
     : preview === 'empty' ? { data: [] as PersonSummary[], error: null, loading: false } : real
+  const term = q.trim()
   const list = useMemo(() => (data ?? [])
-    .filter((p) => !p.muted && (!q || p.name.toLowerCase().includes(q.toLowerCase())))
+    .filter((p) => !p.muted && (!term || p.name.toLowerCase().includes(term.toLowerCase())))
     .sort((a, b) => b.score - a.score)
-    .slice(0, 150), [data, q])
+    .slice(0, 150), [data, term])
+  // everyone is muted: the chats were read, so "no one here yet" would be wrong
+  const allMuted = !!data?.length && data.every((p) => p.muted)
   return (
     <View style={{ flex: 1, backgroundColor: t.color.background }}>
     <Animated.FlatList
@@ -34,12 +39,19 @@ export default function People() {
         <View>
           <Wash />
           <PageTitle title="People" subtitle="Everyone you talk to, closest first, with what you owe each other." />
-          {error ? <View style={{ marginTop: t.space.md }}><InlineError title="We couldn’t load your people." body="soloyolo on your Mac didn’t answer. Check it’s running, then try again." onRetry={refresh} /></View> : null}
+          {error ? <View style={{ marginTop: t.space.md }}><InlineError title="We couldn’t load your people." body={failBody(preview ? 'live' : mode)} onRetry={refresh} /></View> : null}
           <View style={{ paddingHorizontal: t.space.lg, marginTop: t.space.md + 2 }}><SearchField value={q} onChangeText={setQ} /></View>
-          <SectionLabel>{q ? 'Matches' : 'Closest first'}</SectionLabel>
+          {list.length || !data ? <SectionLabel>{term ? 'Matches' : 'Closest first'}</SectionLabel> : null}
           {loading && !data && !error ? [0, 1, 2, 3, 4, 5].map((i) => <RowSkeleton key={i} />) : null}
         </View>
       }
+      ListEmptyComponent={data && !error ? (
+        term
+          ? <EmptyState title={`No one called “${term}”.`} body="Check the spelling, or try a first name or a nickname." />
+          : allMuted
+            ? <EmptyState title="Everyone here is muted." body="Muted people stay off this list. You can unmute them under Muted on the Sources tab." />
+            : <EmptyState title="No one here yet." body="People show up once soloyolo has read your chats." />
+      ) : undefined}
       renderItem={({ item: p }) => (
         <PersonRow name={p.name} networks={p.networks} last={p.last}
                    youOwe={p.commitments.filter((x) => x.owner === 'me' && isOpen(x)).length}

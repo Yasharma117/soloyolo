@@ -3,10 +3,12 @@ import { CardSkeleton, EmptyState, InlineError, PromiseRow, Screen, SectionLabel
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { View } from 'react-native'
-import { refresh, useData } from '../lib/api'
+import { refresh, useData, useMode } from '../lib/api'
+import { failBody } from '../lib/errors'
 import { keyOf, type Item, type Week } from '../lib/types'
 
 export default function WeekScreen() {
+  const mode = useMode()
   const router = useRouter()
   const { state: preview } = useLocalSearchParams<{ state?: 'empty' | 'error' | 'loading' }>()
   const [openedAt] = useState(() => Date.now() / 1000) // the clock is read once, when the screen opens
@@ -26,7 +28,7 @@ export default function WeekScreen() {
     <Screen>
       <Screen.Header title="This week" subtitle="What closed in the last seven days, and what went quiet." onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       <Screen.Body>
-        {s.error ? <InlineError title="We couldn’t load this week." body="soloyolo on your Mac didn’t answer. Check it’s running and up to date, then try again." onRetry={refresh} /> : null}
+        {s.error ? <InlineError title="We couldn’t load this week." body={failBody(preview ? 'live' : mode, ' and up to date')} onRetry={refresh} /> : null}
         {s.loading && !w && !s.error ? <CardSkeleton /> : null}
         {w ? (
           <>
