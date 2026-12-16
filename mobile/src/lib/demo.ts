@@ -30,8 +30,8 @@ let PEOPLE: P[] = [
 ]
 
 let pairs: { a: number; b: number; score: number; reasons: string[] }[] = [
-  { a: 3, b: 10, score: 0.86, reasons: ['name: initial', 'context: northwind labs'] },
-  { a: 4, b: 11, score: 0.62, reasons: ['name: first name', 'context: weekend trek'] },
+  { a: 3, b: 10, score: 0.86, reasons: ['Same first name and initial', 'Both linked to Northwind Labs'] },
+  { a: 4, b: 11, score: 0.62, reasons: ['Same first name', 'Both linked to Weekend Trek'] },
 ]
 const merged: { id: number; gone: P; pair: (typeof pairs)[number] }[] = []
 // "Same person as...": pairs you picked, with what moved, so Undo can put it back

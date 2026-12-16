@@ -17,7 +17,7 @@ export function SplitBar({ parts }: { parts: Split[] }) {
     <View style={{ gap: t.space.sm }}>
       <View style={{ height: t.size.tile, flexDirection: 'row', borderRadius: t.radius.md, overflow: 'hidden', backgroundColor: t.color.surfaceRaised }}>
         {total ? parts.filter((p) => p.value).map((p) => (
-          <View key={p.label} style={{ flex: p.value, minWidth: 28 }}>
+          <View key={p.label} style={{ flex: p.value, minWidth: t.size.splitMin }}>
             {/* solid at the top, fading out at the foot, as in the redesign */}
             <LinearGradient colors={[t.color[p.color], t.color[p.color], t.color.surfaceRaised]} locations={[0, 0.66, 1.2]} style={StyleSheet.absoluteFill} />
             <Text variant="smallStrong" tone="onColor" style={{ position: 'absolute', right: t.space.sm, bottom: t.space.sm }}>{p.value}</Text>
@@ -26,13 +26,12 @@ export function SplitBar({ parts }: { parts: Split[] }) {
       </View>
       <View style={{ gap: t.space.xs }}>
         {parts.map((p) => (
-          <View key={p.label} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: t.space.md,
-                                       paddingVertical: t.space.sm, borderRadius: t.radius.sm, backgroundColor: t.color.surfaceRaised }}>
+          <View key={p.label} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
               <View style={{ width: t.size.dot.md, height: t.size.dot.md, borderRadius: t.radius.pill, backgroundColor: t.color[p.color] }} />
-              <Text variant="sentenceSmall" tone="secondary">{p.label}</Text>
+              <Text variant="body" tone="secondary">{p.label}</Text>
             </View>
-            <Text variant="body" tone="secondary">{p.value}</Text>
+            <Text variant="body">{p.value}</Text>
           </View>
         ))}
       </View>

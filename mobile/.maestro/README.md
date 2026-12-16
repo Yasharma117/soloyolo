@@ -1,6 +1,6 @@
 # End-to-end flows (Maestro)
 
-Thirteen flows that walk every screen, tab, swipe, sheet and state of the phone app, and screenshot each.
+Twenty-eight flows that walk every screen, tab, swipe, sheet and state of the phone app, and screenshot each.
 They run on the built-in demo (no soloyolo server needed), so the same names and promises show every time.
 
 | Flow | What it covers |

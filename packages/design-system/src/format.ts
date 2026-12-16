@@ -33,7 +33,7 @@ export function formatDate(ts: number, now = Date.now() / 1000): string {
 /** "4 min ago", "2 hours ago" under a day; the date after that. */
 export function formatRelative(ts: number, now = Date.now() / 1000): string {
   const s = Math.max(0, now - ts)
-  if (s < 60) return 'just now'
+  if (s < 60) return 'now'
   if (s < 3600) return `${Math.round(s / 60)} min ago`
   if (s < 86400) { const h = Math.round(s / 3600); return `${h} ${h === 1 ? 'hour' : 'hours'} ago` }
   return formatDate(ts, now)

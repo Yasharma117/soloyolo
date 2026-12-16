@@ -13,7 +13,7 @@ export function Chip({ label, tone = 'neutral' }: { label: string; tone?: ChipTo
   const t = useTheme()
   return (
     <View style={{ alignSelf: 'flex-start', paddingHorizontal: t.space.sm, paddingVertical: t.space.xs, borderRadius: t.radius.pill, backgroundColor: t.color[FILL[tone]] }}>
-      <Text variant="caption" tone={INK[tone]}>{label}</Text>
+      <Text variant="captionStrong" tone={INK[tone]}>{label}</Text>
     </View>
   )
 }

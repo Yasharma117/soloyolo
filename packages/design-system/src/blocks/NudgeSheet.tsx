@@ -4,11 +4,12 @@ import { BottomSheet } from '../components/BottomSheet/BottomSheet'
 import { Button } from '../components/Button/Button'
 import { OptionList } from '../components/OptionList/OptionList'
 import { TextField } from '../components/TextField/TextField'
-import { Text } from '../components/Text/Text'
 import { useTheme } from '../theme'
+import { saySentence } from './PromiseSentence'
 
-/** What a draft needs from a promise: who it's with, who owes it, what it is, and when it's due. */
-export type NudgeItem = { name: string; owner: 'me' | 'them'; action: string; due?: string | null }
+/** What a draft needs from a promise: who it's with, who owes it, what it is, and when it's due. `kind` only words the
+ *  sheet's subtitle ("Arjun asked you to" against "You said you'd"). */
+export type NudgeItem = { name: string; owner: 'me' | 'them'; action: string; due?: string | null; kind?: 'promise' | 'ask' }
 /** One ready message: a short label to pick it by, and the words that go in the chat. */
 export type NudgeDraft = { key: string; label: string; text: string }
 
@@ -126,7 +127,7 @@ export function NudgeSheet({ open, item, whatsapp, onWhatsApp, onShare, onClose 
   }
   const words = text.trim()
   return (
-    <BottomSheet open={open && !!item} onClose={onClose} title="Draft a message" subtitle={item?.action}
+    <BottomSheet open={open && !!item} onClose={onClose} title="Draft a message" subtitle={item ? saySentence({ ...item, kind: item.kind ?? 'promise' }) : undefined}
                  footer={(
                    <View style={{ gap: t.space.sm }}>
                      {whatsapp ? <Button label="Open in WhatsApp" variant="primary" icon="logo-whatsapp" disabled={!words} onPress={() => onWhatsApp(words)} /> : null}
@@ -137,8 +138,9 @@ export function NudgeSheet({ open, item, whatsapp, onWhatsApp, onShare, onClose 
         <View style={{ gap: t.space.lg }}>
           <OptionList label="Pick a message" value={pick} onChange={choose}
                       options={drafts.map((d) => ({ value: d.key, label: d.label, description: d.text }))} />
-          <TextField label="Your message" value={text} onChangeText={setText} multiline maxLength={600} />
-          <Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.space.md }}>Nothing is sent from soloyolo. You press Send yourself.</Text>
+          {/* the reassurance is the field's hint: one caption row with the count, on the field's edge */}
+          <TextField label="Your message" value={text} onChangeText={setText} multiline maxLength={600}
+                     hint="Nothing is sent from soloyolo. You press Send yourself." />
         </View>
       ) : null}
     </BottomSheet>

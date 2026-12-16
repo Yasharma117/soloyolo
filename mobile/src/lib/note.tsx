@@ -29,7 +29,7 @@ export function PersonNote({ personId, first }: { personId: number; first: strin
   return (
     <SectionCard title="Your note">
       <Stack pad="lg">
-        <TextField label="Note" multiline maxLength={MAX} value={text} placeholder={`Something to remember about ${first}`}
+        <TextField label="Note" bare multiline maxLength={MAX} value={text} placeholder={`Something to remember about ${first}`}
                    hint="Only you see this. It stays on your Mac and is never sent to Claude or any AI."
                    onChangeText={(v) => {
                      setText(v)

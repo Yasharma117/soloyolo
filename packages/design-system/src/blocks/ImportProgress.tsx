@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native'
 import Animated, { ReduceMotion, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSpring, withTiming } from 'react-native-reanimated'
 import { Icon, NetworkIcon } from '../components/Icon/Icon'
 import { RollingNumber } from '../components/RollingNumber/RollingNumber'
+import { SectionCard } from '../components/SectionCard/SectionCard'
 import { Text } from '../components/Text/Text'
 import { ease } from '../motion'
 import { useTheme } from '../theme'
@@ -45,7 +46,7 @@ function Stage({ stage: s, first }: { stage: ImportStage; first: boolean }) {
   const popped = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }))
   const muted = s.state === 'later'
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.md, paddingHorizontal: t.space.lg, paddingVertical: t.space.md,
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.md, paddingHorizontal: t.space.lg, paddingVertical: t.layout.rowPaddingY,
                    borderTopWidth: first ? 0 : t.stroke.hairline, borderTopColor: t.color.border }}>
       <Animated.View style={popped}>
         {s.state === 'now' ? <Ring /> : null}
@@ -58,7 +59,6 @@ function Stage({ stage: s, first }: { stage: ImportStage; first: boolean }) {
     </View>
   )
 }
-
 
 export type ImportStage = { label: string; state: StepState; /** What it found: "312", "4 promises". */ value?: string }
 
@@ -80,7 +80,7 @@ export function ImportProgress({ network, headline, detail, progress, stages, sk
   const count = COUNT.exec(headline)
   return (
     <View style={{ gap: t.space.xl }}>
-      <View style={{ alignItems: 'center', gap: t.space.md, paddingTop: t.space.lg, paddingHorizontal: t.layout.rowPaddingX }}>
+      <View style={{ alignItems: 'center', gap: t.space.md, paddingTop: t.space.lg, paddingHorizontal: t.layout.gutter }}>
         <View style={{ width: t.size.tile, height: t.size.tile, borderRadius: t.radius.xl, alignItems: 'center', justifyContent: 'center', backgroundColor: t.color.surface,
                        shadowColor: t.color.shadow, ...t.shadow.card }}>
           <NetworkIcon network={network} size="xxl" />
@@ -89,16 +89,14 @@ export function ImportProgress({ network, headline, detail, progress, stages, sk
                : <Text variant="headline" align="center" accessibilityLiveRegion="polite">{headline}</Text>}
         {detail ? <Text variant="body" tone="secondary" align="center">{detail}</Text> : null}
         <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}
-              style={{ alignSelf: 'stretch', height: t.size.progress, borderRadius: t.radius.xs, backgroundColor: t.color.surfaceRaised, overflow: 'hidden', marginTop: t.space.xs }}>
+              style={{ alignSelf: 'stretch', height: t.size.progress, borderRadius: t.radius.xs, backgroundColor: t.color.surfaceRaised, overflow: 'hidden' }}>
           <Animated.View style={[{ height: t.size.progress, borderRadius: t.radius.xs, backgroundColor: t.color.inverse }, fill]} />
         </View>
       </View>
-      {/* grouped like a SectionCard, so it sits on the gutter with the screen's other groups */}
-      <View style={{ marginHorizontal: t.layout.gutter, backgroundColor: t.color.surface, borderRadius: t.radius.xl, borderWidth: t.stroke.hairline,
-                     borderColor: t.color.border, overflow: 'hidden' }}>
+      <SectionCard>
         {stages.map((s, i) => <Stage key={s.label} stage={s} first={!i} />)}
-      </View>
-      {skipped ? <Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.layout.rowPaddingX }}>{skipped}</Text> : null}
+      </SectionCard>
+      {skipped ? <Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.layout.gutter }}>{skipped}</Text> : null}
     </View>
   )
 }

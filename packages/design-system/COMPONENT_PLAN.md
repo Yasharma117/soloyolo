@@ -31,5 +31,4 @@ Skeleton states per block · reduced-motion variants · haptics map · Dynamic T
 
 ## Not doing
 - A second accent color. Status colors live only on their swipe actions.
-- Custom fonts. The platform faces load instantly and look native; the serif is the platform's own.
 - Illustrations. Orbs and the dot grid are the only decoration.

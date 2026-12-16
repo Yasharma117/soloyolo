@@ -30,10 +30,9 @@ export function Toggle({ value, onChange, label, disabled }: { value: boolean; o
   }
   return (
     <Press accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: value, disabled }} aria-checked={value} disabled={disabled}
-           onPress={flip} hitSlop={8} style={{ opacity: disabled ? t.opacity.disabled : 1 }}>
+           onPress={flip} hitSlop={t.space.sm} style={{ opacity: disabled ? t.opacity.disabled : 1 }}>
       <Animated.View style={[{ width: W, height: H, borderRadius: t.radius.pill, padding: inset, borderWidth: edge, borderColor: t.color.border }, track]}>
-        <Animated.View style={[{ width: KNOB, height: KNOB, borderRadius: t.radius.pill, shadowColor: t.color.shadow, shadowOpacity: 0.18, shadowRadius: 3,
-                                 shadowOffset: { width: 0, height: 1 }, elevation: 2 }, knob]} />
+        <Animated.View style={[{ width: KNOB, height: KNOB, borderRadius: t.radius.pill, ...t.shadow.control, shadowColor: t.color.shadow }, knob]} />
       </Animated.View>
     </Press>
   )

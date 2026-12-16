@@ -94,7 +94,7 @@ def merges(store, nets: dict[int, list[str]]) -> list[dict]:
             "SELECT address FROM handle WHERE person_id = ? ORDER BY network LIMIT 1", (pid,)).fetchone()
         count = store.conn.execute("SELECT COUNT(*) FROM message WHERE person_id = ?", (pid,)).fetchone()[0]
         return dict(id=pid, name=name, networks=nets.get(pid, []), messages=count, detail=detail[0] if detail else None)
-    return [dict(a=who(a), b=who(b), score=score, reasons=json.loads(reasons)) for a, b, score, reasons in store.conn.execute(
+    return [dict(a=who(a), b=who(b), score=score, reasons=[identity.plain_reason(r) for r in json.loads(reasons)]) for a, b, score, reasons in store.conn.execute(
         "SELECT a, b, score, reasons FROM merge_suggestion WHERE state = 'open' ORDER BY score DESC, at DESC").fetchall()]
 
 

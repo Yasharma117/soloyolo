@@ -38,7 +38,7 @@ export function EdgeRow({ from, to, kind, note, quote, ts, onPress, first }: {
         </Text>
         {note ? <Text variant="small" tone="secondary">{note[0]!.toUpperCase() + note.slice(1)}</Text> : null}
       </View>
-      <Quote text={quote?.slice(0, 160)} />
+      <Quote text={quote} />
     </Press>
   )
 }

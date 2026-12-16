@@ -17,7 +17,7 @@ export function ChipGroup<T extends string>({ options, value, onChange, scroll, 
     const on = o.value === value
     return (
       <Press key={o.value} accessibilityRole="radio" accessibilityState={{ selected: on, disabled: o.disabled }} disabled={o.disabled}
-             onPress={() => onChange(o.value)} hitSlop={t.space.xs}
+             onPress={() => onChange(o.value)} hitSlop={{ top: t.space.sm, bottom: t.space.sm, left: t.space.xs, right: t.space.xs }}
              style={{
                flexDirection: 'row', alignItems: 'center', gap: t.space.xs, height: t.size.control.sm, paddingHorizontal: t.space.md, borderRadius: t.radius.pill,
                backgroundColor: on ? t.color.inverse : t.color.surface, borderWidth: on ? 0 : t.stroke.hairline, borderColor: t.color.border,

@@ -1,5 +1,7 @@
 # soloyolo design system
 
+The full design reference and principles are in [docs/DESIGN-SYSTEM.md](../../docs/DESIGN-SYSTEM.md).
+
 `@soloyolo/design-system`: the tokens, components and blocks every soloyolo screen is built from. React Native,
 so one system serves iOS, Android and the web build. The app imports from here and nowhere else for its look;
 lint fails the build when a screen goes around it.
@@ -39,7 +41,7 @@ Plain, warm, specific. The app talks like a friend who remembers, not a task man
 | Destructive button | Repeat the object, never Yes or Confirm | Unlink WhatsApp · Mute chat |
 | Dialog title | Verb and object; a question only when it destroys something | Unlink WhatsApp? |
 | Toast | Object and state, no exclamation | Chat muted · Marked done |
-| Error | Name the object, the problem, the next step. Never "Something went wrong" | We couldn't read this file. Export it again as JSON, then try once more. |
+| Error | Name the object, the problem, the next step. Never "Something went wrong" | Couldn't read this file. Export it again as JSON, then try once more. |
 | Banner | State, then its impact, one sentence each | WhatsApp isn't syncing. New promises won't show up until your Mac syncs again. |
 | Empty state | What isn't here, then what happens next | Nothing you said you'd do needs you today. |
 | Loading | What's happening, with three periods | Reading your chats... |
@@ -61,19 +63,26 @@ From the references the design was built on (Mobbin: Mesh, HEY, Atoms, Joi):
   `useDesignFonts()`), for what should read like writing, as in Atoms: screen titles (`display`, `title`), the
   greeting (`headline`) and promise sentences (`sentence`, `sentenceSmall`). Card headings, numbers and buttons
   stay sans (`heading`).
-- **Hierarchy from size and weight**, one step at a time: display (the date), title (a screen), heading (the
-  greeting), body, small, caption, label.
+- **Hierarchy from size and weight**, one step at a time: title (a screen), headline (the greeting), heading (a name or
+  a number), body, small, caption, label.
 - **Space on a 4-point grid** (`space.*`). Gaps between siblings come from the parent's `gap`, never from margins.
-- **Radius grows with the object:** 6 small chips, 10–14 fields and groups, 18 piles, 28 cards, pill for buttons and
-  the tab bar.
-- **Shadows are soft and warm** and only on things that float: cards (`shadow.card`) and the tab bar
-  (`shadow.floating`). Lists sit flat on the paper with hairline dividers.
+- **One page column.** Titles, labels, cards and row content all sit 20 from the edge (`layout.gutter`). Sections
+  are 24 apart (`layout.sectionGap`), cards 12 (`layout.cardGap`), with 20 inside a card and 16 inside a group.
+- **Radius grows with the object:** 10 strips, 14 fields, toasts and tiles, 18 grouped lists and piles, 28 cards,
+  sheets and dialogs, pill for buttons, chips and the tab bar.
+- **Shadows are soft and warm** and only on things that float: cards (`shadow.card`), the tab bar, menus and toasts
+  (`shadow.floating`), a toggle's knob (`shadow.control`). Lists sit flat on the paper with hairline dividers.
 - **People are gradient orbs** with initials, two hues picked from the name, so a person always looks the same.
 - **Texture once:** the dot grid behind Today's header, fading out. Nowhere else.
 - **Ambient light** (Atoms): `Wash` puts an amber glow at the top left and a lilac one at the right
   (`glowWarm`, `glowCool`), gone a quarter of the way down.
-- **Motion is quick and calm:** 160ms toasts, 220ms leaving cards, 400ms sheets. No bounce. Swipes follow the
-  finger 1:1 and confirm with a light haptic.
+- **Motion is quick and calm:** every value is a token (`motion`, `curve`, `spring`, `scale`, `gesture`). 100 ms
+  presses, 160 ms small things, 220 ms leaving cards and toasts, 400 ms sheets, nothing that answers a touch past
+  400 ms except the Done flight. Springs state `mass: 1`; no bounce on layout, a small pop only when a threshold
+  is crossed. Everything tappable is a `Press` (from `motion/`): it gives to 0.97 and springs back; full-width rows
+  tint instead (`pressScale={1}`). Swipes follow the finger 1:1 and tick once at the commit line (`haptic`).
+  Nothing enters from opacity 0 (Android with animations off can freeze it there), and reduced motion turns
+  movement off.
 
 ## Layers
 
@@ -114,9 +123,10 @@ screen keeps working. A whole screen that can't load is a `StatusScreen`.
 After an action that closes something without proof (Not needed), ask why with `ReasonSheet`: save first, ask
 second, Skip always there. Never put a reason in front of the action.
 
-**Screen chrome.** Every tab and full screen scrolls in an `Animated.ScrollView` with `useScrollChrome()`, starts with
-`<Wash />`, and ends with `<TopBar>`: clear at rest, filled with the title once content runs under it. Close and
-back buttons live in the TopBar so they never scroll away. While data loads, show `CardSkeleton`/`RowSkeleton`
+**Screen chrome.** Every tab and the person page scroll in an `Animated.ScrollView` with `useScrollChrome()`, start with
+`<Wash />`, and end with `<TopBar>`: clear at rest, filled with the title once content runs under it. Close and
+back buttons live in the TopBar so they never scroll away. Pushed task and form screens (welcome, import, pair,
+merges, week) use `Screen` instead. While data loads, show `CardSkeleton`/`RowSkeleton`
 at the size of what's coming, never a blank screen.
 
 Every screen and state is listed in the app at `/screens` (Sources → Every screen); add new routes there.
@@ -130,7 +140,9 @@ Every screen and state is listed in the app at `/screens` (Sources → Every scr
 - imports from inside the package (`@soloyolo/design-system/src/...`)
 - writes a hex or rgba color, or sets `fontFamily`
 
-`npm run check -w @soloyolo/design-system` fails when any color is written outside `src/tokens`.
+`npm run check -w @soloyolo/design-system` (`scripts/check.mjs`) fails, in the package and in `mobile/src`, on any raw
+color, type value, spacing, radius, border width or duration, and on arithmetic on a token. `// ds-allow: <reason>`
+excuses one line; colors have no escape hatch.
 
 ## Adding to it
 

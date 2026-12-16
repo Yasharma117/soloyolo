@@ -16,8 +16,6 @@ const LOOK: Record<Exclude<StatusTone, 'pending'>, { icon: IconName; fill: 'succ
 
 type Action = { label: string; onPress: () => void }
 
-/** The round mark above the title, and the loader's box when pending, so the title doesn't jump between them. */
-
 /** Title is the object and its state ("Chats imported", "Sync stopped"). Body is the outcome and, for errors, the next step. */
 export function StatusScreen({ tone, title, body, primary, secondary }: { tone: StatusTone; title: string; body?: string; primary?: Action; secondary?: Action }) {
   const t = useTheme()
@@ -26,6 +24,7 @@ export function StatusScreen({ tone, title, body, primary, secondary }: { tone: 
   return (
     <View style={{ flex: 1, backgroundColor: t.color.background, paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, t.space.lg) }}>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: t.space.xxl, gap: t.space.lg }}>
+        {/* the round mark, or the loader in a box of the same height when pending, so the title doesn't jump between them */}
         <FadeIn>
           {look ? (
             <View style={{ width: t.size.statusMark, height: t.size.statusMark, borderRadius: t.radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: t.color[look.fill] }}>

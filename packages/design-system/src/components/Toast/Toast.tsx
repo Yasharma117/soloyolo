@@ -27,7 +27,6 @@ export const useToast = () => useContext(Ctx)
 /** The orb in the toast's leading slot: the size that keeps the toast about as tall as a line of text. */
 const SLOT = 'sm' as const
 
-
 // It springs up into place, moving and growing but never fading in: on an Android with animations off a layout
 // animation can stop at its first frame, and a toast that starts transparent would never show. Leaving may fade.
 const arrive = (distance: number, settle: Theme['spring']['settle']) => (values: EntryAnimationsValues) => {
@@ -115,7 +114,7 @@ export function ToastProvider({ children, offset = layout.toastOffset }: { child
             </View>
           ) : label}
           {toast.undo && (
-            <Press accessibilityRole="button" hitSlop={10} onPress={() => { const u = toast.undo!; setToast(null); u() }}>
+            <Press accessibilityRole="button" hitSlop={t.space.md} onPress={() => { const u = toast.undo!; setToast(null); u() }}>
               <Text variant="bodyStrong" style={{ color: t.color.accent }}>Undo</Text>
             </Press>
           )}

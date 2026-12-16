@@ -5,18 +5,20 @@ import { ReasonChips } from '../components/Chip/Chip'
 import { ListRow } from '../components/ListRow/ListRow'
 import { ReviewStrip } from '../components/ReviewStrip/ReviewStrip'
 import { Row } from '../components/Stack/Stack'
-import { STATUS, StatusBadge, type Status } from '../components/StatusBadge/StatusBadge'
+import { StatusBadge, type Status } from '../components/StatusBadge/StatusBadge'
 import { SwipeRow, useSwipeTap, type SwipeAction } from '../components/SwipeRow/SwipeRow'
 import { Text } from '../components/Text/Text'
 import { formatBack } from '../format'
 import { useTheme } from '../theme'
 import { PromiseSentence } from './PromiseSentence'
-import { ago, type PromiseItem } from './types'
+import { agoText, type PromiseItem } from './types'
 
-/** A promise in a list. With `showPerson`, led by their avatar and name; without, by a state dot. A snoozed one says
- *  when it comes back ("back Thu 18"). */
-export function PromiseRow({ item, state, showPerson = true, highlighted, onPress, trailing, leading, onSettle, onShowDone, onShowSettled, onStillOpen }: {
+/** A promise in a list. With `showPerson`, led by their avatar and name; without, the sentence leads (the StatusBadge
+ *  under it carries the state, so there is no second dot). A snoozed one says when it comes back ("back Thu 18"). */
+export function PromiseRow({ item, state, showPerson = true, highlighted, divider, onPress, trailing, leading, onSettle, onShowDone, onShowSettled, onStillOpen }: {
   item: PromiseItem; state: Status; showPerson?: boolean; highlighted?: boolean; onPress?: () => void
+  /** The hairline under the row (ListRow's). Off on the last row of a group. */
+  divider?: boolean
   trailing?: SwipeAction; leading?: SwipeAction
   /** Confirms the suggestion when the item looks settled. */
   onSettle?: () => void
@@ -30,18 +32,17 @@ export function PromiseRow({ item, state, showPerson = true, highlighted, onPres
   const t = useTheme()
   const swipe = useSwipeTap(onPress)
   const closed = state === 'done' || state === 'not needed' || state === 'later'
-  // centred on the sentence's first line, which is where the row's words start when there's no name above them
-  const dot = <View style={{ width: t.size.dot.md, height: t.size.dot.md, borderRadius: t.radius.pill, marginTop: (t.type.sentenceSmall.lineHeight - t.size.dot.md) / 2,
-                             backgroundColor: state === 'quiet' ? t.color.border : t.color[STATUS[state].color] }} />
+  // a "due tomorrow" chip under the line already says when it's due, so the line doesn't say it twice
+  const dueChip = state === 'today' && !!item.reasons?.slice(0, 3).some((r) => /^(over)?due\b/i.test(r))
   return (
     <SwipeRow trailing={trailing} leading={leading} onDragStart={swipe.dragStart}>
-      <ListRow lead={showPerson ? <Avatar name={item.name} size="md" /> : dot} onPress={swipe.tap} highlighted={highlighted}
+      <ListRow lead={showPerson ? <Avatar name={item.name} size="md" /> : undefined} onPress={swipe.tap} highlighted={highlighted} divider={divider}
                title={showPerson ? item.name : undefined}>
         <PromiseSentence item={item} size="small" struck={closed} />
         <Row gap="sm">
           <StatusBadge status={state} />
           <Text variant="caption" tone="tertiary">
-            said {ago(item.source_ts)} ago{state === 'later' && item.snoozed_until ? ` · ${formatBack(item.snoozed_until)}` : item.due ? ` · due ${item.due}` : ''}
+            said {agoText(item.source_ts)}{state === 'later' && item.snoozed_until ? ` · ${formatBack(item.snoozed_until)}` : item.due && !dueChip ? ` · due ${item.due}` : ''}
           </Text>
         </Row>
         {state === 'done' && onShowDone ? <View style={{ alignSelf: 'flex-start', paddingTop: t.space.xs }}><Button label="Show me" size="sm" variant="soft" onPress={onShowDone} /></View> : null}

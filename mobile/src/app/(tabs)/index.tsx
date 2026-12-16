@@ -55,7 +55,7 @@ export default function Today() {
       <Wash />
       <TodayHeader count={s.data ? n : null} failed={!!s.error && !s.data} />
       {mode === 'demo' && (
-        <Row padX="xl" gap="xs" style={{ marginBottom: t.space.lg }}>
+        <Row gap="xs" style={{ paddingHorizontal: t.layout.gutter, marginBottom: t.space.lg }}>
           <Icon name="flask-outline" size="xs" tone="secondary" /><Chip label="Demo: made-up people" />
         </Row>
       )}
@@ -72,7 +72,7 @@ export default function Today() {
                   action={{ label: 'Read them', onPress: () => router.push('/welcome') }} />
         </View>
       ) : null}
-      {s.error ? <InlineError title="We couldn’t load today’s list." body={failBody(preview ? 'live' : mode)} onRetry={refresh} /> : null}
+      {s.error ? <InlineError title="Couldn’t load today’s list." body={failBody(preview ? 'live' : mode)} onRetry={refresh} /> : null}
       {s.loading && !s.data && !s.error ? <><CardSkeleton /><CardSkeleton /><CardSkeleton /></> : null}
       {today.map((it) => (
         <Animated.View key={keyOf(it)} {...gap}>
@@ -83,7 +83,7 @@ export default function Today() {
       {s.data && !n ? (
         <EmptyState title="Nothing you said you’d do needs you today." body="Older things are assumed done, unless someone chases you about them." />
       ) : null}
-      {n ? <Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.space.xl }}>Swipe left when it’s done, right if it’s not needed. Hold a card for more.</Text> : null}
+      {n ? <Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.layout.gutter }}>Swipe left when it’s done, right if it’s not needed. Hold a card for more.</Text> : null}
       {deck.length && s.data ? (
         <>
           <SectionLabel>{`Still on? · ${deck.length}`}</SectionLabel>

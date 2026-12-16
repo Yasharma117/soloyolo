@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 import { Icon } from '../components/Icon/Icon'
 import { Text } from '../components/Text/Text'
 import { TextField } from '../components/TextField/TextField'
+import { Press } from '../motion'
 import { useTheme } from '../theme'
 
 /**
@@ -26,6 +27,8 @@ export function KeywordField({ label, hint, words, onChange, suggestions = [], m
     if (next.length !== words.length) onChange(next)
     setDraft('')
   }
+  // a chip is 24 tall; the slop takes its target to 48, past size.touch
+  const slop = { top: t.space.md, bottom: t.space.md, left: t.space.xs, right: t.space.xs }
   const chip = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.space.xs, paddingHorizontal: t.space.sm,
                  paddingVertical: t.space.xs, borderRadius: t.radius.pill }
   const left = suggestions.filter((s) => !has(s))
@@ -36,19 +39,19 @@ export function KeywordField({ label, hint, words, onChange, suggestions = [], m
       {words.length || left.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm, paddingHorizontal: t.space.md }}>
           {words.map((w) => (
-            <Pressable key={w} accessibilityRole="button" accessibilityLabel={`Stop catching ${w}`} onPress={() => onChange(words.filter((x) => x !== w))}
-                       style={({ pressed }) => [chip, { backgroundColor: pressed ? t.color.surfaceRaised : t.color.accentSoft }]}>
+            <Press key={w} accessibilityRole="button" accessibilityLabel={`Stop catching ${w}`} hitSlop={slop} onPress={() => onChange(words.filter((x) => x !== w))}
+                   style={[chip, { backgroundColor: t.color.accentSoft }]} pressedStyle={{ backgroundColor: t.color.surfaceRaised }}>
               <Text variant="captionStrong" tone="accent">{w}</Text>
               <Icon name="close" size="xs" tone="accent" />
-            </Pressable>
+            </Press>
           ))}
           {words.length < max ? left.map((s) => (
-            <Pressable key={s} accessibilityRole="button" accessibilityLabel={`Catch ${s}`} onPress={() => keep(s)}
-                       style={({ pressed }) => [chip, { borderWidth: t.stroke.hairline, borderColor: t.color.border,
-                                                        backgroundColor: pressed ? t.color.surfaceRaised : t.color.surface }]}>
+            <Press key={s} accessibilityRole="button" accessibilityLabel={`Catch ${s}`} hitSlop={slop} onPress={() => keep(s)}
+                   style={[chip, { borderWidth: t.stroke.hairline, borderColor: t.color.border, backgroundColor: t.color.surface }]}
+                   pressedStyle={{ backgroundColor: t.color.surfaceRaised }}>
               <Icon name="add" size="xs" tone="secondary" />
               <Text variant="caption" tone="secondary">{s}</Text>
-            </Pressable>
+            </Press>
           )) : null}
         </View>
       ) : null}

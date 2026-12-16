@@ -702,6 +702,29 @@ def suggest(conn: sqlite3.Connection, threshold: float = 0.5) -> dict:
     return dict(stats)
 
 
+_KEY_WORDS = {"phone": "phone number", "email": "email", "linkedin": "LinkedIn profile", "instagram": "Instagram handle",
+              "x": "X handle", "instagram_id": "Instagram account", "x_id": "X account", "birthday": "birthday"}
+_NAME_WORDS = {"same": "Same name", "spelling": "Same name, spelled differently", "nickname": "Same name, or a short form of it",
+               "initial": "Same first name and initial", "same first name": "Same first name"}
+
+
+def plain_reason(code: str) -> str:
+    """A stored reason as a sentence for the "Same person?" card. Rows keep the short codes ("name: initial",
+    "context: acmepay") that stats count by; the app only ever shows this."""
+    head, _, rest = code.partition(": ")
+    if head == "name" and rest:
+        return _NAME_WORDS.get(rest, "Similar name")
+    if head == "context" and rest:
+        return "Both linked to " + " and ".join(" ".join(w.capitalize() for w in t.split()) for t in rest.split("/") if t)
+    m = re.fullmatch(r"(\w+) mentioned in a message matches", code)
+    if m:
+        return f"A message mentions the same {_KEY_WORDS.get(m[1], m[1])}"
+    m = re.fullmatch(r"same (\w+), but shared or conflicting", code)
+    if m:
+        return f"Same {_KEY_WORDS.get(m[1], m[1])}, but others share it or the details conflict"
+    return code[:1].upper() + code[1:]
+
+
 def accept(conn, a: int, b: int) -> int:
     kept, gone = sorted((a, b), key=lambda p: (-_count(conn, p), p))
     return merge(conn, kept, gone, "you", "you")

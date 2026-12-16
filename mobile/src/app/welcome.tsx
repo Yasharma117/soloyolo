@@ -3,7 +3,7 @@
 // then the password if one is set); the morning message is still paired on the Mac. Exports found in Downloads are read
 // from here (spike/setup.py), and so is reading the chats for promises, which says when it sends text to Claude.
 // With a soloyolo too old for /api/setup, each step shows what to run instead. ?state=new previews it with nothing set up.
-import { Banner, Button, ConfirmDialog, InlineError, QRCode, Loader, NavList, ReadTicks, Row, Stack, Text, NetworkIcon, OnboardingStep, PairingCode, Screen, SectionCard, StepHeader, Surface, TextField, formatCount, formatRelative, plural, useTheme, useToast, type StepState } from '@soloyolo/design-system'
+import { Banner, Button, ConfirmDialog, QRCode, Loader, NavList, ReadTicks, Row, Stack, Text, NetworkIcon, OnboardingStep, PairingCode, Screen, SectionCard, StepHeader, Surface, TextField, formatCount, formatRelative, plural, useTheme, useToast, type StepState } from '@soloyolo/design-system'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Platform, View } from 'react-native'
@@ -96,7 +96,7 @@ export default function Welcome() {
                         doneNote={has.whatsapp ? `${formatCount(has.whatsapp.messages)} messages read` : 'Linked. Your chats are coming in.'}
                         action={!setup ? check : wa?.state === 'code' || wa?.state === 'starting' ? undefined
                           : { label: 'Get code', onPress: () => act('whatsapp', { phone }), loading: asking, disabled: phone.replace(/\D/g, '').length < 8 }}>
-          {setup && wa?.state === 'error' && wa.message ? <View style={{ marginHorizontal: -t.space.lg }}><InlineError title="WhatsApp didn’t link." body={wa.message} /></View> : null}
+          {setup && wa?.state === 'error' && wa.message ? <Banner tone="danger" title="WhatsApp didn’t link" body={wa.message} /> : null}
           {setup && wa?.state === 'starting' ? <Loader label="Asking WhatsApp for a code..." /> : null}
           {setup && wa?.state === 'code' && wa.code ? <PairingCode code={wa.code} steps={ON_PHONE} /> : null}
           {setup && wa?.state !== 'code' && wa?.state !== 'starting' ? (
@@ -129,7 +129,7 @@ export default function Welcome() {
                       <Button label={showChats ? 'Hide each chat' : 'Show each chat'} variant="ghost" onPress={() => setShowChats(!showChats)} />
                     </>
                   ) : null}
-                  {read.state === 'error' ? <View style={{ marginHorizontal: -t.space.lg }}><InlineError title="Your chats weren’t read." body={read.message ?? 'Try again.'} /></View> : null}
+                  {read.state === 'error' ? <Banner tone="danger" title="Your chats weren’t read" body={read.message ?? 'Try again.'} /> : null}
                   {unread ? (
                     <>
                       <Text variant="body" tone="secondary">
@@ -172,7 +172,7 @@ export default function Welcome() {
                   </>
                 ) : (
                   <>
-                    {tg.state === 'error' && tg.message ? <View style={{ marginHorizontal: -t.space.lg }}><InlineError title="Telegram didn’t link." body={tg.message} /></View> : null}
+                    {tg.state === 'error' && tg.message ? <Banner tone="danger" title="Telegram didn’t link" body={tg.message} /> : null}
                     <Text variant="body" tone="secondary">soloyolo reads your one-to-one Telegram chats too. It never sends or marks anything read.</Text>
                     <TextField label="Your Telegram number" value={tgPhone} onChangeText={setTgPhone} placeholder="919800000000" keyboardType="phone-pad" hint="With the country code." />
                     <Button label="Get code" variant="primary" loading={asking} disabled={tgPhone.replace(/\D/g, '').length < 8} onPress={() => act('telegram', { phone: tgPhone })} />

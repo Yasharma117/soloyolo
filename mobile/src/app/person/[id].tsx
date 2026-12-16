@@ -1,7 +1,7 @@
 // A person, Mesh-style: a sheet with their name and orb, a strip of actions, and three views.
 import {
   BottomSheet, Button, ConfirmDialog, EdgeRow, IconButton, InlineError, KeyValueList, KeywordField, NavList, NETWORK_NAME, NetworkIcon, OptionList, PersonHeader,
-  PromiseParts, PromiseRow, RowSkeleton, SectionCard, SectionLabel, Skeleton, SplitBar, Stack, StatusScreen, Surface, Tabs, Text, TimelineEvent, TopBar, Wash, statusOf, useScrollChrome, useTheme, useToast, type Option,
+  PromiseParts, PromiseRow, RowSkeleton, SectionCard, SectionLabel, Skeleton, SplitBar, Stack, StatusScreen, Surface, Tabs, Text, TimelineEvent, TopBar, Wash, agoText, statusOf, useScrollChrome, useTheme, useToast, type Option,
 } from '@soloyolo/design-system'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
@@ -12,10 +12,10 @@ import { scheduleOnUI } from 'react-native-worklets'
 import { mute, refresh, useData, useMode } from '../../lib/api'
 import { failBody } from '../../lib/errors'
 import { useGapMotion, useMarks } from '../../lib/marks'
-import { Nudge } from '../../lib/nudge'
+import { Nudge, waNumber } from '../../lib/nudge'
 import { PersonNote } from '../../lib/note'
 import { useTrack } from '../../lib/track'
-import { ago, isOpen, keyOf, type Item, type Message, type Person } from '../../lib/types'
+import { isOpen, keyOf, type Item, type Message, type Person } from '../../lib/types'
 
 type View_ = 'promises' | 'timeline' | 'about'
 type Days = '1' | '3' | '7' | '30'
@@ -69,9 +69,13 @@ export default function PersonScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: t.color.background }}>
         <View style={{ paddingTop: top, gap: t.space.xxxl }}>
-          {p.error ? <InlineError title="We couldn’t load this person." body={failBody(mode)} onRetry={refresh} /> : (
+          {p.error ? <InlineError title="Couldn’t load this person." body={failBody(mode)} onRetry={refresh} /> : (
             <>
-              <View style={{ gap: t.space.md, paddingHorizontal: t.space.xl }}><Skeleton width="55%" height={28} /><Skeleton width="35%" height={12} /></View>
+              {/* the header's shape at its size: name, last talked, orb */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.lg, paddingHorizontal: t.layout.gutter, paddingTop: t.space.lg }}>
+                <View style={{ flex: 1, gap: t.space.sm }}><Skeleton width="70%" height={t.type.title.fontSize} /><Skeleton width="45%" height={t.type.body.fontSize} /></View>
+                <Skeleton width={t.size.avatar.xl} height={t.size.avatar.xl} />
+              </View>
               <View>{[0, 1, 2].map((i) => <RowSkeleton key={i} />)}</View>
             </>
           )}
@@ -83,7 +87,7 @@ export default function PersonScreen() {
   const items: Item[] = person.commitments.map((x) => ({ ...x, person_id: person.id, name: person.name, networks: person.networks }))
   const first = person.name.split(' ')[0]!
   const sources = new Set(items.map((x) => x.source_message_id))
-  const phone = person.handles.find((h) => h.network === 'whatsapp')?.address.split('@')[0]?.replace(/\D/g, '')
+  const phone = waNumber(person)
   const youOwe = items.filter((x) => x.owner === 'me' && isOpen(x)).length
   const theyOwe = items.filter((x) => x.owner === 'them' && isOpen(x)).length
   const closed = items.filter((x) => x.status === 'done' || x.dismissed).length
@@ -91,14 +95,15 @@ export default function PersonScreen() {
   const quietCount = items.filter((x) => isOpen(x) && !x.live).length
   // the one promise worth reading in full: the one you came here for, else the most pressing open one
   const hero = items.find((x) => String(x.source_message_id) === focus && isOpen(x)) ?? items.find((x) => isOpen(x) && x.live) ?? items.find(isOpen)
-  const row = (it: Item) => {
+  // the last row of a group draws no hairline: the next section's space already separates it
+  const row = (it: Item, i: number, group: Item[]) => {
     const st = statusOf(it)
     const open = isOpen(it)
     return (
       // keyed by state too: a row swiped done becomes a closed row with other actions, and a fresh row starts shut.
       // Kept as the same row, it stayed swiped open as a grey strip showing only the Undo panel.
       <Animated.View key={`${keyOf(it)}:${st}`} {...gap}>
-      <PromiseRow item={it} state={st} showPerson={false} highlighted={String(it.source_message_id) === focus}
+      <PromiseRow item={it} state={st} showPerson={false} divider={i < group.length - 1} highlighted={String(it.source_message_id) === focus}
                   onPress={open ? () => setSnoozing({ item: it, days: it.due ? '7' : '3' }) : undefined}
                   onSettle={() => marks.done(it)}
                   onShowDone={it.status === 'done' && it.done_message_id && inChat.has(it.done_message_id) ? () => showMe(it.done_message_id!) : undefined}
@@ -111,7 +116,7 @@ export default function PersonScreen() {
       </Animated.View>
     )
   }
-  const none = <Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.space.xl }}>Nothing.</Text>
+  const none = <Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.layout.gutter }}>Nothing.</Text>
   const loaded = thread.data ?? []
   // the newest 60, reaching further back when the message to land on is older than those
   const target = jump ? loaded.findIndex((m) => m.id === jump.id) : -1
@@ -136,10 +141,10 @@ export default function PersonScreen() {
     <Animated.ScrollView ref={scroller} showsVerticalScrollIndicator={false} onScroll={chrome.onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingTop: top, paddingBottom: insets.bottom + t.space.huge }}>
       <Wash />
       <PersonHeader
-        name={person.name} network={person.networks[0]} subtitle={`last talked ${ago(person.last)} ago${person.muted ? ' · muted' : ''}`}
+        name={person.name} network={person.networks[0]} subtitle={`Last talked ${agoText(person.last)}${person.muted ? ' · muted' : ''}`}
         actions={[
-          { icon: 'chatbubble-outline', label: 'Open chat', disabled: !phone || phone.length < 8, onPress: () => phone && Linking.openURL(`https://wa.me/${phone}`) },
-          { icon: person.muted ? 'notifications-outline' : 'notifications-off-outline', label: person.muted ? 'Unmute' : 'Mute',
+          { label: 'Open chat', disabled: !phone, onPress: () => phone && Linking.openURL(`https://wa.me/${phone}`) },
+          { label: person.muted ? 'Unmute' : 'Mute',
             onPress: async () => {
               if (!person.muted) { setCatchWords([]); return setAsking(true) }
               await mute(person.id, false); toast.show('Chat unmuted')
@@ -185,16 +190,18 @@ export default function PersonScreen() {
           <Animated.View layout={gap.layout}><SectionLabel>{`${first} owes you`}</SectionLabel></Animated.View>
           {items.filter((x) => x.owner === 'them').map(row)}
           {!items.some((x) => x.owner === 'them') && none}
-          <Animated.View layout={gap.layout}>
-            <Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.space.xl, paddingTop: t.space.lg }}>
-              Tap an open one to snooze it. Swipe left when it’s done, right if it’s not needed.
-            </Text>
-          </Animated.View>
+          {items.some(isOpen) ? (
+            <Animated.View layout={gap.layout}>
+              <Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.layout.gutter, paddingTop: t.space.lg }}>
+                Tap an open one to snooze it. Swipe left when it’s done, right if it’s not needed.
+              </Text>
+            </Animated.View>
+          ) : null}
         </>
       )}
       {view === 'timeline' && (
         <View style={{ paddingTop: t.space.lg }} onLayout={(e) => { spot.current.list = e.nativeEvent.layout.y; land() }}>
-          {thread.error ? <InlineError title="We couldn’t load the chat." body={failBody(mode)} onRetry={refresh} /> : null}
+          {thread.error ? <InlineError title="Couldn’t load the chat." body={failBody(mode)} onRetry={refresh} /> : null}
           {messages.map((m, i) => (
             <View key={m.id} onLayout={m.id === jump?.id ? (e) => { spot.current.row = e.nativeEvent.layout.y; land() } : undefined}>
               <TimelineEvent who={first} text={m.text} ts={m.ts} fromMe={!!m.from_me} call={m.text === '[call]'} isSource={sources.has(m.id)}
@@ -202,19 +209,27 @@ export default function PersonScreen() {
                              onLongPress={tracker.hold({ person, items, sources }, m)} />
             </View>
           ))}
-          {!thread.error && !messages.length && <Text variant="small" tone="tertiary" style={{ padding: t.space.xl }}>No messages loaded.</Text>}
+          {thread.loading && !thread.data && !thread.error ? [0, 1, 2].map((i) => <RowSkeleton key={i} />) : null}
+          {thread.data && !messages.length ? (
+            <Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.layout.gutter }}>{`No messages with ${first} yet. They show up here once soloyolo reads this chat.`}</Text>
+          ) : null}
         </View>
       )}
       {view === 'about' && (
-        <View style={{ gap: t.space.lg, paddingTop: t.space.lg }}>
+        <View style={{ gap: t.layout.sectionGap, paddingTop: t.space.lg }}>
           <SectionCard title={`So far with ${first}`}>
             <Stack pad="lg">
-              <SplitBar parts={[{ label: 'Closed', value: closed, color: 'series1' }, { label: 'On today', value: onToday, color: 'series2' },
-                                { label: 'Quiet, assumed done', value: quietCount, color: 'series3' }]} />
+              {closed + onToday + quietCount ? (
+                <SplitBar parts={[{ label: 'Closed', value: closed, color: 'series1' }, { label: 'On today', value: onToday, color: 'series2' },
+                                  { label: 'Quiet, assumed done', value: quietCount, color: 'series3' }]} />
+              ) : (
+                // with nothing to split, the bar is an empty grey block over three zeros: say it in words instead
+                <Text variant="body" tone="secondary">{`Nothing closed, on today or quiet with ${first} yet.`}</Text>
+              )}
             </Stack>
           </SectionCard>
-          <Text variant="body" tone="secondary" style={{ paddingHorizontal: t.space.xl }}>
-            You owe {first} {youOwe || 'nothing'} and {first} owes you {theyOwe || 'nothing'}. You last talked {ago(person.last)} ago
+          <Text variant="body" tone="secondary" style={{ paddingHorizontal: t.layout.gutter }}>
+            You owe {first} {youOwe || 'nothing'} and {first} owes you {theyOwe || 'nothing'}. You last talked {agoText(person.last)}
             {person.networks[0] ? ` on ${NETWORK_NAME[person.networks[0]] ?? person.networks[0]}` : ''}.
           </Text>
           <PersonNote key={person.id} personId={person.id} first={first} />

@@ -16,8 +16,9 @@ export function PersonRow({ name, networks = [], youOwe = 0, theyOwe = 0, last, 
       title={<Row gap="xs"><Text variant="bodyStrong" numberOfLines={1} style={{ flexShrink: 1 }}>{name}</Text>{networks.slice(0, 2).map((n) => <NetworkIcon key={n} network={n} />)}</Row>}
       subtitle={
         <Text variant="small" tone="tertiary">
-          {youOwe ? <Text variant="smallStrong" tone="accent">you owe {youOwe}</Text> : null}
-          {youOwe && theyOwe ? ' · ' : ''}{theyOwe ? `owes you ${theyOwe}` : ''}{!youOwe && !theyOwe ? 'nothing open' : ''}
+          {/* sentence case: the line starts with a capital, whichever part comes first */}
+          {youOwe ? <Text variant="smallStrong" tone="accent">You owe {youOwe}</Text> : null}
+          {theyOwe ? `${youOwe ? ' · owes' : 'Owes'} you ${theyOwe}` : ''}{!youOwe && !theyOwe ? 'Nothing open' : ''}
         </Text>
       }
       trailing={<Text variant="caption" tone="tertiary">{ago(last)}</Text>}

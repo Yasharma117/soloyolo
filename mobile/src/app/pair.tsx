@@ -3,7 +3,7 @@
 //   - the app opens here on first launch when it has no server
 //   - typing the address and code by hand
 // Already connected, it says where, and can disconnect.
-import { Button, InlineError, Loader, NavList, Row, Screen, SectionCard, Stack, Text, TextField, useTheme, useToast } from '@soloyolo/design-system'
+import { Banner, Button, Loader, NavList, Row, Screen, SectionCard, Stack, Text, TextField, useTheme, useToast } from '@soloyolo/design-system'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
@@ -70,7 +70,9 @@ export default function Pair() {
       <Screen.Header title="Connect to soloyolo" subtitle="Pair this phone with soloyolo on your own computer." onBack={back} />
       <Screen.Body>
         {conn.lost ? (
-          <InlineError title="This phone was disconnected." body="soloyolo on your computer no longer knows it. Scan a new code to connect again." />
+          <View style={{ paddingHorizontal: t.layout.gutter }}>
+            <Banner tone="warning" title="This phone was disconnected" body="soloyolo on your computer no longer knows it. Scan a new code to connect again." />
+          </View>
         ) : null}
         {conn.paired && !conn.lost ? (
           <SectionCard title="Connected">
@@ -96,7 +98,7 @@ export default function Pair() {
                        autoCapitalize="none" autoComplete="off" error={urlError} hint="Shown under the QR code on your computer." />
             <TextField label="Code" value={code} onChangeText={setCode} placeholder="ABCD-EFGH" autoCapitalize="characters" autoComplete="off"
                        hint="Works once, for 10 minutes." />
-            {error ? <View style={{ marginHorizontal: -t.space.lg }}><InlineError title="Couldn’t connect." body={error} /></View> : null}
+            {error ? <Banner tone="danger" title="Couldn’t connect." body={error} /> : null}
             <Button label={busy ? 'Connecting...' : 'Connect'} variant="primary" loading={busy} disabled={!url.trim() || code.replace(/[^a-z0-9]/gi, '').length < 8}
                     onPress={() => connect(url, code)} />
           </Stack>

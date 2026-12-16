@@ -26,6 +26,8 @@ export function Button({ label, onPress, variant = 'secondary', size = 'md', ico
   return (
     <Press
       accessibilityRole="button" accessibilityLabel={label} disabled={disabled || loading} onPress={onPress}
+      // a small button is 32 tall: the slop makes its target 48, the touch minimum
+      hitSlop={size === 'sm' ? { top: t.space.sm, bottom: t.space.sm } : undefined}
       style={{
         height: size === 'sm' ? t.size.control.sm : t.size.control.md, paddingHorizontal: size === 'sm' ? t.space.md : t.space.lg,
         borderRadius: t.radius.pill, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: t.space.sm,

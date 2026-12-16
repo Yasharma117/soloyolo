@@ -53,12 +53,12 @@ tags: [sources]
     direction: DOWN
     timeout: 8000
 - scrollUntilVisible:
-    element: "Nova \\(AI assistant\\): unmute or view"
+    element: "Nova \\(AI assistant\\)"
     direction: DOWN
     timeout: 8000
     centerElement: true
 - takeScreenshot: 06_sources_privacy_muted
-- tapOn: "Nova \\(AI assistant\\): unmute or view"
+- tapOn: "Nova \\(AI assistant\\)"
 - extendedWaitUntil:
     visible: "Unmute"
     timeout: 8000
@@ -68,7 +68,7 @@ tags: [sources]
     visible: "Chat unmuted"
     timeout: 5000
 - tapOn: "Close"
-- assertNotVisible: "Nova \\(AI assistant\\): unmute or view"
+- assertNotVisible: "Nova \\(AI assistant\\)"
 
 # For builders
 - scrollUntilVisible:

@@ -27,7 +27,8 @@ export function OnboardingStep({ n, icon, title, body, state, how, doneNote, act
   const mark = state === 'done' ? t.color.success : now ? t.color.inverse : 'transparent'
   return (
     <View style={{ marginHorizontal: t.layout.gutter }}>
-      <Surface variant={now ? 'card' : 'outline'} style={{ gap: t.layout.stackGap }}>
+      {/* padded like a SectionCard's rows, so a step's content shares a left edge with the groups between steps */}
+      <Surface variant={now ? 'card' : 'outline'} padded={false} style={{ padding: t.layout.groupPadding, gap: t.layout.stackGap }}>
         <Row gap="md">
           <View accessibilityLabel={state === 'done' ? 'Done' : `Step ${n}`}
                 style={{ width: t.size.stepMark, height: t.size.stepMark, borderRadius: t.radius.pill, alignItems: 'center', justifyContent: 'center',
@@ -41,7 +42,7 @@ export function OnboardingStep({ n, icon, title, body, state, how, doneNote, act
         {state === 'done' && doneNote ? <Text variant="smallStrong" tone="success">{doneNote}</Text> : null}
         {state !== 'done' ? <Text variant={now ? 'body' : 'small'} tone={later ? 'tertiary' : 'secondary'} numberOfLines={now ? undefined : 2}>{body}</Text> : null}
         {now && how ? (
-          <View style={{ backgroundColor: t.color.surfaceRaised, borderRadius: t.radius.md, padding: t.space.md, gap: t.space.xxs }}>
+          <View style={{ backgroundColor: t.color.surfaceRaised, borderRadius: t.radius.lg, padding: t.space.md, gap: t.space.xxs }}>
             <Text variant="label" tone="tertiary">On your Mac</Text>
             <Text variant="smallStrong" selectable>{how}</Text>
           </View>

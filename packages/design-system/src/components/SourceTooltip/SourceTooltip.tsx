@@ -48,12 +48,13 @@ export function SourceTooltip({ quote, at, onClose, caption }: SourceTooltipProp
                                  ...(above ? { bottom: height - at.y + gap } : { top: at.y + gap }),
                                  transformOrigin: [ox, above ? '100%' : '0%', 0],
                                  backgroundColor: t.color.surface, borderRadius: t.radius.lg, borderWidth: t.stroke.hairline, borderColor: t.color.border,
-                                 padding: t.space.lg, gap: t.space.xs, shadowColor: t.color.shadow, ...t.shadow.floating }, grow]}>
-          <View style={{ flexDirection: 'row', gap: t.space.sm }}>
-            <View style={{ width: t.stroke.thick, borderRadius: t.radius.xs, backgroundColor: t.color.accent }} />
-            <Text variant="body" style={{ flex: 1 }}>“{quote}”</Text>
+                                 flexDirection: 'row', gap: t.space.sm, padding: t.space.lg, shadowColor: t.color.shadow, ...t.shadow.floating }, grow]}>
+          {/* the same quote rule as a card's Quote; who said it sits under the words, on their edge */}
+          <View style={{ width: t.stroke.thick, borderRadius: t.radius.xs, backgroundColor: t.color.border }} />
+          <View style={{ flex: 1, gap: t.layout.tight }}>
+            <Text variant="body">“{quote}”</Text>
+            {caption ? <Text variant="caption" tone="tertiary">{caption}</Text> : null}
           </View>
-          {caption ? <Text variant="caption" tone="tertiary">{caption}</Text> : null}
         </Animated.View>
       </Pressable>
     </Overlay>

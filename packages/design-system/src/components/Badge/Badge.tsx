@@ -9,7 +9,7 @@ export function Badge({ count }: { count?: number }) {
   return (
     <View style={{ minWidth: t.size.badge, height: t.size.badge, paddingHorizontal: t.space.xs, borderRadius: t.radius.pill, backgroundColor: t.color.accent,
                    alignItems: 'center', justifyContent: 'center' }}>
-      <Text variant="caption" tone="onColor">{count}</Text>
+      <Text variant="captionStrong" tone="onColor">{count}</Text>
     </View>
   )
 }

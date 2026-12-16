@@ -46,7 +46,7 @@ export function useTrack() {
       toast.show('Tracking it')
     } catch (e) {
       if (e instanceof AlreadyTracked) setDraft(null)
-      toast.show(e instanceof AlreadyTracked ? 'You’re already tracking that.' : FAILED)
+      toast.show(e instanceof AlreadyTracked ? 'Already tracking that' : FAILED)
     } finally {
       setSaving(false)
     }

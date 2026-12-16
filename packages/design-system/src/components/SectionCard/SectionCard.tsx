@@ -11,9 +11,11 @@ export function SectionCard({ title, action, children }: { title?: string; actio
   return (
     <View style={{ marginHorizontal: t.layout.gutter, gap: t.space.sm }}>
       {title || action ? (
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: t.space.lg }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: t.layout.groupPadding }}>
           {title ? <Text variant="label" tone="tertiary">{title}</Text> : <View />}
-          {action ? <Press accessibilityRole="button" onPress={action.onPress} hitSlop={8}><Text variant="smallStrong" tone="accent">{action.label}</Text></Press> : null}
+          {action ? <Press accessibilityRole="button" onPress={action.onPress} hitSlop={{ top: t.space.lg, bottom: t.space.lg, left: t.space.sm, right: t.space.sm }}>
+              <Text variant="smallStrong">{action.label}</Text>
+            </Press> : null}
         </View>
       ) : null}
       <View style={{ backgroundColor: t.color.surface, borderRadius: t.radius.xl, borderWidth: t.stroke.hairline, borderColor: t.color.border, overflow: 'hidden' }}>
@@ -29,7 +31,7 @@ export function KeyValueList({ items }: { items: { label: string; value: string;
   return (
     <View>
       {items.map((it, i) => (
-        <View key={it.label} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: t.space.md, paddingHorizontal: t.space.lg, paddingVertical: t.layout.rowPaddingY,
+        <View key={it.label} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: t.space.md, paddingHorizontal: t.layout.groupPadding, paddingVertical: t.layout.rowPaddingY,
                                       borderTopWidth: i ? t.stroke.hairline : 0, borderTopColor: t.color.border }}>
           <Text variant="body" tone="secondary">{it.label}</Text>
           <Text variant={it.emphasis ? 'bodyStrong' : 'body'} tone={it.tone ?? 'primary'} style={{ flexShrink: 1, textAlign: 'right' }}>{it.value}</Text>
@@ -59,7 +61,7 @@ export function NavRow({ icon, lead, label, description, value, trailing, onPres
   return (
     <Press accessibilityRole={onPress ? 'button' : undefined} onPress={onPress} disabled={!onPress}
            pressScale={1} pressedStyle={{ backgroundColor: t.color.surfaceRaised }}
-           style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.md, paddingHorizontal: t.space.lg, paddingVertical: t.layout.rowPaddingY,
+           style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.md, paddingHorizontal: t.layout.groupPadding, paddingVertical: t.layout.rowPaddingY,
                     borderTopWidth: first ? 0 : t.stroke.hairline, borderTopColor: t.color.border }}>
       {lead ?? (icon ? <Icon name={icon} size="lg" tone="secondary" /> : null)}
       <View style={{ flex: 1, gap: t.layout.tight }}>

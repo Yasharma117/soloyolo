@@ -9,10 +9,8 @@ import { Text } from '../components/Text/Text'
 import { haptic, Press } from '../motion'
 import type { spring as springs } from '../tokens'
 import { useTheme } from '../theme'
-import { withoutName } from './PromiseSentence'
-import { ago, type PromiseItem } from './types'
-
-const lower = (s: string) => (s.length > 1 && s[1] === s[1]!.toLowerCase() ? s[0]!.toLowerCase() + s.slice(1) : s)
+import { lowerFirst, withoutName } from './PromiseSentence'
+import { agoText, type PromiseItem } from './types'
 
 // The card behind steps forward: it starts where the first card of the stack sits (narrower by `peek` a side, `peek`
 // lower) and springs to the front. Only position and scale move, never opacity: on an Android with animations off a
@@ -32,7 +30,8 @@ export type CheckInAction = { label: string; onPress: () => void }
 /**
  * One quiet promise, asked about plainly: "Is <it> still on?" (from the Atoms redesign's check-in, "Is Read 10 pages
  * still working for you?"). An eyebrow, the question with the promise picked out, two facts side by side, one warm
- * action and one soft one. When more are waiting, cards stack behind it, so the pile reads at a glance.
+ * action and one soft one. The eyebrow says why it is asked (it went quiet); the section label above asks "Still on?", so
+ * the card does not repeat it. When more are waiting, cards stack behind it, so the pile reads at a glance.
  *
  * soloyolo assumes quiet things are done; this is the calm way to catch the one that isn't.
  *
@@ -59,21 +58,22 @@ export function CheckInCard({ item, waiting = 0, yes, no, onSkip }: {
   const peek = t.space.md // how far each card behind shows below the one in front, and how much narrower it is per side
   const reduced = useReducedMotion()
   // "Is Arjun still going to send Arjun the link" says the name twice: the question already has it
-  const action = item.owner === 'me' ? lower(item.action) : withoutName(lower(item.action), item.name)
+  const action = item.owner === 'me' ? lowerFirst(item.action) : withoutName(lowerFirst(item.action), item.name)
   return (
     <View style={{ marginHorizontal: t.layout.gutter, paddingBottom: behind * peek }}>
       {/* the stack behind: each a little narrower and lower, as in the redesign */}
       {[2, 1].filter((i) => i <= behind).map((i) => (
-        <View key={i} pointerEvents="none" style={[card, { position: 'absolute', left: i * peek, right: i * peek, top: 0, bottom: (behind - i) * peek, opacity: 1 - i * 0.12 }]} />
+        <View key={i} pointerEvents="none" style={[card, { position: 'absolute', left: i * peek, right: i * peek, top: 0, bottom: (behind - i) * peek, opacity: 1 - i * t.opacity.stackStep }]} />
       ))}
       <Front key={`${item.name}${item.action}`} onSkip={onSkip} enter={reduced ? undefined : stepForward(peek, t.spring.settle)}
              style={[card, { paddingHorizontal: t.layout.cardPadding, paddingBottom: t.layout.cardPadding, gap: t.space.lg }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: t.space.xs, paddingVertical: t.space.md,
                        borderBottomWidth: t.stroke.hairline, borderBottomColor: t.color.border }}>
           <Icon name="sparkles" size="xs" tone="primary" />
-          <Text variant="smallStrong">Still on?</Text>
+          <Text variant="small" tone="secondary">Went quiet</Text>
           {onSkip ? (
-            <Press accessibilityRole="button" accessibilityLabel="Skip" onPress={onSkip} hitSlop={10} style={{ position: 'absolute', right: 0 }}>
+            <Press accessibilityRole="button" accessibilityLabel="Skip" onPress={onSkip} hitSlop={t.space.xs}
+                   style={{ position: 'absolute', right: 0, top: 0, bottom: 0, minWidth: t.size.touch, alignItems: 'flex-end', justifyContent: 'center' }}>
               <Text variant="small" tone="tertiary">Skip</Text>
             </Press>
           ) : null}
@@ -90,10 +90,10 @@ export function CheckInCard({ item, waiting = 0, yes, no, onSkip }: {
         </View>
         <View style={{ flexDirection: 'row', backgroundColor: t.color.background, borderRadius: t.radius.lg, borderWidth: t.stroke.hairline,
                        borderColor: t.color.border }}>
-          {[['Said', `${ago(item.source_ts)} ago`], [item.owner === 'me' ? 'Owed to' : 'Owed by', first]].map(([label, value], i) => (
+          {[['Said', agoText(item.source_ts)], [item.owner === 'me' ? 'Owed to' : 'Owed by', first]].map(([label, value], i) => (
             <View key={label} style={{ flex: 1, alignItems: 'center', paddingVertical: t.space.md, borderLeftWidth: i ? t.stroke.hairline : 0, borderLeftColor: t.color.border }}>
               <Text variant="caption" tone="secondary">{label}</Text>
-              <Text variant="headingSmall">{value}</Text>
+              <Text variant="subheading">{value}</Text>
             </View>
           ))}
         </View>

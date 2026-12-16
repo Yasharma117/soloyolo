@@ -45,10 +45,10 @@ export function OptionList<T extends string>({ options, value, onChange, label }
             <View style={{ flex: 1, gap: t.layout.tight }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.xs }}>
                 <Text variant="bodyStrong" style={{ flexShrink: 1 }}>{o.label}</Text>
-                {o.suggested ? <Icon name="sparkles" size="xs" tone="accent" /> : null}
+                {o.suggested ? <Icon name="sparkles" size="xs" tone="tertiary" /> : null}
               </View>
               {o.description ? <Text variant="small" tone="tertiary">{o.description}</Text> : null}
-              {o.suggested ? <Text variant="small" tone="accent">{o.suggested}</Text> : null}
+              {o.suggested ? <Text variant="small" tone="secondary">{o.suggested}</Text> : null}
             </View>
             {o.trailing ? (
               <View style={{ height: t.type.bodyStrong.lineHeight, justifyContent: 'center' }}>

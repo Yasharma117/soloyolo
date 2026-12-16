@@ -43,7 +43,7 @@ function Suggestions() {
       <Screen.Header title="Same person?" subtitle="Chats that look like one person. Merging joins their promises and history."
                      onBack={() => (router.canGoBack() ? router.back() : router.replace('/people'))} />
       <Screen.Body>
-        {s.error ? <InlineError title="We couldn’t load the suggestions." body={failBody(preview ? 'live' : mode, ' and up to date')} onRetry={refresh} /> : null}
+        {s.error ? <InlineError title="Couldn’t load the suggestions." body={failBody(preview ? 'live' : mode, ' and up to date')} onRetry={refresh} /> : null}
         {s.loading && !s.data && !s.error ? <><CardSkeleton /><CardSkeleton /></> : null}
         {s.data?.map((p) => (
           <MergeSuggestion key={`${p.a.id}:${p.b.id}`} a={p.a} b={p.b} reasons={p.reasons} busy={busy === `${p.a.id}:${p.b.id}`}
@@ -96,7 +96,7 @@ function MergeWith({ id }: { id: number }) {
         {pick ? null : <SearchField value={q} onChangeText={setQ} />}
       </Screen.Header>
       <Screen.Body>
-        {people.error ? <InlineError title="We couldn’t load your people." body={failBody(mode)} onRetry={refresh} /> : null}
+        {people.error ? <InlineError title="Couldn’t load your people." body={failBody(mode)} onRetry={refresh} /> : null}
         {people.loading && !people.data && !people.error ? <View>{[0, 1, 2, 3].map((i) => <RowSkeleton key={i} />)}</View> : null}
         {pick && me ? (
           <MergeSuggestion a={side(me)} b={side(pick)} reasons={[]} busy={busy} onSame={join} onDifferent={() => setPick(null)} />

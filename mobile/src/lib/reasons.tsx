@@ -7,10 +7,10 @@ import type { Item } from './types'
 export type ReasonKey = 'off_chat' | 'not_needed' | 'let_go' | 'misread'
 
 export const REASONS: Reason<ReasonKey>[] = [
-  { key: 'off_chat', label: 'Done, just not on the chat', icon: 'checkmark-circle' },
+  { key: 'off_chat', label: 'Done, but not on the chat', icon: 'checkmark-circle-outline' },
   { key: 'not_needed', label: 'No longer needed', icon: 'remove-circle-outline' },
   { key: 'let_go', label: 'Letting it go', icon: 'hand-left-outline' },
-  { key: 'misread', label: 'Never a real promise', icon: 'alert-circle' },
+  { key: 'misread', label: 'Never a real promise', icon: 'alert-circle-outline' },
 ]
 
 type Ask = (item: Item) => Promise<ReasonKey | null>

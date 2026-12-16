@@ -23,7 +23,7 @@ export function ReviewStrip({ message, actionLabel, onAction, actions, tone = 'i
         {actions?.length ? (
           <View style={{ flexDirection: 'row', gap: t.space.lg }}>
             {actions.map((a) => (
-              <Press key={a.label} accessibilityRole="button" onPress={a.onPress} hitSlop={10}>
+              <Press key={a.label} accessibilityRole="button" onPress={a.onPress} hitSlop={t.space.md}>
                 <Text variant="smallStrong" tone="accent">{a.label}</Text>
               </Press>
             ))}
@@ -31,7 +31,7 @@ export function ReviewStrip({ message, actionLabel, onAction, actions, tone = 'i
         ) : null}
       </View>
       {actionLabel && onAction && !actions?.length ? (
-        <Press accessibilityRole="button" onPress={onAction} hitSlop={10}>
+        <Press accessibilityRole="button" onPress={onAction} hitSlop={t.space.md}>
           <Text variant="smallStrong" tone="accent">{actionLabel}</Text>
         </Press>
       ) : null}

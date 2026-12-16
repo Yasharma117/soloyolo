@@ -90,14 +90,6 @@ export type Mark = 'done' | 'dismissed' | 'open' | 'snoozed' | 'clear'
 export const isOpen = (c: Item) => c.status === 'open' && !c.snoozed && !c.dismissed
 export const keyOf = (c: Item) => `${c.person_id}:${c.source_message_id}:${c.owner}`
 
-export function ago(ts: number): string {
-  const s = Date.now() / 1000 - ts
-  if (s < 3600) return `${Math.max(1, Math.round(s / 60))}m`
-  if (s < 86400) return `${Math.round(s / 3600)}h`
-  if (s < 86400 * 30) return `${Math.round(s / 86400)}d`
-  return new Date(ts * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
-}
-
 export const HOT = /^(due|overdue)|again|chased/i
 
 /** A network's name as people write it. */

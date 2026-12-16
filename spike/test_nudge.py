@@ -279,7 +279,7 @@ class NudgeTest(unittest.TestCase):
             edge = get(f"/api/person/{ivy}")["edges"][0]
             self.assertEqual((edge["src_name"], edge["dst_name"], edge["note"], edge["quote"]), ("Ivy", "Raj", "works with Raj", "I'll send the slides"))
             pair = get("/api/merges")[0]
-            self.assertEqual(({pair["a"]["name"], pair["b"]["name"]}, pair["reasons"]), ({"Ivy", "Ivy R"}, ["name: initial"]))
+            self.assertEqual(({pair["a"]["name"], pair["b"]["name"]}, pair["reasons"]), ({"Ivy", "Ivy R"}, ["Same first name and initial"]))  # the stored code, said plainly
             self.assertEqual(post("/api/merge", {"a": ivy, "b": raj, "same": True})[0], 404)  # never asked about: not mergeable
             code, body = post("/api/merge", {"a": ivy, "b": twin, "same": True})
             self.assertEqual(code, 200)
