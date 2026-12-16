@@ -59,6 +59,7 @@ async function start(): Promise<void> {
   const { saved, demo: demoChosen } = await connection.load()
   if (saved) token = saved.token
   conn = { url: saved?.url ?? FALLBACK, paired: !!saved, lost: false, demoChosen, loaded: true }
+  emit() // screens waiting on `loaded` (Connect) can draw now, without waiting for a slow server to answer
   await probe()
 }
 let ready = start()

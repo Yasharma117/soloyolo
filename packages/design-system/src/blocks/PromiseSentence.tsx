@@ -24,19 +24,16 @@ export function withoutName(action: string, name: string): string {
   if (!full) return action
   const first = full.split(' ')[0]!
   const forms = full === first ? [first] : [full, first]
-  let out = action
-  for (const form of forms) {
-    const lowered = form[0]!.toLowerCase() + form.slice(1)
-    const re = new RegExp(`(^${escape(lowered)}|\\b${escape(form)})(['’]s)?(?![\\w'’])`, 'g')
-    out = out.replace(re, (match, _n: string, s: string | undefined, at: number, whole: string) => {
-      const before = whole.slice(0, at)
-      const after = whole.slice(at + match.length)
-      if (/\d\s*$/.test(before) || /^\s*\d/.test(after)) return match
-      if (MONTHS.has(first) && form === first && DATE_WORD.test(before)) return match
-      return s ? 'their' : 'them'
-    })
-  }
-  return out
+  // one pass, longest form first, so a full name kept as it is (next to a number) is never rescanned for its first name
+  const alts = forms.flatMap((f) => [`^${escape(f[0]!.toLowerCase() + f.slice(1))}`, `\\b${escape(f)}`])
+  const re = new RegExp(`(${alts.join('|')})(['’]s)?(?![\\w'’])`, 'g')
+  return action.replace(re, (match, n: string, s: string | undefined, at: number, whole: string) => {
+    const before = whole.slice(0, at)
+    const after = whole.slice(at + match.length)
+    if (/\d\s*$/.test(before) || /^\s*\d/.test(after)) return match
+    if (MONTHS.has(first) && n.toLowerCase() === first.toLowerCase() && DATE_WORD.test(before)) return match
+    return s ? 'their' : 'them'
+  })
 }
 
 /** True when the lead (promiseLead) already says who: everything but "You said you'd". */
