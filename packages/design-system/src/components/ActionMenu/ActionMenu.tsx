@@ -1,11 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
-import Animated, { FadeIn, Keyframe } from 'react-native-reanimated'
+import { View } from 'react-native'
+import Animated, { Keyframe } from 'react-native-reanimated'
 import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { haptic, Press } from '../../motion'
 import { useTheme } from '../../theme'
 import { Icon, type IconName } from '../Icon/Icon'
 import { Overlay } from '../Overlay/Overlay'
+import { Scrim } from '../Overlay/Scrim'
 import { Text } from '../Text/Text'
 
 export type MenuAction = {
@@ -35,8 +36,8 @@ export type ActionMenuProps = {
 
 // Grows from 95% like ConfirmDialog: it arrives, it doesn't explode. Only scale moves, never opacity: on an Android with
 // animations off a layout animation can stop at its first frame, and a fade stopped there leaves the menu invisible over
-// a scrim that eats every tap. The scrim fades on its own, beside the menu rather than around it, so a stalled fade can
-// only leave the scrim clear.
+// a scrim that eats every tap. The scrim (Scrim) fades on its own, beside the menu rather than around it, on a timing that
+// can't stall.
 const arrive = (ms: number, from: number) =>
   new Keyframe({ 0: { transform: [{ scale: from }] }, 100: { transform: [{ scale: 1 }] } }).duration(ms)
 
@@ -85,9 +86,7 @@ export function ActionMenu({ open, onClose, preview, groups, anchor }: ActionMen
   )
   // tap outside to close; hidden from accessibility, since every action is in the menu
   const scrim = (
-    <Animated.View entering={FadeIn.duration(t.motion.fast)} style={[StyleSheet.absoluteFill, { backgroundColor: t.color.scrim }]}>
-      <Pressable accessible={false} importantForAccessibility="no" style={{ flex: 1 }} onPress={onClose} />
-    </Animated.View>
+    <Scrim onPress={onClose} />
   )
   return (
     <Overlay open={open} onClose={onClose}>
