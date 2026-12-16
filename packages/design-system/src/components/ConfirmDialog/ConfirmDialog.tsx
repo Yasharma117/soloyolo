@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
-import Animated, { FadeIn, Keyframe } from 'react-native-reanimated'
+import { View } from 'react-native'
+import Animated, { Keyframe } from 'react-native-reanimated'
 import { useTheme } from '../../theme'
 import { Button } from '../Button/Button'
 import { Overlay } from '../Overlay/Overlay'
+import { Scrim } from '../Overlay/Scrim'
 import { Text } from '../Text/Text'
 
 export type ConfirmDialogProps = {
@@ -25,7 +26,7 @@ export type ConfirmDialogProps = {
 
 // Grows from 95%, not from nothing: a dialog should arrive, not explode. Only scale moves, never opacity: on an Android
 // with animations off a layout animation can stop at its first frame, and a fade stopped there leaves the dialog
-// invisible over a scrim that eats every tap. The scrim fades on its own, beside the dialog rather than around it.
+// invisible over a scrim that eats every tap. The scrim (Scrim) fades on its own, beside the dialog rather than around it, on a timing that can't stall.
 const arrive = (ms: number, from: number) =>
   new Keyframe({ 0: { transform: [{ scale: from }] }, 100: { transform: [{ scale: 1 }] } }).duration(ms)
 
@@ -39,9 +40,7 @@ export function ConfirmDialog({ open, title, body, confirmLabel, cancelLabel = '
         <View style={{ flex: 1, justifyContent: 'center', padding: t.space.xxl }}>
           {/* A tap outside cancels. Hidden from accessibility: the dialog has its own Cancel, and a second, screen-sized
               "Cancel" made screen readers (and the e2e tests) find the scrim, whose middle is the dialog, not a button. */}
-          <Animated.View entering={FadeIn.duration(t.motion.fast)} style={[StyleSheet.absoluteFill, { backgroundColor: t.color.scrim }]}>
-            <Pressable accessible={false} importantForAccessibility="no" style={{ flex: 1 }} onPress={onCancel} />
-          </Animated.View>
+          <Scrim onPress={onCancel} />
           <Animated.View entering={arrive(t.motion.fast, t.scale.dialogFrom)} accessibilityViewIsModal
                          style={{ backgroundColor: t.color.surface, borderRadius: t.radius.card, padding: t.layout.cardPadding, gap: t.space.xl,
                                   shadowColor: t.color.shadow, ...t.shadow.floating }}>
