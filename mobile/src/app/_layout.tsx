@@ -1,19 +1,37 @@
-import { Button, Text, ThemeProvider as DSTheme, ToastProvider, useDesignFonts, useTheme } from '@soloyolo/design-system'
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router'
+import { Button, Text, ThemeProvider as DSTheme, ToastProvider, useDesignFonts, useTheme, useToast } from '@soloyolo/design-system'
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
+import { useEffect } from 'react'
 import { ScrollView } from 'react-native'
+import { sourceSettled, useSource } from '../lib/api'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { AppearanceProvider } from '../lib/appearance'
 import { DeviceFrame } from '../lib/device-frame'
 import { ReasonProvider } from '../lib/reasons'
 
+// The app opened on the demo and has just found your Mac: close whatever was open over the tabs, say so, and only
+// then let saves through (api.ts), so nothing asked for on the demo lands on the real data.
+function Handoff({ source }: { source: number }) {
+  const toast = useToast()
+  useEffect(() => {
+    sourceSettled(source)
+    if (source === 0) return
+    if (router.canDismiss()) router.dismissAll()
+    toast.show('Connected to your Mac')
+  }, [source]) // eslint-disable-line react-hooks/exhaustive-deps
+  return null
+}
+
 function Navigation() {
   const t = useTheme()
+  const source = useSource()
   const base = t.scheme === 'dark' ? DarkTheme : DefaultTheme
   return (
     <ThemeProvider value={{ ...base, colors: { ...base.colors, background: t.color.background, card: t.color.background, primary: t.color.accent, text: t.color.textPrimary } }}>
-      <ToastProvider>
+      {/* a new key draws every screen, sheet and toast again from scratch when the app finds the Mac after the demo */}
+      <ToastProvider key={source}>
         <ReasonProvider>
+          <Handoff source={source} />
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="person/[id]" options={{ presentation: 'modal' }} />

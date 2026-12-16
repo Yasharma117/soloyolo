@@ -6,7 +6,7 @@
 // by connection.ts and sent as a Bearer token. Not paired yet, it tries EXPO_PUBLIC_SOLOYOLO_URL or
 // 127.0.0.1:8765 (the iOS Simulator shares the Mac's network), so development works as before.
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
-import { Platform } from 'react-native'
+import { AppState, Platform } from 'react-native'
 import * as connection from './connection'
 import { demo } from './demo'
 import { NotFound } from './errors'
@@ -22,12 +22,24 @@ export type Connection = { url: string; paired: boolean; lost: boolean; demoChos
 
 let mode: Mode = 'checking'
 let version = 0
+// Bumped when the app finds the Mac on its own after opening on the demo. The screens are drawn again from scratch for
+// each value (_layout.tsx), so a sheet, menu or Undo opened on the demo can't act on the real data; `settled` is the
+// value they've been drawn again for, and nothing is saved until the two agree.
+let source = 0
+let settled = 0
 let token: string | null = null
 let conn: Connection = { url: FALLBACK, paired: false, lost: false, demoChosen: false, loaded: false }
 const listeners = new Set<() => void>()
 const emit = () => listeners.forEach((l) => l())
 
 const auth = (): Record<string, string> => (token ? { Authorization: `Bearer ${token}` } : {})
+
+/** Thrown by a save asked for in the moment between finding the Mac and drawing the screens again from it. */
+export class Switched extends Error {
+  constructor() { super('Your Mac just connected, so nothing was saved. Look again, then try once more.') }
+}
+/** Before any save: the screen that asked was drawn from where the save would go. */
+const sameSource = () => { if (source !== settled) throw new Switched() }
 
 /** fetch that gives up after `ms`. Aborting alone isn't enough on Android: a request to an address nobody answers
  *  kept the Connect button spinning for 40 seconds past a 10-second abort, so the timer rejects on its own too. */
@@ -44,16 +56,71 @@ async function fetchWithin(url: string, init: RequestInit, ms: number): Promise<
   }
 }
 
-async function probe(): Promise<void> {
+/** Ask the server whether it's there. `ms` is how long to wait: short at launch, so a phone away from the Mac opens
+ *  on the demo at once; longer on a retry in the background, where nobody is waiting on it. */
+async function probe(ms = 2500): Promise<void> {
+  const was = mode
+  const asked = gen
   try {
-    const r = await fetchWithin(`${conn.url}/api/today`, { headers: auth() }, 2500)
+    const r = await fetchWithin(`${conn.url}/api/today`, { headers: auth() }, ms)
+    if (asked !== gen) return // paired elsewhere or disconnected meanwhile: this answer is about the old server
     mode = r.ok && (r.headers.get('content-type') ?? '').includes('json') ? 'live' : 'demo'
     if (r.status === 401 && conn.paired) conn = { ...conn, lost: true }
   } catch {
+    if (asked !== gen) return
     mode = 'demo'
   }
+  // came back from the demo: every screen is drawn again from the server
+  if (was === 'demo' && mode === 'live') { version++; source++ }
   emit()
+  retryIfAway()
 }
+
+// A paired phone that couldn't reach its server (the Mac slow to answer, asleep, or off Tailscale) keeps asking in the
+// background, and switches from the demo to the real data the moment the server answers, without a restart.
+const RETRY_MS = [3000, 6000, 12000, 24000, 30000]
+let tries = 0
+let gen = 0 // bumped when the server changes, so a check still out about the old one is ignored
+let retryTimer: ReturnType<typeof setTimeout> | undefined
+let probing = false
+
+function stopRetry(): void {
+  clearTimeout(retryTimer)
+  retryTimer = undefined
+  tries = 0
+}
+
+function retryIfAway(): void {
+  if (mode === 'live' || !conn.paired || conn.lost) return stopRetry()
+  if (retryTimer || probing) return
+  const wait = RETRY_MS[Math.min(tries, RETRY_MS.length - 1)]!
+  tries++
+  retryTimer = setTimeout(() => {
+    retryTimer = undefined
+    void reprobe()
+  }, wait)
+}
+
+/** One background check, never two at once. */
+async function reprobe(): Promise<void> {
+  if (probing) return
+  probing = true
+  try {
+    await probe(8000)
+  } finally {
+    probing = false
+  }
+  retryIfAway()
+}
+
+// Back in the app after a while: check now rather than wait out the backoff.
+AppState.addEventListener('change', (state) => {
+  if (state !== 'active' || mode !== 'demo' || !conn.paired || conn.lost) return
+  clearTimeout(retryTimer)
+  retryTimer = undefined
+  tries = 0
+  void reprobe()
+})
 
 async function start(): Promise<void> {
   const { saved, demo: demoChosen } = await connection.load()
@@ -81,6 +148,8 @@ export async function pair(url: string, code: string): Promise<void> {
   token = out.token
   conn = { url, paired: true, lost: false, demoChosen: false, loaded: true }
   mode = 'checking'
+  gen++
+  stopRetry()
   ready = probe()
   await ready
   version++
@@ -92,6 +161,8 @@ export async function disconnect(): Promise<void> {
   await connection.forget()
   token = null
   conn = { ...conn, url: FALLBACK, paired: false, lost: false }
+  gen++
+  stopRetry()
   ready = probe()
   await ready
   version++
@@ -129,6 +200,7 @@ async function post<T = unknown>(path: string, body: object): Promise<T> {
 /** `reason` only after Not needed; `days` only for a snooze (1 to 60, default 3). */
 export async function mark(c: Item, state: Mark, reason?: ReasonKey, days = 3): Promise<void> {
   await ready
+  sameSource()
   if (mode === 'live') {
     const body: Record<string, unknown> = { person_id: c.person_id, source_message_id: c.source_message_id, owner: c.owner, state }
     if (state === 'snoozed') body.days = days
@@ -143,6 +215,7 @@ export async function mark(c: Item, state: Mark, reason?: ReasonKey, days = 3): 
 
 export async function mute(personId: number, on: boolean): Promise<void> {
   await ready
+  sameSource()
   if (mode === 'live') await post('/api/mute', { person_id: personId, mute: on })
   else await demo.mute(personId, on)
   version++
@@ -152,6 +225,7 @@ export async function mute(personId: number, on: boolean): Promise<void> {
 /** Your answer to "same person?". A yes returns the merge's id, which `undoMerge` takes back. */
 export async function decideMerge(a: number, b: number, same: boolean): Promise<number | null> {
   await ready
+  sameSource()
   const id = mode === 'live' ? (await post<{ log_id?: number }>('/api/merge', { a, b, same })).log_id ?? null : await demo.merge(a, b, same)
   version++
   emit()
@@ -160,6 +234,7 @@ export async function decideMerge(a: number, b: number, same: boolean): Promise<
 
 export async function undoMerge(logId: number): Promise<void> {
   await ready
+  sameSource()
   if (mode === 'live') await post('/api/merge/undo', { log_id: logId })
   else await demo.undoMerge(logId)
   version++
@@ -171,6 +246,7 @@ export async function undoMerge(logId: number): Promise<void> {
 /** The token to paste into the browser extension's options page. Made on the first ask. */
 export async function liveToken(): Promise<string> {
   await ready
+  sameSource()
   const token = mode === 'live' ? (await post<{ token: string }>('/api/live/token', {})).token : demo.liveToken()
   version++
   emit()
@@ -191,6 +267,7 @@ export async function revokePhone(id: string): Promise<void> {
 
 export async function setupAct(what: 'whatsapp' | 'sync' | 'import' | 'read' | 'telegram' | 'telegram-code', body: { phone?: string; file?: string; extractor?: string; code?: string } = {}): Promise<void> {
   await ready
+  sameSource()
   if (mode === 'live') await post(`/api/setup/${what}`, body)
   else demo.setup(what, body)
   version++
@@ -205,6 +282,16 @@ export function refresh(): void {
 const subscribe = (l: () => void) => {
   listeners.add(l)
   return () => listeners.delete(l)
+}
+
+/** Which drawing of the screens is current: a new value each time the app finds the Mac after the demo. */
+export function useSource(): number {
+  return useSyncExternalStore(subscribe, () => source)
+}
+
+/** The screens have been drawn again for `s`: saves may go ahead. */
+export function sourceSettled(s: number): void {
+  settled = s
 }
 
 export function useMode(): Mode {
