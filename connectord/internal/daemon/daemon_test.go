@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -179,5 +180,55 @@ func TestAccountsListIsEmptyArray(t *testing.T) {
 	accts, err := st.Accounts(context.Background())
 	if b, _ := json.Marshal(accts); err != nil || string(b) != "[]" {
 		t.Fatalf("got %s %v, want []", b, err)
+	}
+}
+
+// loggable is a fake that can log out; it records the call and leaves a key file to wipe.
+type loggable struct {
+	fake
+	dir    string
+	logged bool
+}
+
+func (l *loggable) Logout(context.Context) error {
+	l.logged = true
+	return os.Remove(filepath.Join(l.dir, "keys"))
+}
+
+func TestLogoutWipesAndForgetsTheAccount(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	st, err := store.Open(filepath.Join(dir, "s.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	var made []*loggable
+	reg := adapter.NewRegistry()
+	reg.Register("fake", func(_ string, d string) (adapter.Adapter, error) {
+		os.MkdirAll(d, 0o700)
+		os.WriteFile(filepath.Join(d, "keys"), []byte("made-up"), 0o600)
+		l := &loggable{fake: fake{events: make(chan adapter.Event)}, dir: d}
+		made = append(made, l)
+		return l, nil
+	})
+	st.PutAccount(ctx, store.Account{ID: "fake-1", Network: "fake", RemoteUser: "me@fake"})
+	st.PutAccount(ctx, store.Account{ID: "other-1", Network: "other"})
+	d := New(reg, st, dir)
+	if err := d.Logout(ctx, "fake", ""); err != nil {
+		t.Fatal(err)
+	}
+	if len(made) != 1 || !made[0].logged {
+		t.Fatal("adapter wasn't logged out")
+	}
+	if _, err := os.Stat(filepath.Join(dir, "accounts", "fake-1")); !os.IsNotExist(err) {
+		t.Fatal("account folder left behind")
+	}
+	accts, _ := st.Accounts(ctx)
+	if len(accts) != 1 || accts[0].ID != "other-1" {
+		t.Fatalf("accounts after logout: %v", accts)
+	}
+	if err := d.Logout(ctx, "fake", ""); err == nil {
+		t.Fatal("second logout found an account")
 	}
 }

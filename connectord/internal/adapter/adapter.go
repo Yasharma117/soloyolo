@@ -15,6 +15,15 @@ import (
 // ErrUnsupported is returned by adapters for capabilities their network or platform lacks.
 var ErrUnsupported = errors.New("not supported by this adapter")
 
+// ErrWipedNotUnlinked means Logout wiped this machine's keys but couldn't tell the network: the person's
+// phone may still list the device until they remove it (WhatsApp: Settings, Linked devices).
+var ErrWipedNotUnlinked = errors.New("keys wiped here, but the network wasn't told")
+
+// LogoutAdapter is an Adapter that can unlink itself and wipe its keys.
+type LogoutAdapter interface {
+	Logout(ctx context.Context) error
+}
+
 // LoginInput carries the user's answer to the previous LoginStep (empty on the first call).
 type LoginInput struct {
 	Value string `json:"value,omitempty"` // phone number, code, cookie blob...

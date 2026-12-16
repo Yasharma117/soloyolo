@@ -219,6 +219,10 @@ def today(store: Store) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["cloud"]:  # the multi-person server has its own commands (spike/cloud.py)
+        from . import cloud
+        return cloud.main(argv[1:])
     ap = argparse.ArgumentParser(prog="python -m spike")
     ap.add_argument("--db", default=DEFAULT_DB, help="soloyolo store (default: %(default)s)")
     sub = ap.add_subparsers(dest="cmd", required=True)

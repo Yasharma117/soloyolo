@@ -1,0 +1,46 @@
+# The cloud service on one VM (docs/DEPLOY.md). The deploy workflow copies this file, the Caddyfile and an .env
+# made from the repository's secrets to ~/soloyolo on the VM, loads the image, and runs `docker compose up -d`.
+# By hand: put the same .env beside this file, then `TAG=<image tag> docker compose up -d`.
+
+x-soloyolo: &soloyolo
+  image: soloyolo:${TAG:-latest}
+  restart: unless-stopped
+  env_file: .env
+  volumes:
+    - data:/srv/soloyolo
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  hub:
+    <<: *soloyolo
+    command: ["connectord", "hub", "--root", "/srv/soloyolo/users", "--listen", "0.0.0.0:8766"]
+
+  api:
+    <<: *soloyolo
+    command: ["python", "-m", "spike", "cloud", "serve", "--bind", "0.0.0.0", "--port", "8765",
+              "--url", "https://${DOMAIN:?set DOMAIN in .env}", "--hub", "http://hub:8766"]
+    environment:
+      SOLOYOLO_TRUST_PROXY: "1"
+      SOLOYOLO_CONSENT_FILE: /srv/soloyolo/consent.md
+    depends_on: [hub]
+
+  reader:
+    <<: *soloyolo
+    command: ["python", "-m", "spike", "cloud", "watch"]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    depends_on: [api, hub]
+
+volumes:
+  data:
+  caddy:

@@ -44,6 +44,11 @@ READERS = ("claude-code", "heuristic")  # Claude through your Claude Code login,
 READ_TOP = 15  # chats per pass, most active first: what the launchd job reads too (SOLOYOLO_TOP)
 READ_MIN = 4  # shorter threads are never read (`watch --min-messages`), so they don't count as waiting
 IDLE_READ = {"state": "idle", "extractor": None, "total": 0, "done": 0, "failed": 0, "new": 0, "message": None, "finished": None}
+LINKED_DEVICES = {
+    "whatsapp": "To be sure, open WhatsApp on your phone: Settings, Linked devices. soloyolo shouldn't be listed; if it"
+                " is, tap it and Log out.",
+    "telegram": "To be sure, open Telegram: Settings, Devices. soloyolo shouldn't be listed; if it is, end that session.",
+}
 NOT_BUILT = "connectord isn't installed yet. Run the install line from the README again, then try again."
 
 
@@ -83,8 +88,16 @@ class Setup:
         except (OSError, subprocess.SubprocessError):
             return False
 
+    def _argv(self, *args: str) -> list[str]:
+        """How connectord is started for this store (the cloud server adds --server: spike/cloud.py)."""
+        return [str(self.connectord), "--data", str(self.data), *args]
+
+    def _env(self) -> dict | None:
+        """connectord's environment: this server's own (the cloud adds whose keys they are)."""
+        return None
+
     def _start(self, *args: str) -> None:
-        self.proc = subprocess.Popen([str(self.connectord), "--data", str(self.data), *args], stdout=subprocess.PIPE,
+        self.proc = subprocess.Popen(self._argv(*args), env=self._env(), stdout=subprocess.PIPE,
                                      stderr=subprocess.STDOUT, text=True, errors="replace")
         threading.Thread(target=self._follow, args=(self.proc,), daemon=True).start()
 
@@ -142,6 +155,49 @@ class Setup:
             if proc and proc.poll() is None:
                 proc.terminate()
 
+    def unlink(self, network: str) -> dict:
+        """The kill switch: stop syncing, have connectord log this device out of the network and wipe its keys,
+        then go on syncing whatever else is linked. Messages and items already stored stay (delete them apart)."""
+        if network not in LINKED_DEVICES:
+            raise ValueError("Disconnect works for WhatsApp and Telegram.")
+        with self.lock:
+            if not self.connectord.exists():
+                raise ValueError(NOT_BUILT)
+            ours = any(p and p.poll() is None for p in (self.proc, self.tg_proc))
+            if self.running() and not ours:
+                raise ValueError("connectord is running on its own here (launchd). Stop it first: "
+                                 "launchctl unload ~/Library/LaunchAgents/com.soloyolo.connectord.plist")
+            for proc in (self.proc, self.tg_proc):
+                if proc and proc.poll() is None:
+                    proc.terminate()
+                    try:
+                        proc.wait(10)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+            try:
+                r = subprocess.run(self._argv("logout", "--network", network), env=self._env(), capture_output=True, text=True,
+                                   timeout=90)
+            except subprocess.TimeoutExpired:
+                raise ValueError("Disconnecting took too long. Try again.") from None
+            if r.returncode not in (0, 3):
+                last = (r.stderr.strip().splitlines() or ["connectord couldn't log out"])[-1]
+                raise ValueError(re.sub(r"^connectord: \S+ \S+ ", "", last)[:300])
+            self._forget(network)
+            if network == "whatsapp":
+                self.wa = {"state": "idle", "code": None, "message": None}
+            else:
+                self.tg = {**self.tg, "state": "idle", "hint": None, "message": None}
+            if self.has_accounts():
+                self._start("sync")
+        return {"ok": True, "told": r.returncode == 0, "note": LINKED_DEVICES[network], "status": self.status()}
+
+    def _forget(self, network: str) -> None:
+        """Anything besides connectord's own record that still says the account is linked (the cloud's store)."""
+
+    def has_accounts(self) -> bool:
+        """Is anything still linked that a sync should keep going."""
+        return self.linked() or self.tg_linked()
+
     # --- Telegram -------------------------------------------------------------------------------
     def tg_ready(self) -> bool:
         """api_id and api_hash are set: in the environment, or telegram-api.json beside the store."""
@@ -173,7 +229,7 @@ class Setup:
                 self.tg_proc.terminate()
                 self.tg_proc.wait(timeout=10)
             self.tg = {"state": "starting", "hint": None, "message": None}
-            self.tg_proc = subprocess.Popen([str(self.connectord), "--data", str(self.data), "link", "--network", "telegram", "--phone", phone],
+            self.tg_proc = subprocess.Popen(self._argv("link", "--network", "telegram", "--phone", phone), env=self._env(),
                                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
             threading.Thread(target=self._follow_tg, args=(self.tg_proc,), daemon=True).start()
         return self.status()
