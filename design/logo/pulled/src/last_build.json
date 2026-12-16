@@ -1,0 +1,78 @@
+{
+ "longest": 640.0,
+ "cover_pct": 12.82,
+ "bbox_centre": [
+  553.7,
+  512.3
+ ],
+ "centroid": [
+  470.3,
+  511.7
+ ],
+ "optical": [
+  512.0,
+  512.0
+ ],
+ "bar": 88,
+ "bar_px_29": 3.17,
+ "moat_small": 38,
+ "android_fg_r": 292.0,
+ "android_k": 0.723,
+ "safe_fg": 0.0,
+ "safe_mono": 0.0,
+ "splash_r_1024": 302.2,
+ "splash_r_1152": 340.0,
+ "safe_splash": 0.0,
+ "splash_dark_r_1152": 340.0,
+ "android_mono_r": 288.0,
+ "optical_set_rule": [
+  512.0,
+  512.0
+ ],
+ "tail_out": 43.3,
+ "moat": 28,
+ "R": 196.9,
+ "contrast": {
+  "ink_amber": [
+   12.67,
+   9.72
+  ],
+  "ink_cream": [
+   16.64,
+   14.46
+  ],
+  "tangerine_paper": 2.36,
+  "orchid_paper": 2.85,
+  "tangerine_amber_no_moat": 1.38,
+  "paper_amber": [
+   1.31,
+   1.71
+  ],
+  "bone_night": 14.1,
+  "sun_night": 9.5,
+  "lilac_night": 7.56
+ },
+ "motion": {
+  "reveal": {
+   "dur": 1.6,
+   "enddiff_share": 0.000149,
+   "mean": 0.0146
+  },
+  "reveal-amber": {
+   "dur": 1.6,
+   "enddiff_share": 0.0,
+   "mean": 0.0169
+  },
+  "splash": {
+   "dur": 0.9,
+   "enddiff_share": 0.000149,
+   "mean": 0.0146
+  },
+  "splash-amber": {
+   "dur": 0.9,
+   "enddiff_share": 0.0,
+   "mean": 0.0169
+  }
+ },
+ "lockup_stroke_ratio": 0.085
+}

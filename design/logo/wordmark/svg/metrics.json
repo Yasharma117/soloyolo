@@ -1,0 +1,23 @@
+{
+ "s_spine_deg": 26.8,
+ "s_spine_xh": 0.145,
+ "density": {
+  "o": 0.592,
+  "s": 0.666,
+  "y_crotch": 0.59,
+  "y_hook": 0.605
+ },
+ "gaps_xh": {
+  "so": 0.084,
+  "ol": 0.12,
+  "lo": 0.12,
+  "oY": 0.116,
+  "Yo": 0.112
+ },
+ "px8": {
+  "stroke": 1.36,
+  "o_counter": 5.74,
+  "stroke_r2": 1.28,
+  "o_counter_r2": 5.82
+ }
+}
