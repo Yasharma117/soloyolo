@@ -22,14 +22,21 @@ tags: [connect]
       - extendedWaitUntil:
           visible: "Demo: made-up people"
           timeout: 20000
-      - takeScreenshot: 19_slow_mac_demo
-      # then it finds the Mac on its own (first retry after 3 s, waiting up to 8 s for the answer)
+      # a screen opened on the demo, which has to close when the real data arrives
+      - openLink: "soloyolo://person/1"
       - extendedWaitUntil:
-          notVisible: "Demo: made-up people"
-          timeout: 45000
-      - extendedWaitUntil:
-          visible:
-            id: "tab-index"
+          visible: "Rohan Mehta"
           timeout: 10000
+      - takeScreenshot: 19_slow_mac_demo
+      # then it finds the Mac on its own (first retry after 3 s, waiting up to 8 s for the answer) and says so
+      - extendedWaitUntil:
+          visible: "Connected to your Mac"
+          timeout: 45000
+      # the demo person closed, Today is the server's (Ana's loan is in the server's made-up store, not the app's demo)
+      - extendedWaitUntil:
+          visible: ".*[Pp]ay you back.*"
+          timeout: 20000
+      - assertNotVisible: "Demo: made-up people"
+      - assertNotVisible: "Rohan Mehta"
       - assertNotVisible: "We couldn.t load today.s list\\."
       - takeScreenshot: 19_slow_mac_live

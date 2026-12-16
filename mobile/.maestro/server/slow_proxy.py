@@ -43,7 +43,11 @@ class Proxy(http.server.BaseHTTPRequestHandler):
         body = self.rfile.read(length) if length else None
         up = http.client.HTTPConnection(a.to, timeout=30)
         try:
-            up.request(self.command, self.path, body, {k: v for k, v in self.headers.items() if k.lower() not in HOP})
+            # Say it's relayed, whatever the caller sent: soloyolo then treats it as from a phone (token needed),
+            # never as the browser on this machine, even with a loopback Host.
+            fwd = {k: v for k, v in self.headers.items() if k.lower() not in HOP and k.lower() != "x-forwarded-for"}
+            fwd["X-Forwarded-For"] = self.client_address[0]
+            up.request(self.command, self.path, body, fwd)
             r = up.getresponse()
             data = r.read()
         except OSError as e:

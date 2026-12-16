@@ -22,12 +22,24 @@ export type Connection = { url: string; paired: boolean; lost: boolean; demoChos
 
 let mode: Mode = 'checking'
 let version = 0
+// Bumped when the app finds the Mac on its own after opening on the demo. The screens are drawn again from scratch for
+// each value (_layout.tsx), so a sheet, menu or Undo opened on the demo can't act on the real data; `settled` is the
+// value they've been drawn again for, and nothing is saved until the two agree.
+let source = 0
+let settled = 0
 let token: string | null = null
 let conn: Connection = { url: FALLBACK, paired: false, lost: false, demoChosen: false, loaded: false }
 const listeners = new Set<() => void>()
 const emit = () => listeners.forEach((l) => l())
 
 const auth = (): Record<string, string> => (token ? { Authorization: `Bearer ${token}` } : {})
+
+/** Thrown by a save asked for in the moment between finding the Mac and drawing the screens again from it. */
+export class Switched extends Error {
+  constructor() { super('Your Mac just connected, so nothing was saved. Look again, then try once more.') }
+}
+/** Before any save: the screen that asked was drawn from where the save would go. */
+const sameSource = () => { if (source !== settled) throw new Switched() }
 
 /** fetch that gives up after `ms`. Aborting alone isn't enough on Android: a request to an address nobody answers
  *  kept the Connect button spinning for 40 seconds past a 10-second abort, so the timer rejects on its own too. */
@@ -58,8 +70,8 @@ async function probe(ms = 2500): Promise<void> {
     if (asked !== gen) return
     mode = 'demo'
   }
-  // came back from the demo: every screen reloads from the server
-  if (was === 'demo' && mode === 'live') version++
+  // came back from the demo: every screen is drawn again from the server
+  if (was === 'demo' && mode === 'live') { version++; source++ }
   emit()
   retryIfAway()
 }
@@ -188,6 +200,7 @@ async function post<T = unknown>(path: string, body: object): Promise<T> {
 /** `reason` only after Not needed; `days` only for a snooze (1 to 60, default 3). */
 export async function mark(c: Item, state: Mark, reason?: ReasonKey, days = 3): Promise<void> {
   await ready
+  sameSource()
   if (mode === 'live') {
     const body: Record<string, unknown> = { person_id: c.person_id, source_message_id: c.source_message_id, owner: c.owner, state }
     if (state === 'snoozed') body.days = days
@@ -202,6 +215,7 @@ export async function mark(c: Item, state: Mark, reason?: ReasonKey, days = 3): 
 
 export async function mute(personId: number, on: boolean): Promise<void> {
   await ready
+  sameSource()
   if (mode === 'live') await post('/api/mute', { person_id: personId, mute: on })
   else await demo.mute(personId, on)
   version++
@@ -211,6 +225,7 @@ export async function mute(personId: number, on: boolean): Promise<void> {
 /** Your answer to "same person?". A yes returns the merge's id, which `undoMerge` takes back. */
 export async function decideMerge(a: number, b: number, same: boolean): Promise<number | null> {
   await ready
+  sameSource()
   const id = mode === 'live' ? (await post<{ log_id?: number }>('/api/merge', { a, b, same })).log_id ?? null : await demo.merge(a, b, same)
   version++
   emit()
@@ -219,6 +234,7 @@ export async function decideMerge(a: number, b: number, same: boolean): Promise<
 
 export async function undoMerge(logId: number): Promise<void> {
   await ready
+  sameSource()
   if (mode === 'live') await post('/api/merge/undo', { log_id: logId })
   else await demo.undoMerge(logId)
   version++
@@ -230,6 +246,7 @@ export async function undoMerge(logId: number): Promise<void> {
 /** The token to paste into the browser extension's options page. Made on the first ask. */
 export async function liveToken(): Promise<string> {
   await ready
+  sameSource()
   const token = mode === 'live' ? (await post<{ token: string }>('/api/live/token', {})).token : demo.liveToken()
   version++
   emit()
@@ -250,6 +267,7 @@ export async function revokePhone(id: string): Promise<void> {
 
 export async function setupAct(what: 'whatsapp' | 'sync' | 'import' | 'read' | 'telegram' | 'telegram-code', body: { phone?: string; file?: string; extractor?: string; code?: string } = {}): Promise<void> {
   await ready
+  sameSource()
   if (mode === 'live') await post(`/api/setup/${what}`, body)
   else demo.setup(what, body)
   version++
@@ -264,6 +282,16 @@ export function refresh(): void {
 const subscribe = (l: () => void) => {
   listeners.add(l)
   return () => listeners.delete(l)
+}
+
+/** Which drawing of the screens is current: a new value each time the app finds the Mac after the demo. */
+export function useSource(): number {
+  return useSyncExternalStore(subscribe, () => source)
+}
+
+/** The screens have been drawn again for `s`: saves may go ahead. */
+export function sourceSettled(s: number): void {
+  settled = s
 }
 
 export function useMode(): Mode {
