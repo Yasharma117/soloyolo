@@ -5,13 +5,13 @@ import { useTheme } from '../../theme'
 import { Icon, type IconName } from '../Icon/Icon'
 import { Text } from '../Text/Text'
 
-/** A titled group on the paper: settings, a person's details, an import summary. The title sits on the rows' left edge. */
+/** A titled group on the paper: settings, a person's details, an import summary. The title sits on the page's gutter, with every other section label. */
 export function SectionCard({ title, action, children }: { title?: string; action?: { label: string; onPress: () => void }; children: ReactNode }) {
   const t = useTheme()
   return (
     <View style={{ marginHorizontal: t.layout.gutter, gap: t.space.sm }}>
       {title || action ? (
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: t.space.lg }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           {title ? <Text variant="label" tone="tertiary">{title}</Text> : <View />}
           {action ? <Press accessibilityRole="button" onPress={action.onPress} hitSlop={8}><Text variant="smallStrong" tone="accent">{action.label}</Text></Press> : null}
         </View>
