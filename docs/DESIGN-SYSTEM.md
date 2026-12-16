@@ -452,7 +452,10 @@ Each was made to keep work moving and can be changed in one place.
 **Motion**
 
 - Press scales to 0.97. Rows and list items only tint; they don't scale.
-- Scrims behind sheets and dialogs still fade in, on their own layer. Only content no longer fades from zero.
+- Scrims behind sheets, menus and dialogs still fade in, on their own layer, on a shared value timing (`Scrim`), not
+  a layout animation. A layout animation stalled on the emulator and left the hold menu's scrim clear.
+- The toast's Undo stays marigold. It is the one exception to "accent for urgency": on the dark toast it is the only
+  thing that reads as a button, and it has five seconds to be found.
 - A swipe snaps back on `spring.settle`, because the swipe library only takes a spring.
 - The week review's counts stay as words ("five things"), so they don't roll.
 
@@ -472,11 +475,21 @@ Each was made to keep work moving and can be changed in one place.
 - Time format: short at a row's edge ("6d"), "ago" in sentences ("said 6d ago"), a date after seven days. The code
   still switches at 30 days.
 
+- Section labels share the page's gutter everywhere. SectionCard titles moved from 36 (over the rows' content) to 20,
+  so a screen that has both a SectionLabel and a SectionCard draws its labels on one edge.
+- The nudge opens WhatsApp's chat picker with the words filled in when soloyolo has no number for the person. It
+  only uses a real number (a JID on `s.whatsapp.net` or `c.us`), never a privacy id.
+- A muted chat is never sent to a model, by the read pass or the closure pass, except its messages that say one of
+  the words you kept. The closure pass used to send muted chats with `--other-chats`; that changed in round 4.
+
 **Open, found and not changed**
 
-- The closure pass still sends open items from muted chats to Claude. True before this work.
 - WhatsApp's `?text=` prefill is untested on real phones.
-- `formatRelative` says "just now" under a minute, against the no "just" rule.
+- The nudge sheet shows each draft in full twice (the option and the field). Capping the option at two lines needs a
+  `numberOfLines` prop on OptionList.
+- Undoing a merge restores both notes as they were, so an edit to the combined note after the merge is lost.
+- After "Same person as", Back can lead to the merged away person's page, which says they aren't in soloyolo.
+- Welcome can show up to three primary buttons at once. "Read with Claude" could be secondary.
 
 ## 11. Round log
 
@@ -498,4 +511,18 @@ dates, words, motion. About 60 fixes. What needed a decision went to the list ab
 **Round 3: decided fixes.** The decisions from round 2 applied across the app, new tokens for the last raw values
 (`shadow.control`, `opacity.stackStep`, `size.noteField`, `size.splitMin`, `layout.groupPadding`), and this document.
 
-**Round 4.** In progress.
+**Round 4: correctness.** Three cold reviewers read the server, the app's feature logic and the motion code for
+real bugs, not looks. About 20 fixed, each server fix with a test: snoozes from before the upgrade still count, two
+processes can migrate an old database at once, Undo takes back the right mark, expired notes don't come back
+through a merge, a dollar item isn't closed by a rupee SMS, the closure pass leaves muted chats out. In the app:
+sheets and questions wait for the menu to close first (iOS), the nudge never uses a WhatsApp privacy id as a number,
+a note typed and left isn't overwritten by its older copy, the demo moves notes on a merge, a sheet caught while
+closing can't get stuck, an Undo before the avatar lands gives no success buzz, a word typed but not kept still
+mutes, and mute shows a toast when it fails.
+
+**Round 5: fresh eyes, and a stalled scrim.** The emulator screenshots of the motion branch showed the hold menu with
+no dim layer: the scrim's layout animation had stopped at its first frame. One `Scrim` component now fades on a
+shared value, fixed on all three branches. Three new cold reviewers fixed about 30 more slips: the gap under the
+person tabs differed by tab, merge cards sat a section apart, the check-in question was a bold sans heading instead
+of a promise sentence, marigold was used as decoration in five places, section labels sat on two edges, Sources
+showed shell commands, dates used the phone's locale on one screen.
