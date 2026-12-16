@@ -1,0 +1,79 @@
+{
+ "default_ground": "cream",
+ "master": {
+  "bbox": [
+   192.8,
+   291.8,
+   792.8,
+   727.6
+  ],
+  "longest": 600.0,
+  "ink_cover": 0.1475,
+  "bbox_centre": [
+   492.8,
+   509.7
+  ],
+  "ink_centroid": [
+   531.2,
+   514.3
+  ],
+  "optical_centre": [
+   512.0,
+   512.0
+  ],
+  "sun_diameter": 341.8,
+  "dot_diameter": 79.7,
+  "promise": [
+   600.0,
+   56.01
+  ],
+  "dot_px_at_29": {
+   "master": 2.26,
+   "hinted": 3
+  }
+ },
+ "contrast_at_40px": {
+  "cream": {
+   "sun": 2.22,
+   "promise_ends": 2.16,
+   "dots": 6.15
+  },
+  "amber": {
+   "sun": 1.6,
+   "promise_ends": 1.48,
+   "dots": 5.27
+  },
+  "dark": {
+   "sun": 10.08,
+   "promise_ends": 9.15,
+   "dots": 6.82
+  }
+ },
+ "android": {
+  "extent": 461.6,
+  "fg_cream": 0.0,
+  "fg_amber": 0.0,
+  "mono": 0.0,
+  "rmax": 288.0
+ },
+ "splash_extent": 536.9,
+ "splash_rmax_px": 335.0,
+ "reveal_last_frame_vs_static": 0.0,
+ "reveal-amber_last_frame_vs_static": 0.0,
+ "splash_last_frame_vs_static": 0.0,
+ "splash-dark_last_frame_vs_static": 0.0,
+ "reveal_s": 1.6,
+ "splash_s": 0.9,
+ "reveal_beats_ms": {
+  "dots_arrive": 600,
+  "swell_and_promise": 600
+ },
+ "reveal_svg_static_vs_icon": 0.0,
+ "lockups": {
+  "horizontal-cream": "940x320",
+  "stacked-cream": "716x667",
+  "horizontal-night": "926x315",
+  "stacked-night": "716x500",
+  "night_mark_sun_in_xh": 1.04
+ }
+}

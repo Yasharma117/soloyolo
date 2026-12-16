@@ -1,0 +1,158 @@
+{
+ "static": {
+  "master": {
+   "cover": 0.1426,
+   "bbox": [
+    163,
+    284,
+    866,
+    720
+   ],
+   "w": 703,
+   "h": 436,
+   "centroid": [
+    509.6,
+    522.1
+   ],
+   "bbox_c": [
+    514.5,
+    502.0
+   ],
+   "optical": [
+    512.1,
+    512.0
+   ]
+  },
+  "end_angle_deg": 27.4,
+  "stroke_px_at_29": 2.72,
+  "moat_px_at_29": {
+   "master": 0.79,
+   "small": 1.13
+  },
+  "android": {
+   "scale": 0.794,
+   "far_r": 288.0,
+   "stroke": 76.2,
+   "safe_fg": 0.0,
+   "safe_mono": 0.0
+  },
+  "splash_far_px_at_1152": 336.0,
+  "far_radius": 362.8,
+  "ground_test_40px": {
+   "cream": {
+    "line": {
+     "median": 2.43,
+     "worst": 2.06,
+     "share_below_1_8": 0.0
+    },
+    "orb": {
+     "median": 2.22,
+     "worst": 1.94,
+     "share_below_1_8": 0.0
+    },
+    "pass": true
+   },
+   "amber": {
+    "line": {
+     "median": 1.73,
+     "worst": 1.53,
+     "share_below_1_8": 0.61
+    },
+    "orb": {
+     "median": 1.59,
+     "worst": 1.45,
+     "share_below_1_8": 1.0
+    },
+    "pass": false
+   },
+   "dark": {
+    "line": {
+     "median": 9.47,
+     "worst": 6.65,
+     "share_below_1_8": 0.0
+    },
+    "orb": {
+     "median": 10.67,
+     "worst": 7.49,
+     "share_below_1_8": 0.0
+    },
+    "pass": true
+   }
+  },
+  "default_ground": "cream"
+ },
+ "motion": {
+  "reveal": {
+   "frames": 91,
+   "seconds": 1.517,
+   "kb": 121.7,
+   "final_vs_static": {
+    "max": 28,
+    "mean": 0.528
+   }
+  },
+  "splash": {
+   "frames": 51,
+   "seconds": 0.85,
+   "kb": 80.6,
+   "final_vs_static": {
+    "max": 28,
+    "mean": 0.528
+   }
+  },
+  "reveal-night": {
+   "frames": 91,
+   "seconds": 1.517,
+   "kb": 121.7,
+   "final_vs_static": {
+    "max": 41,
+    "mean": 0.375
+   }
+  }
+ },
+ "lockups": {
+  "lockup-horizontal-cream": {
+   "size": [
+    1176,
+    400
+   ],
+   "how": "tile"
+  },
+  "lockup-stacked-cream": {
+   "size": [
+    896,
+    833
+   ],
+   "how": "tile"
+  },
+  "lockup-horizontal-cream-tileless": {
+   "size": [
+    1100,
+    393
+   ],
+   "how": "mark"
+  },
+  "lockup-stacked-cream-tileless": {
+   "size": [
+    896,
+    570
+   ],
+   "how": "mark"
+  },
+  "lockup-horizontal-night": {
+   "size": [
+    1100,
+    393
+   ],
+   "how": "mark"
+  },
+  "lockup-stacked-night": {
+   "size": [
+    896,
+    570
+   ],
+   "how": "mark"
+  },
+  "night_tile_vs_page_contrast": 1.0
+ }
+}
