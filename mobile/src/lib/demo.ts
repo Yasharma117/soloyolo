@@ -125,6 +125,9 @@ const THREADS: Record<number, [number, boolean, string, number?][]> = {
       [2 * D - 8 * H, false, 'Here’s the JD. The design system part is what they care about most', PRIYA_JD_SENT]],
 }
 
+// One chat read every 1.5 s: slow enough that Stop can land mid-pass on a slow emulator, quick enough to watch.
+const DEMO_READ_SECS = 1.5
+
 // Setting up in the demo: nothing is linked or read, it only walks through the states on a timer so the
 // screens can be seen. The real thing is spike/setup.py.
 const DEMO_EXPORT = 'Complete_LinkedInDataExport_11-02-2026.zip'
@@ -146,7 +149,7 @@ function setupNow(): SetupStatus {
   if (s.job && s.job.state === 'saving' && t - s.job.at > 4.5)
     Object.assign(s.job, { state: 'done', summary: '312 new messages from 64 threads, 0 new group lines, 210 connections (640 new attributes)' })
   if (s.read.state === 'reading') {
-    let done = Math.min(DEMO_UNREAD, Math.floor((t - s.read.at) / 0.7))
+    let done = Math.min(DEMO_UNREAD, Math.floor((t - s.read.at) / DEMO_READ_SECS))
     if (s.read.stopping) done = Math.min(done, s.read.stopAt) // Stop: the chat in hand finishes, no other starts
     const chats = DEMO_READ.slice(0, done).map(([person_id, n, failed]) => ({ person_id, new: n, failed }))
     const found = chats.reduce((a, c) => a + c.new, 0)
@@ -380,6 +383,6 @@ export const demo = {
   stopRead(): void {
     const r = setupState.read
     if (r.state !== 'reading' || r.stopping) return
-    Object.assign(r, { stopping: true, stopAt: Math.min(DEMO_UNREAD, Math.floor((now() - r.at) / 0.7) + 1) })
+    Object.assign(r, { stopping: true, stopAt: Math.min(DEMO_UNREAD, Math.floor((now() - r.at) / DEMO_READ_SECS) + 1) })
   },
 }

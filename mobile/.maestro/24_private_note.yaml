@@ -22,7 +22,7 @@ tags: [person]
 - assertVisible: ".*The broker is Sandeep.*"
 - takeScreenshot: 24_private_note
 - tapOn: ".*The broker is Sandeep.*"
-- eraseText: 120
+- eraseText: 400   # the demo note runs past 120 characters
 - inputText: "Owes me a book from the Goa trip"
 - hideKeyboard
 - waitForAnimationToEnd

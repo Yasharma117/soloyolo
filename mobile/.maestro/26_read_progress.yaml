@@ -20,10 +20,9 @@ tags: [setup]
 - extendedWaitUntil:
     visible: "Rohan Mehta · 1 new"
     timeout: 8000
-- takeScreenshot: 26_read_ticking
-
-# Stop: the chat in hand finishes, the rest wait
+# Stop at once: the demo reads a chat every 1.5 s, and a screenshot first can outlast the pass
 - tapOn: "Stop"
+- takeScreenshot: 26_read_ticking
 - extendedWaitUntil:
     visible: "Stopped after .*"
     timeout: 8000
@@ -38,7 +37,7 @@ tags: [setup]
 - tapOn: "Read on Mac"
 - extendedWaitUntil:
     visible: "Read 9 chats\\. 4 new promises found\\."
-    timeout: 15000
+    timeout: 30000
 - scrollUntilVisible:
     element: "Show each chat"
     direction: DOWN

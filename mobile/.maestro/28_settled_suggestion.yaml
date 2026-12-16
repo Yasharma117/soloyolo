@@ -22,7 +22,7 @@ tags: [person]
 - tapOn:
     text: "Show me"
     index: 0
-- assertVisible: "Promises"
+# Show me scrolls to the closed row, so the tabs can be off screen; the suggestion stays
 - assertVisible: "You answered this on .*"
 - takeScreenshot: 28_show_me
 - tapOn: "Still open"
