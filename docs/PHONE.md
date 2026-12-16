@@ -20,6 +20,12 @@ from anywhere, at home or not, without opening anything to the internet. It's fr
    It finds the computer's Tailscale address (100.x.y.z) and says so:
    `Your phone reaches this computer over Tailscale at http://100.101.102.103:8765.`
 
+If you installed with the one-line installer, the server already runs in the background: turn phone mode on
+there instead of starting another one. Re-run the install line with `--phone` (`... | bash -s -- --phone`), or
+add `SOLOYOLO_PHONE=1` to `~/.soloyolo/env` and restart it:
+`launchctl kickstart -k gui/$(id -u)/com.soloyolo.serve`. `SOLOYOLO_PHONE_URL` and `SOLOYOLO_PHONE_BIND` in the same
+file stand for `--url` and `--bind`. `SOLOYOLO_PHONE=0` turns it off.
+
 ## Or: your home Wi-Fi
 
 Without Tailscale, `--phone` uses the computer's address on your local network. It works while the phone is on

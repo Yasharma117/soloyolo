@@ -10,7 +10,8 @@
 #           macOS notification when SOLOYOLO_NOTIFY=1. With Telegram paired, also sends it there
 #           (the 1-3 item lines only, never message text).
 #   telegram  applies your taps on that message as they come; exits cleanly if not paired.
-#   serve   the app and its setup screen on http://127.0.0.1:$SOLOYOLO_PORT (8765).
+#   serve   the app and its setup screen on http://127.0.0.1:$SOLOYOLO_PORT (8765); with SOLOYOLO_PHONE=1 also
+#           for your paired phone (docs/PHONE.md).
 set -euo pipefail
 
 DATA=${SOLOYOLO_DATA:?SOLOYOLO_DATA is not set}
@@ -161,7 +162,16 @@ telegram)
 serve)
 	rotate "$LOGS/serve.log"
 	echo "$(stamp) serve starting" >>"$LOGS/serve.log"
-	cd "${SOLOYOLO_REPO:?}" && exec "${SOLOYOLO_PYTHON:?}" -m spike --db "$DB" serve --port "${SOLOYOLO_PORT:-8765}"
+	# SOLOYOLO_PHONE=1 (in $DATA/env, or install.sh --phone) also listens beyond this Mac for the phone app,
+	# which then needs pairing (docs/PHONE.md). SOLOYOLO_PHONE_URL / _BIND are serve's --url / --bind.
+	set -- serve --port "${SOLOYOLO_PORT:-8765}"
+	if [ "${SOLOYOLO_PHONE:-0}" = 1 ]; then
+		set -- "$@" --phone
+		[ -z "${SOLOYOLO_PHONE_URL:-}" ] || set -- "$@" --url "$SOLOYOLO_PHONE_URL"
+		[ -z "${SOLOYOLO_PHONE_BIND:-}" ] || set -- "$@" --bind "$SOLOYOLO_PHONE_BIND"
+		echo "$(stamp) phone mode on: pair from Set up > Phone, or: python -m spike --db $DB phone" >>"$LOGS/serve.log"
+	fi
+	cd "${SOLOYOLO_REPO:?}" && exec "${SOLOYOLO_PYTHON:?}" -m spike --db "$DB" "$@"
 	;;
 *)
 	echo "usage: $0 {sync|watch|digest|telegram|serve}" >&2

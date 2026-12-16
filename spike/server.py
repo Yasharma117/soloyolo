@@ -34,6 +34,8 @@ REASONS = {"off_chat": "done off the chat", "not_needed": "no longer needed",
 LIVE_ROUTES = {"/api/live/sync": "sync", "/api/linkedin/sync": "linkedin", "/api/live/status": "status"}
 # Set by a proxy in front of this server (`tailscale serve`, nginx): such a request came from elsewhere, even
 # though it reaches us over loopback.
+NOTIFY_ROUTE = "/v1/notifications"  # where the Android listener (android/, Uploader.kt) sends its batches
+NOTIFY_MAX = 2 * 1024 * 1024  # one batch: the phone sends what it queued, so allow more than the app's 4 KB
 PROXY_HEADERS = ("X-Forwarded-For", "X-Forwarded-Host", "Forwarded", "X-Real-IP", "Tailscale-User-Login")
 # app.html is written as a page body (so the same file publishes as a demo); the server adds the document.
 APP_HEAD = (b'<!doctype html><html lang="en"><head><meta charset="utf-8">'
@@ -179,7 +181,7 @@ class Handler(BaseHTTPRequestHandler):
         route = urlsplit(self.path).path
         if self.command == "POST" and route == "/api/phone/pair":
             return True
-        if not route.startswith("/api/"):
+        if not route.startswith("/api/") and route != NOTIFY_ROUTE:
             self._send(b"not here: open the soloyolo app on your phone", "text/plain", 404)
             return False
         self.device = phone.check(self.db, self.headers.get("Authorization"))
@@ -276,6 +278,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json":
             return self._send(b"json only", "text/plain", 415)
         route = urlsplit(self.path).path
+        if route == NOTIFY_ROUTE:
+            return self._notifications()
         if route == "/api/live/token":  # the app shows it, to paste into the extension; made on first ask
             return self._json({"token": live.token(self.db, create=True)})
         if route not in ("/api/mark", "/api/mute", "/api/merge", "/api/merge/undo",
@@ -475,6 +479,30 @@ class Handler(BaseHTTPRequestHandler):
         live.record(self.db, network, ok=time.time(), summary=summary, error=None, enabled=True,
                     **({"you": you} if isinstance(you, str) else {}))
         self._json({"ok": True, "network": network, "summary": summary, "notes": res.notes})
+
+    def _notifications(self) -> None:
+        """A batch from the Android listener app (android/): message notifications it read on the phone, in the
+        format spike/notify_ingest.py documents. Only a paired device may send one: the listener pairs with the
+        same one-time code as the phone app. From this Mac itself it's accepted too, for testing with curl."""
+        if not self.device and not self._local():
+            return self._send(b"not paired", "text/plain", 401)
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            length = -1
+        if not 0 < length <= NOTIFY_MAX:
+            return self._send(b"bad length", "text/plain", 400 if length <= 0 else 413)
+        from . import notify_ingest
+        try:
+            batch = notify_ingest.parse(json.loads(self.rfile.read(length)))
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return self._send(b"bad request", "text/plain", 400)
+        store = Store(self.db)
+        try:
+            out = notify_ingest.ingest(store, batch)
+        finally:
+            store.close()
+        return self._json({**out, "skipped": dict(batch.skipped)})
 
     def _json(self, data) -> None:
         self._send(json.dumps(data).encode(), "application/json")
