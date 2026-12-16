@@ -28,7 +28,7 @@ export default function Sources() {
     has.whatsapp
       ? { icon: 'logo-whatsapp', name: 'WhatsApp', state: `synced ${agoText(has.whatsapp.last)}`, tone: 'on',
           note: `${has.whatsapp.messages.toLocaleString()} messages${groups ? ` · ${groups.toLocaleString()} lines from groups, read for context` : ''}` }
-      : { icon: 'logo-whatsapp', name: 'WhatsApp', state: 'not linked', tone: 'off', note: 'Link from your Mac: connectord link --phone 91…' },
+      : { icon: 'logo-whatsapp', name: 'WhatsApp', state: 'not linked', tone: 'off', note: 'Link it from Set up' },
     imported('linkedin', 'logo-linkedin', 'LinkedIn', 'From your data export'),
     imported('instagram', 'logo-instagram', 'Instagram', 'From your data export (JSON)'),
     imported('x', 'logo-x', 'X', 'From your archive'),
@@ -37,8 +37,8 @@ export default function Sources() {
   ]
   const daily: Src[] = [
     { icon: 'paper-plane-outline', name: 'Telegram', state: s?.telegram ? 'paired' : 'not paired', tone: s?.telegram ? 'on' : 'off',
-      note: s?.telegram ? 'Today’s promises at 07:30, with Done, Not needed and Still on' : 'Run: python -m spike telegram pair' },
-    { icon: 'reader-outline', name: 'Reading', state: s?.last_read ? `${agoText(s.last_read)}` : 'never', tone: s?.last_read ? 'on' : 'off',
+      note: s?.telegram ? 'Today’s promises at 07:30, with Done, Not needed and Still on' : 'Pair it from Set up' },
+    { icon: 'reader-outline', name: 'Reading', state: s?.last_read ? agoText(s.last_read) : 'never', tone: s?.last_read ? 'on' : 'off',
       note: 'Claude reads the chats that changed, every 30 minutes' },
   ]
   const group = (title: string, rows: Src[]) => (
@@ -58,7 +58,7 @@ export default function Sources() {
             <StatRow>
               <StatTile label="Messages read" value={formatCompact(s.networks.reduce((a, n) => a + n.messages, 0))} />
               <StatTile label="Sources on" value={String(s.networks.length)} hint={`of ${messages.length}`} />
-              <StatTile label="Last read" value={s.last_read ? `${agoText(s.last_read)}` : 'never'} tone={s.last_read ? 'primary' : 'danger'} />
+              <StatTile label="Last read" value={s.last_read ? agoText(s.last_read) : 'never'} tone={s.last_read ? 'primary' : 'danger'} />
             </StatRow>
           ) : null}
         </View>
@@ -90,7 +90,7 @@ export default function Sources() {
         </SectionCard>
         {s?.muted.length ? (
           <SectionCard title="Muted">
-            <NavList rows={s.muted.map((m) => ({ key: String(m.id), lead: <Avatar name={m.name} size="sm" />, label: m.name, description: 'Muted. Open to unmute.',
+            <NavList rows={s.muted.map((m) => ({ key: String(m.id), lead: <Avatar name={m.name} size="sm" />, label: m.name, description: 'Open to unmute',
                                                   onPress: () => router.push({ pathname: '/person/[id]', params: { id: String(m.id) } }) }))} />
           </SectionCard>
         ) : null}
@@ -102,7 +102,7 @@ export default function Sources() {
         </SectionCard>
       </View>
     </Animated.ScrollView>
-    <TopBar y={chrome.y} title="Sources" at={60} />
+    <TopBar y={chrome.y} title="Sources" at={t.space.md + t.type.title.lineHeight} /* where PageTitle's title ends */ />
     </View>
   )
 }

@@ -23,7 +23,7 @@ export function StatusScreen({ tone, title, body, primary, secondary }: { tone: 
   const look = tone === 'pending' ? null : LOOK[tone]
   return (
     <View style={{ flex: 1, backgroundColor: t.color.background, paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, t.space.lg) }}>
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: t.space.xxl, gap: t.space.lg }}>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: t.layout.gutter, gap: t.space.lg }}>
         {/* the round mark, or the loader in a box of the same height when pending, so the title doesn't jump between them */}
         <FadeIn>
           {look ? (
@@ -32,7 +32,7 @@ export function StatusScreen({ tone, title, body, primary, secondary }: { tone: 
             </View>
           ) : <View style={{ height: t.size.statusMark, justifyContent: 'center' }}><Loader /></View>}
         </FadeIn>
-        <View style={{ alignItems: 'center', gap: t.space.sm }}>
+        <View style={{ alignItems: 'center', gap: t.layout.tight }}>
           <Text variant="heading" align="center">{title}</Text>
           {body ? <Text variant="body" tone="secondary" align="center">{body}</Text> : null}
         </View>

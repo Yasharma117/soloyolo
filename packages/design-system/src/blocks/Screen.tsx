@@ -55,8 +55,9 @@ function Lead({ header }: { header?: HeaderProps }) {
   if (!header) return <View style={{ height: insets.top }} />
   const bar = !!(header.onBack || header.trailing)
   return (
-    <View style={{ paddingTop: bar ? insets.top + t.size.topBar : insets.top, paddingHorizontal: t.layout.gutter, paddingBottom: t.space.md, gap: t.space.md }}>
-      <View style={{ paddingTop: bar ? t.space.xs : t.space.sm, gap: t.layout.tight }}>
+    // the same title block as a tab's PageTitle: md under the status bar, and lg from the subtitle to the first thing
+    <View style={{ paddingTop: bar ? insets.top + t.size.topBar : insets.top, paddingHorizontal: t.layout.gutter, paddingBottom: t.space.lg, gap: t.space.md }}>
+      <View style={{ paddingTop: bar ? t.space.xs : t.space.md, gap: t.layout.tight }}>
         <Text variant="title">{header.title}</Text>
         {header.subtitle ? <Text variant="body" tone="secondary">{header.subtitle}</Text> : null}
       </View>

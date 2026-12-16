@@ -36,11 +36,12 @@ export function OnboardingStep({ n, icon, title, body, state, how, doneNote, act
             {state === 'done' ? <Icon name="checkmark" size="md" tone="onColor" />
               : <Text variant="smallStrong" tone={now ? 'inverse' : 'tertiary'}>{n}</Text>}
           </View>
-          <Text variant={now ? 'sentence' : 'sentenceSmall'} tone={later ? 'secondary' : 'primary'} style={{ flex: 1 }}>{title}</Text>
-          <Icon name={icon} size="lg" tone={state === 'done' ? 'success' : 'tertiary'} />
+          {/* a card's heading is sans (the serif is for screen titles and promises), one size in every state */}
+          <Text variant="subheading" tone={later ? 'secondary' : 'primary'} style={{ flex: 1 }}>{title}</Text>
+          <Icon name={icon} size="lg" tone="tertiary" />
         </Row>
         {state === 'done' && doneNote ? <Text variant="smallStrong" tone="success">{doneNote}</Text> : null}
-        {state !== 'done' ? <Text variant={now ? 'body' : 'small'} tone={later ? 'tertiary' : 'secondary'} numberOfLines={now ? undefined : 2}>{body}</Text> : null}
+        {state !== 'done' ? <Text variant={now ? 'body' : 'small'} tone={later ? 'tertiary' : 'secondary'}>{body}</Text> : null}
         {now && how ? (
           <View style={{ backgroundColor: t.color.surfaceRaised, borderRadius: t.radius.lg, padding: t.space.md, gap: t.space.xxs }}>
             <Text variant="label" tone="tertiary">On your Mac</Text>
@@ -62,7 +63,8 @@ export function PairingCode({ code, steps }: { code: string; steps: string[] }) 
   const t = useTheme()
   return (
     <View style={{ gap: t.space.md }}>
-      <View style={{ alignItems: 'center', paddingVertical: t.space.lg, borderRadius: t.radius.lg, backgroundColor: t.color.accentSoft }}>
+      {/* raised like the line to run on your Mac: a value to read across, not something urgent, so not marigold */}
+      <View style={{ alignItems: 'center', paddingVertical: t.space.lg, borderRadius: t.radius.lg, backgroundColor: t.color.surfaceRaised }}>
         <Text variant="code" selectable accessibilityLabel={code.split('').join(' ')}>{code}</Text>
       </View>
       <View style={{ gap: t.space.xs }}>

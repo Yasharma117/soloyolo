@@ -75,7 +75,7 @@ export default function All() {
       {quiet.length ? quiet.map(row) : <Animated.View layout={gap.layout}><Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.layout.gutter }}>None of these have gone quiet.</Text></Animated.View>}
       </> : null}
     </Animated.ScrollView>
-    <TopBar y={chrome.y} title="All open" at={60} />
+    <TopBar y={chrome.y} title="All open" at={t.space.md + t.type.title.lineHeight} /* where PageTitle's title ends */ />
     </View>
   )
 }

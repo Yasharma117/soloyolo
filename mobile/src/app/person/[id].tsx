@@ -1,7 +1,7 @@
 // A person, Mesh-style: a sheet with their name and orb, a strip of actions, and three views.
 import {
   BottomSheet, Button, ConfirmDialog, EdgeRow, IconButton, InlineError, KeyValueList, KeywordField, NavList, NETWORK_NAME, NetworkIcon, OptionList, PersonHeader,
-  PromiseParts, PromiseRow, RowSkeleton, SectionCard, SectionLabel, Skeleton, SplitBar, Stack, StatusScreen, Surface, Tabs, Text, TimelineEvent, TopBar, Wash, agoText, statusOf, useScrollChrome, useTheme, useToast, withDraft, type Option,
+  PromiseParts, PromiseRow, plural, RowSkeleton, SectionCard, SectionLabel, Skeleton, SplitBar, Stack, StatusScreen, Surface, Tabs, Text, TimelineEvent, TopBar, Wash, agoText, statusOf, useScrollChrome, useTheme, useToast, withDraft, type Option,
 } from '@soloyolo/design-system'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
@@ -22,7 +22,11 @@ const MUTE_FAILED = 'Couldn’t change that. Check soloyolo is running on your M
 type View_ = 'promises' | 'timeline' | 'about'
 type Days = '1' | '3' | '7' | '30'
 
-const day = (n: number) => new Date(Date.now() + n * 86400e3).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+// "Thu 18 Dec", the app's date shape (formatBack), whatever the phone's locale
+const day = (n: number) => {
+  const d = new Date(Date.now() + n * 86400e3)
+  return `${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.getDate()} ${d.toLocaleDateString('en-US', { month: 'short' })}`
+}
 
 // A promise with a due date is better snoozed past it; one without comes back in three days, like the nudge.
 function snoozeOptions(it: Item): Option<Days>[] {
@@ -71,15 +75,18 @@ export default function PersonScreen() {
   if (!person) {
     return (
       <View style={{ flex: 1, backgroundColor: t.color.background }}>
-        <View style={{ paddingTop: top, gap: t.space.xxxl }}>
+        <View style={{ paddingTop: top }}>
           {p.error ? <InlineError title="Couldn’t load this person." body={failBody(mode)} onRetry={refresh} /> : (
             <>
-              {/* the header's shape at its size: name, last talked, orb */}
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.lg, paddingHorizontal: t.layout.gutter, paddingTop: t.space.lg }}>
+              {/* PersonHeader's shape at its size and spacing: name, last talked, orb, then the two pills */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.lg, paddingHorizontal: t.layout.gutter, paddingTop: t.space.lg, paddingBottom: t.space.xl }}>
                 <View style={{ flex: 1, gap: t.space.sm }}><Skeleton width="70%" height={t.type.title.fontSize} /><Skeleton width="45%" height={t.type.body.fontSize} /></View>
                 <Skeleton width={t.size.avatar.xl} height={t.size.avatar.xl} />
               </View>
-              <View>{[0, 1, 2].map((i) => <RowSkeleton key={i} />)}</View>
+              <View style={{ flexDirection: 'row', gap: t.space.sm, paddingHorizontal: t.layout.gutter }}>
+                {[0, 1].map((i) => <View key={i} style={{ flex: 1 }}><Skeleton width="100%" height={t.size.control.md} /></View>)}
+              </View>
+              <View style={{ paddingTop: t.layout.sectionGap }}>{[0, 1, 2].map((i) => <RowSkeleton key={i} />)}</View>
             </>
           )}
         </View>
@@ -177,16 +184,17 @@ export default function PersonScreen() {
         {snoozing ? <OptionList label="Snooze until" options={snoozeOptions(snoozing.item)} value={snoozing.days}
                                 onChange={(days) => setSnoozing({ ...snoozing, days })} /> : null}
       </BottomSheet>
-      <View style={{ marginTop: t.space.md }}>
+      <View style={{ marginTop: t.space.lg }}>
         <Tabs value={view} onChange={(v) => { setView(v); setJump(null) }} items={[{ key: 'promises', label: 'Promises' }, { key: 'timeline', label: 'Timeline' }, { key: 'about', label: 'About' }]} />
       </View>
       {view === 'promises' && (
         <>
           {hero ? (
-            <View style={{ marginHorizontal: t.layout.gutter, marginTop: t.space.lg, gap: t.space.sm }}>
+            <View style={{ marginHorizontal: t.layout.gutter, marginTop: t.layout.sectionGap, gap: t.space.sm }}>
               <Surface><PromiseParts item={hero} /></Surface>
               <View style={{ alignItems: 'flex-start' }}>
-                <Button label="Draft a message" size="sm" variant="ghost" icon="paper-plane-outline" onPress={() => setNudge(hero)} />
+                {/* soft, not ghost: its pill's edge sits on the card's edge, where a ghost's words floated 12 in */}
+                <Button label="Draft a message" size="sm" variant="soft" icon="paper-plane-outline" onPress={() => setNudge(hero)} />
               </View>
             </View>
           ) : null}
@@ -206,7 +214,7 @@ export default function PersonScreen() {
         </>
       )}
       {view === 'timeline' && (
-        <View style={{ paddingTop: t.space.lg }} onLayout={(e) => { spot.current.list = e.nativeEvent.layout.y; land() }}>
+        <View style={{ paddingTop: t.layout.sectionGap }} onLayout={(e) => { spot.current.list = e.nativeEvent.layout.y; land() }}>
           {thread.error ? <InlineError title="Couldn’t load the chat." body={failBody(mode)} onRetry={refresh} /> : null}
           {messages.map((m, i) => (
             <View key={m.id} onLayout={m.id === jump?.id ? (e) => { spot.current.row = e.nativeEvent.layout.y; land() } : undefined}>
@@ -222,7 +230,7 @@ export default function PersonScreen() {
         </View>
       )}
       {view === 'about' && (
-        <View style={{ gap: t.layout.sectionGap, paddingTop: t.space.lg }}>
+        <View style={{ gap: t.layout.sectionGap, paddingTop: t.layout.sectionGap }}>
           <SectionCard title={`So far with ${first}`}>
             <Stack pad="lg">
               {closed + onToday + quietCount ? (
@@ -235,8 +243,8 @@ export default function PersonScreen() {
             </Stack>
           </SectionCard>
           <Text variant="body" tone="secondary" style={{ paddingHorizontal: t.layout.gutter }}>
-            You owe {first} {youOwe || 'nothing'} and {first} owes you {theyOwe || 'nothing'}. You last talked {agoText(person.last)}
-            {person.networks[0] ? ` on ${NETWORK_NAME[person.networks[0]] ?? person.networks[0]}` : ''}.
+            {/* when you last talked is the header's subtitle already, so this says only what's owed */}
+            {`You owe ${first} ${youOwe ? plural(youOwe, 'thing') : 'nothing'} and ${first} owes you ${theyOwe ? plural(theyOwe, 'thing') : 'nothing'}.`}
           </Text>
           <PersonNote key={person.id} personId={person.id} first={first} />
           {person.attributes.length ? (

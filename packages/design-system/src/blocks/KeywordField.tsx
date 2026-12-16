@@ -6,10 +6,6 @@ import { TextField } from '../components/TextField/TextField'
 import { Press } from '../motion'
 import { useTheme } from '../theme'
 
-/**
- * A few words, typed and kept as chips: "Still catch these words" when muting a chat. Type one and press return
- * (or a comma) to keep it; tap a kept word to take it off; tap a suggestion to add it.
- */
 /** The kept words plus one typed but not kept yet: what a confirm button should save. */
 export function withDraft(words: string[], draft: string, max = 10): string[] {
   const next = [...words]
@@ -20,6 +16,11 @@ export function withDraft(words: string[], draft: string, max = 10): string[] {
   return next
 }
 
+/**
+ * A few words, typed and kept as chips: "Still catch these words" when muting a chat. Type one and press return
+ * (or a comma) to keep it; tap a kept word to take it off; tap a suggestion to add it. Kept words are filled, offered
+ * ones outlined; neither is marigold, which is for what's urgent.
+ */
 export function KeywordField({ label, hint, words, onChange, onDraft, suggestions = [], max = 10, placeholder }: {
   label: string; hint?: string; words: string[]; onChange: (words: string[]) => void
   /** The word typed but not kept yet, so a confirm button can keep it too (use `withDraft`). */
@@ -49,9 +50,10 @@ export function KeywordField({ label, hint, words, onChange, onDraft, suggestion
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm, paddingHorizontal: t.space.md }}>
           {words.map((w) => (
             <Press key={w} accessibilityRole="button" accessibilityLabel={`Stop catching ${w}`} hitSlop={slop} onPress={() => onChange(words.filter((x) => x !== w))}
-                   style={[chip, { backgroundColor: t.color.accentSoft }]} pressedStyle={{ backgroundColor: t.color.surfaceRaised }}>
-              <Text variant="captionStrong" tone="accent">{w}</Text>
-              <Icon name="close" size="xs" tone="accent" />
+                   style={[chip, { borderWidth: t.stroke.hairline, borderColor: t.color.surfaceRaised, backgroundColor: t.color.surfaceRaised }]}
+                   pressedStyle={{ backgroundColor: t.color.border }}>
+              <Text variant="captionStrong">{w}</Text>
+              <Icon name="close" size="xs" tone="secondary" />
             </Press>
           ))}
           {words.length < max ? left.map((s) => (
@@ -59,7 +61,7 @@ export function KeywordField({ label, hint, words, onChange, onDraft, suggestion
                    style={[chip, { borderWidth: t.stroke.hairline, borderColor: t.color.border, backgroundColor: t.color.surface }]}
                    pressedStyle={{ backgroundColor: t.color.surfaceRaised }}>
               <Icon name="add" size="xs" tone="secondary" />
-              <Text variant="caption" tone="secondary">{s}</Text>
+              <Text variant="captionStrong" tone="secondary">{s}</Text>
             </Press>
           )) : null}
         </View>

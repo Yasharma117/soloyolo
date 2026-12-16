@@ -2,7 +2,7 @@
 // It only suggests: nothing merges until you say Same person, and that can be undone from the toast.
 // With ?with=<id> (a person page's "Same person as…"), it's a picker instead: you choose the other chat yourself,
 // then confirm on the same card.
-import { CardSkeleton, EmptyState, InlineError, MergeSuggestion, PersonRow, RowSkeleton, Screen, SearchField, useToast, type MergePerson } from '@soloyolo/design-system'
+import { CardSkeleton, EmptyState, InlineError, MergeSuggestion, PersonRow, RowSkeleton, Screen, SearchField, useTheme, useToast, type MergePerson } from '@soloyolo/design-system'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { View } from 'react-native'
@@ -18,6 +18,7 @@ export default function Merges() {
 }
 
 function Suggestions() {
+  const t = useTheme()
   const mode = useMode()
   const router = useRouter()
   const toast = useToast()
@@ -44,11 +45,16 @@ function Suggestions() {
                      onBack={() => (router.canGoBack() ? router.back() : router.replace('/people'))} />
       <Screen.Body>
         {s.error ? <InlineError title="Couldn’t load the suggestions." body={failBody(preview ? 'live' : mode, ' and up to date')} onRetry={refresh} /> : null}
-        {s.loading && !s.data && !s.error ? <><CardSkeleton /><CardSkeleton /></> : null}
-        {s.data?.map((p) => (
-          <MergeSuggestion key={`${p.a.id}:${p.b.id}`} a={p.a} b={p.b} reasons={p.reasons} busy={busy === `${p.a.id}:${p.b.id}`}
-                           onSame={() => decide(p, true)} onDifferent={() => decide(p, false)} />
-        ))}
+        {/* cards in a list sit a card gap apart (CardSkeleton brings its own); the body's gap is for sections */}
+        {s.loading && !s.data && !s.error ? <View><CardSkeleton /><CardSkeleton /></View> : null}
+        {s.data?.length ? (
+          <View style={{ gap: t.layout.cardGap }}>
+            {s.data.map((p) => (
+              <MergeSuggestion key={`${p.a.id}:${p.b.id}`} a={p.a} b={p.b} reasons={p.reasons} busy={busy === `${p.a.id}:${p.b.id}`}
+                               onSame={() => decide(p, true)} onDifferent={() => decide(p, false)} />
+            ))}
+          </View>
+        ) : null}
         {s.data && !s.data.length ? <EmptyState title="No one looks like a duplicate." body="When two chats look like the same person, soloyolo asks here before joining them." /> : null}
       </Screen.Body>
     </Screen>

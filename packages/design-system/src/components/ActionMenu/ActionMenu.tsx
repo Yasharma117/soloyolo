@@ -161,7 +161,7 @@ export function ActionMenu({ open, onClose, preview, groups, anchor }: ActionMen
               <View key={a.label} ref={(r) => { refs.current[n] = r }} collapsable={false}>
                 <Press accessibilityRole="menuitem" onPress={() => { onClose(); a.onPress() }} pressScale={1}
                        pressedStyle={{ backgroundColor: t.color.surfaceRaised }}
-                       style={[{ flexDirection: 'row', alignItems: 'center', gap: t.space.md, paddingHorizontal: t.space.lg, paddingVertical: pad,
+                       style={[{ flexDirection: 'row', alignItems: 'center', gap: t.space.md, paddingHorizontal: t.layout.groupPadding, paddingVertical: pad,
                                  borderTopWidth: i ? t.stroke.hairline : 0, borderTopColor: t.color.border },
                                lit === n && { backgroundColor: t.color.surfaceRaised }]}>
                   <Icon name={a.icon} size="lg" tone={a.danger ? 'danger' : 'primary'} />
@@ -194,7 +194,7 @@ export function ActionMenu({ open, onClose, preview, groups, anchor }: ActionMen
           <View style={{ flex: 1, justifyContent: 'flex-end', gap,
                          paddingHorizontal: t.layout.gutter, paddingBottom: Math.max(insets.bottom, t.space.lg) + t.space.sm }}>
             {scrim}
-            {preview ? <Animated.View entering={arrive(t.motion.base, t.scale.menuFrom)} pointerEvents="none" style={{ maxHeight: room, overflow: 'hidden' }}>{preview}</Animated.View> : null}
+            {preview ? <Animated.View entering={arrive(t.motion.fast, t.scale.menuFrom)} pointerEvents="none" style={{ maxHeight: room, overflow: 'hidden' }}>{preview}</Animated.View> : null}
             {list}
           </View>
         )

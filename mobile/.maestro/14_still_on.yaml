@@ -1,6 +1,5 @@
 # Today's "Still on?" card: Skip, Still on, It's done.
-# On the CI emulator the card's front stays blank (its contents never appear), so this flow fails there:
-# see the PR. It is its own flow so the rest of Today still runs.
+# Its own flow, so a failure here leaves the rest of Today running.
 appId: dev.soloyolo.app
 name: Still on? card
 tags: [today]

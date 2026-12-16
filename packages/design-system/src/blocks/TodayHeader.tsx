@@ -19,7 +19,7 @@ export function TodayHeader({ count, failed, now = new Date() }: { count: number
   return (
     <View>
       <DotGrid />
-      <View style={{ paddingHorizontal: t.layout.gutter, paddingTop: t.space.xl, paddingBottom: t.layout.sectionGap, gap: t.space.md }}>
+      <View style={{ paddingHorizontal: t.layout.gutter, paddingTop: t.space.md, paddingBottom: t.layout.sectionGap, gap: t.space.md }}>
         <Row gap="sm">
           <View style={{ width: t.size.dot.md, height: t.size.dot.md, borderRadius: t.radius.pill, backgroundColor: t.color.accent }} />
           <Text variant="label" tone="secondary">{date}</Text>

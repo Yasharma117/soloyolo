@@ -24,7 +24,6 @@ const stepForward = (peek: number, settle: typeof springs.settle) => (values: En
   }
 }
 
-
 export type CheckInAction = { label: string; onPress: () => void }
 
 /**
@@ -35,8 +34,8 @@ export type CheckInAction = { label: string; onPress: () => void }
  *
  * soloyolo assumes quiet things are done; this is the calm way to catch the one that isn't.
  *
- * Motion: when the front card goes, the next steps forward from the stack on `spring.settle`. The count lives in
- * the section label above the deck, so the card doesn't repeat it. A sideways drag on the front card can only Skip, never answer: it tilts with the drag, commits past
+ * Motion: when the front card goes, the next steps forward from the stack on `spring.settle`. A sideways drag on the
+ * front card can only Skip, never answer: it tilts with the drag, commits past
  * `gesture.deckCommit` or faster than `gesture.deckVelocity` (one tick at the line) and flies off; short of that it
  * springs back. Skip and both answers still work by tap. A vertical drag stays the screen's scroll.
  */
@@ -70,7 +69,7 @@ export function CheckInCard({ item, waiting = 0, yes, no, onSkip }: {
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: t.space.xs, paddingVertical: t.space.md,
                        borderBottomWidth: t.stroke.hairline, borderBottomColor: t.color.border }}>
           <Icon name="sparkles" size="xs" tone="primary" />
-          <Text variant="small" tone="secondary">Went quiet</Text>
+          <Text variant="smallStrong">Went quiet</Text>
           {onSkip ? (
             <Press accessibilityRole="button" accessibilityLabel="Skip" onPress={onSkip} hitSlop={t.space.xs}
                    style={{ position: 'absolute', right: 0, top: 0, bottom: 0, minWidth: t.size.touch, alignItems: 'flex-end', justifyContent: 'center' }}>
@@ -79,9 +78,10 @@ export function CheckInCard({ item, waiting = 0, yes, no, onSkip }: {
           ) : null}
         </View>
         <View style={{ alignItems: 'center', gap: t.space.sm }}>
-          <Text variant="heading" align="center">
-            {item.owner === 'me' ? 'Are you still going to ' : `Is ${first} still going to `}
-            <Text variant="heading" tone="accent">{action}</Text>
+          {/* a promise reads as a sentence, in the serif, its owed words underlined as on PromiseCard */}
+          <Text variant="sentence" align="center">
+            <Text variant="sentence" tone="secondary">{item.owner === 'me' ? 'Are you still going to ' : `Is ${first} still going to `}</Text>
+            <Text variant="sentence" style={{ textDecorationLine: 'underline', textDecorationColor: t.color.accent }}>{action}</Text>
             ?
           </Text>
           {item.source_text ? (

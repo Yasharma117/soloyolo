@@ -22,7 +22,7 @@ export function PersonHeader({ name, network, subtitle, actions = [] }: { name: 
         <Avatar name={name} size="xl" />
       </Row>
       {actions.length ? (
-        <Row gap="sm" padX="xl" style={{ paddingBottom: t.space.xs }}>
+        <Row gap="sm" padX="xl">
           {actions.map((a, i) => (
             <View key={a.label} style={{ flex: 1 }}>
               <Button label={a.label} variant={i === 0 ? 'warm' : 'soft'} disabled={a.disabled} onPress={a.onPress} />

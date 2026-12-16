@@ -3,7 +3,8 @@ import { Icon, type IconName } from '../components/Icon/Icon'
 import { Text } from '../components/Text/Text'
 import { useTheme } from '../theme'
 
-const TONE = { on: 'success', hold: 'accent', off: 'tertiary' } as const
+// on hold waits on someone else, not on you, so it isn't marigold: the accent is for what needs you now
+const TONE = { on: 'success', hold: 'secondary', off: 'tertiary' } as const
 
 /** A place soloyolo reads from, and whether it's working. Rows sit in a grouped Surface beside NavRows, with the same
  *  type, padding and full-width divider; pass `last` on the final one. */
@@ -21,7 +22,7 @@ export function SourceRow({ icon, name, state, tone, note, last }: { icon: IconN
           <Text variant="body" numberOfLines={1} style={{ flexShrink: 1 }}>{name}</Text>
           <Text variant="small" tone={TONE[tone]}>{state}</Text>
         </View>
-        <Text variant="small" tone="secondary">{note}</Text>
+        <Text variant="small" tone="tertiary">{note}</Text>
       </View>
     </View>
   )

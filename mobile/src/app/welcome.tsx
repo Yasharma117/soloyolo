@@ -3,7 +3,7 @@
 // then the password if one is set); the morning message is still paired on the Mac. Exports found in Downloads are read
 // from here (spike/setup.py), and so is reading the chats for promises, which says when it sends text to Claude.
 // With a soloyolo too old for /api/setup, each step shows what to run instead. ?state=new previews it with nothing set up.
-import { Banner, Button, ConfirmDialog, QRCode, Loader, NavList, ReadTicks, Row, Stack, Text, NetworkIcon, OnboardingStep, PairingCode, Screen, SectionCard, StepHeader, Surface, TextField, formatCount, formatRelative, plural, useTheme, useToast, type StepState } from '@soloyolo/design-system'
+import { Banner, Button, ConfirmDialog, Divider, QRCode, Loader, NavList, ReadTicks, Row, Stack, Text, NetworkIcon, OnboardingStep, PairingCode, Screen, SectionCard, StepHeader, Surface, TextField, formatCount, formatRelative, plural, useTheme, useToast, type StepState } from '@soloyolo/design-system'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Platform, View } from 'react-native'
@@ -11,6 +11,7 @@ import { liveToken, phoneCode, refresh, revokePhone, setupAct, stopRead, useData
 import { NETWORK_NAMES, type LiveStatus, type PersonSummary, type PhoneCode, type PhoneStatus, type SetupStatus, type Status } from '../lib/types'
 
 const SCAN = (url: string) => [`Or open soloyolo on your phone, tap Connect and type ${url}.`, 'Then type this code. It works once, for 10 minutes.']
+const STEPS = ['Link WhatsApp', 'Morning message on Telegram', 'Import your other chats'] as const
 const ON_PHONE = ['On your phone, open WhatsApp, then Linked devices.', 'Tap Link a device, then Link with phone number instead.', 'Type this code. It works for a few minutes.']
 
 export default function Welcome() {
@@ -81,7 +82,8 @@ export default function Welcome() {
   return (
     <Screen>
       <Screen.Header title="Set up soloyolo" subtitle="Three steps. This screen updates as each one finishes." onBack={router.canGoBack() ? router.back : undefined}>
-        <StepHeader step={done.filter(Boolean).length} total={3} label={at < 0 ? 'All set' : undefined} />
+        {/* the step you're on, by name, as the catalog shows it: "Step 2 of 3 · Morning message on Telegram", never "Step 0 of 3" */}
+        <StepHeader step={at < 0 ? STEPS.length : at + 1} total={STEPS.length} label={at < 0 ? 'All set' : STEPS[at]} />
       </Screen.Header>
       <Screen.Body>
         {wa?.linked && !wa.syncing && wa.state !== 'starting' ? (
@@ -90,7 +92,7 @@ export default function Welcome() {
                     action={{ label: 'Start syncing', onPress: () => act('sync') }} />
           </View>
         ) : null}
-        <OnboardingStep n={1} icon="logo-whatsapp" title="Link WhatsApp" state={state(0)}
+        <OnboardingStep n={1} icon="logo-whatsapp" title={STEPS[0]} state={state(0)}
                         body="soloyolo reads your chats to find what you said you’d do, and what people said they’d do for you."
                         how={setup ? undefined : 'connectord link --phone 91…'}
                         doneNote={has.whatsapp ? `${formatCount(has.whatsapp.messages)} messages read` : 'Linked. Your chats are coming in.'}
@@ -147,10 +149,10 @@ export default function Welcome() {
             </Stack>
           </SectionCard>
         ) : null}
-        <OnboardingStep n={2} icon="paper-plane-outline" title="Morning message on Telegram" state={state(1)} action={check}
+        <OnboardingStep n={2} icon="paper-plane-outline" title={STEPS[1]} state={state(1)} action={check}
                         body="Each morning at 07:30 you get the one to three things that matter today, with Done and Not needed under each."
                         how="python -m spike telegram pair" doneNote="Morning message at 07:30" />
-        <OnboardingStep n={3} icon="cloud-upload-outline" title="Import your other chats" state={state(2)} action={files.length ? undefined : check}
+        <OnboardingStep n={3} icon="cloud-upload-outline" title={STEPS[2]} state={state(2)} action={files.length ? undefined : check}
                         body={files.length ? 'These exports are in Downloads on your Mac. Pick one to read it.'
                           : 'LinkedIn, Instagram and X come from their data exports. Request one, save it to Downloads on your Mac, and it shows up here.'}
                         how={setup ? undefined : 'python -m spike import-linkedin <folder>'} doneNote={exports.map((n) => NETWORK_NAMES[n]).join(', ')} />
@@ -188,8 +190,8 @@ export default function Welcome() {
                 const x = extension.networks[n]
                 return {
                   key: n, lead: <NetworkIcon network={n} size="lg" />, label: NETWORK_NAMES[n],
-                  description: !x?.enabled ? 'Off. Switch it on in the extension’s options.'
-                    : x.error ? `Stopped: ${x.error}` : x.ok ? `Synced ${formatRelative(x.ok)}${x.summary ? `. ${x.summary}` : ''}` : 'Waiting for its first sync',
+                  description: !x?.enabled ? 'Switch it on in the extension’s options.'
+                    : x.error ? x.error : x.ok ? `Synced ${formatRelative(x.ok)}${x.summary ? `. ${x.summary}` : ''}` : 'Waiting for its first sync',
                   value: !x?.enabled ? 'Off' : x.error ? 'Stopped' : x.ok ? 'On' : undefined,
                 }
               })} />
@@ -222,7 +224,10 @@ export default function Welcome() {
               {!phones.on ? (
                 <>
                   <Text variant="body" tone="secondary">Use soloyolo on your phone. Stop soloyolo on this computer and start it again with this, then come back here.</Text>
-                  <Text variant="smallStrong" selectable>python -m spike serve --phone</Text>
+                  <Surface variant="raised" radius="lg" padded={false} style={{ padding: t.space.md, gap: t.space.xxs }}>
+                    <Text variant="label" tone="tertiary">On this computer</Text>
+                    <Text variant="smallStrong" selectable>python -m spike serve --phone</Text>
+                  </Surface>
                   <Text variant="small" tone="tertiary">Tailscale keeps the connection private and works away from home. docs/PHONE.md has the steps.</Text>
                 </>
               ) : !phones.url ? (
@@ -245,6 +250,8 @@ export default function Welcome() {
                 </>
               )}
             </Stack>
+            {/* the first device row draws no line of its own, and the words above aren't a row */}
+            {paired ? <Divider /> : null}
             {paired ? (
               <NavList rows={phones.devices.map((d) => ({
                 key: d.id, icon: 'phone-portrait-outline' as const, label: d.name,

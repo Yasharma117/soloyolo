@@ -4,6 +4,7 @@
 import { Button, ImportProgress, InlineError, Loader, Screen, Text, useTheme, useToast, type ImportStage, type StepState } from '@soloyolo/design-system'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect } from 'react'
+import { View } from 'react-native'
 import { refresh, setupAct, useData, useMode } from '../lib/api'
 import { failBody } from '../lib/errors'
 import { NETWORK_NAMES, type ImportJob, type SetupStatus } from '../lib/types'
@@ -63,7 +64,7 @@ export default function Import() {
         {file && job?.state === 'error' ? <InlineError title="Couldn’t read this export." body={`${job.error} Download the export again, then try once more.`}
                                                        onRetry={() => setupAct('import', { file }).catch(() => toast.show('Couldn’t reach soloyolo on your Mac. Check it’s running, then try again.'))} /> : null}
         {file && setup.error ? <InlineError title="Couldn’t check the import." body={failBody(mode)} onRetry={refresh} /> : null}
-        {file && !job && !setup.error ? <Loader label="Starting..." /> : null}
+        {file && !job && !setup.error ? <View style={{ paddingHorizontal: t.layout.gutter }}><Loader label="Starting..." /></View> : null}
         {show && !finished ? <Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.layout.gutter }}>You can leave this screen. The import keeps going on your Mac.</Text> : null}
       </Screen.Body>
       <Screen.Footer>

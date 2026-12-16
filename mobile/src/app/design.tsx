@@ -45,7 +45,7 @@ function Section({ title, note, children }: { title: string; note?: string; chil
         <Text variant="heading">{title}</Text>
         {note ? <Text variant="small" tone="secondary">{note}</Text> : null}
       </View>
-      <View style={{ gap: t.space.xxl }}>{children}</View>
+      <View style={{ gap: t.layout.sectionGap }}>{children}</View>
     </View>
   )
 }
@@ -210,7 +210,7 @@ function Catalog() {
       <Section title="Space and radius" note="A 4-point grid. Radius grows with the size of the object.">
         <Stack gap="sm" padX="xl">
           {(Object.keys(space) as (keyof typeof space)[]).filter((k) => space[k] > 0).map((k) => (
-            <Row key={k} gap="md"><View style={{ width: space[k], height: t.space.md, backgroundColor: t.color.accent, borderRadius: t.radius.xs }} /><Text variant="caption">{k} · {space[k]}</Text></Row>
+            <Row key={k} gap="md"><View style={{ width: space[k], height: t.space.md, backgroundColor: t.color.textTertiary, borderRadius: t.radius.xs }} /><Text variant="caption">{k} · {space[k]}</Text></Row>
           ))}
         </Stack>
         <Row gap="md" wrap padX="xl">
@@ -330,7 +330,7 @@ function Catalog() {
       <Section title="Feedback" note="Banner: a state worth knowing before reading the screen. Toast: what happened a moment ago. Sheet: a secondary choice. Dialog: a decision that’s hard to undo. ReasonSheet: why, asked after the action, skippable.">
         <Specimen name="Banner: warning · info · success · danger" note="A state, then its impact.">
           <Banner tone="warning" title="WhatsApp isn’t syncing" body="Last message arrived 13 hours ago. New promises won’t show up until your Mac syncs again." action={{ label: 'Open sources', onPress: () => {} }} />
-          <Banner tone="info" title="Telegram not paired" body="Pair it to get Today’s items every morning at 07:30." />
+          <Banner tone="info" title="Telegram not paired" body="Pair it to get today’s promises every morning at 07:30." />
           <Banner tone="success" title="LinkedIn imported" body="312 messages read and 4 promises found." />
           <Banner tone="danger" title="Import failed" body="Couldn’t read this file. Export it again as JSON, then try once more." />
         </Specimen>
@@ -372,7 +372,7 @@ function Catalog() {
           ]} />
         </Specimen>
         <Specimen name="ReviewStrip" note="soloyolo suggests, you decide: a signal says it’s settled, one action closes it.">
-          <ReviewStrip message="Bank SMS: ₹14,500 sent to landlord@ybl on Nov 4" actionLabel="Mark done" onAction={() => {}} />
+          <ReviewStrip message="Bank SMS: ₹14,500 sent to landlord@ybl on 4 Nov" actionLabel="Mark done" onAction={() => {}} />
         </Specimen>
         <Specimen name="StatTile · StatRow" note="Numbers side by side, three at most." bleed>
           <StatRow>
@@ -464,7 +464,7 @@ function Catalog() {
           {(['success', 'error', 'pending', 'info'] as const).map((tone) => (
             <Frame key={tone} height={360}>
               <StatusScreen tone={tone} title={{ success: 'Chats imported', error: 'Import failed', pending: 'Reading your chats', info: 'Telegram not paired' }[tone]}
-                            body={{ success: '312 messages read and 4 promises found.', error: 'Couldn’t read this file. Export it again as JSON.', pending: 'This takes a minute or two.', info: 'Pair it to get Today’s items every morning.' }[tone]}
+                            body={{ success: '312 messages read and 4 promises found.', error: 'Couldn’t read this file. Export it again as JSON.', pending: 'This takes a minute or two.', info: 'Pair it to get today’s promises every morning at 07:30.' }[tone]}
                             primary={tone === 'pending' ? undefined : { label: { success: 'Go to Today', error: 'Try again', info: 'Pair Telegram' }[tone], onPress: () => {} }} />
             </Frame>
           ))}
@@ -528,7 +528,7 @@ function Catalog() {
           <SectionCard><SourceRow icon="logo-whatsapp" name="WhatsApp" state="synced 4m ago" tone="on" note="5,602 messages" /><SourceRow icon="logo-slack" name="Slack" state="on hold" tone="hold" note="Waiting on your employer" last /></SectionCard>
         </Specimen>
         <Specimen name="OnboardingStep: done · now · later" note="First run, one step open at a time." bleed>
-          <View style={{ gap: t.space.md }}>
+          <View style={{ gap: t.layout.cardGap }}>
             <OnboardingStep n={1} icon="logo-whatsapp" title="Link WhatsApp" state="done" body="" doneNote="5,602 messages read" />
             <OnboardingStep n={2} icon="paper-plane-outline" title="Pair Telegram" state="now" how="python -m spike telegram pair" action={{ label: 'Check again', onPress: () => {} }}
                             body="Each morning at 07:30 you get the one to three things that matter today." />
@@ -555,7 +555,7 @@ function Catalog() {
             <EdgeRow from="Kabir Anand" to="Meera Iyer" kind="knows" note="treks with Meera" />
           </SectionCard>
         </Specimen>
-        <Specimen name="WeekReview" note="The week in one card: what closed and how." bleed><WeekReview range="Nov 3 to Nov 10" done={5} settled={1} quiet={2} /></Specimen>
+        <Specimen name="WeekReview" note="The week in one card: what closed and how." bleed><WeekReview range="3 Nov to 10 Nov" done={5} settled={1} quiet={2} /></Specimen>
       </Section>
     </View>
   )

@@ -53,14 +53,14 @@ export default function People() {
             ? <EmptyState title="Everyone here is muted." body="Muted people stay off this list. You can unmute them under Muted on the Sources tab." />
             : <EmptyState title="No one here yet." body="People show up once soloyolo has read your chats." />}</View>
       ) : undefined}
-      renderItem={({ item: p }) => (
-        <PersonRow name={p.name} networks={p.networks} last={p.last}
+      renderItem={({ item: p, index }) => (
+        <PersonRow name={p.name} networks={p.networks} last={p.last} divider={index < list.length - 1}
                    youOwe={p.commitments.filter((x) => x.owner === 'me' && isOpen(x)).length}
                    theyOwe={p.commitments.filter((x) => x.owner === 'them' && isOpen(x)).length}
                    onPress={() => router.push({ pathname: '/person/[id]', params: { id: String(p.id) } })} />
       )}
     />
-    <TopBar y={chrome.y} title="People" at={60} />
+    <TopBar y={chrome.y} title="People" at={t.space.md + t.type.title.lineHeight} /* where PageTitle's title ends */ />
     </View>
   )
 }

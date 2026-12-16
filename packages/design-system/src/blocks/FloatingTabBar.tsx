@@ -1,7 +1,7 @@
 import { BlurView } from 'expo-blur'
 import { useEffect, useState } from 'react'
 import { Platform, StyleSheet, View } from 'react-native'
-import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated'
+import Animated, { interpolate, ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Icon, type IconName } from '../components/Icon/Icon'
 import { Text } from '../components/Text/Text'
@@ -37,7 +37,9 @@ function Tab({ item, on, share, onPress }: { item: TabItem; on: boolean; share: 
                                        withTiming(1, g))
   }, [on, open, scale]) // eslint-disable-line react-hooks/exhaustive-deps
   const box = useAnimatedStyle(() => ({ width: width.value }))
-  const label = useAnimatedStyle(() => ({ maxWidth: open.value * LABEL_MAX, marginLeft: open.value * gap, opacity: open.value }))
+  // the label opens in width; its ink starts muted, never at 0 (a stalled timing would leave the active tab blank)
+  const muted = t.opacity.muted
+  const label = useAnimatedStyle(() => ({ maxWidth: open.value * LABEL_MAX, marginLeft: open.value * gap, opacity: interpolate(open.value, [0, 1], [muted, 1]) }))
   const pop = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }))
   return (
     <Animated.View style={[{ height: '100%' }, box]}>
@@ -48,7 +50,7 @@ function Tab({ item, on, share, onPress }: { item: TabItem; on: boolean; share: 
           <Icon name={on ? item.iconActive : item.icon} size="lg" tone={on ? 'primary' : 'tertiary'} />
           {item.dot ? (
             <View style={{ position: 'absolute', top: -t.space.xxs, right: -t.space.xs, width: t.size.dot.md, height: t.size.dot.md, borderRadius: t.radius.pill,
-                           backgroundColor: t.color.accent, borderWidth: t.stroke.thick, borderColor: on ? t.color.surfaceRaised : t.color.surfaceFloating }} />
+                           backgroundColor: t.color.accent, borderWidth: t.stroke.thick, borderColor: on ? t.color.surfaceRaised : glass ? t.color.surfaceFloating : t.color.surfaceFloatingOpaque }} />
           ) : null}
         </Animated.View>
         <Animated.View style={[{ overflow: 'hidden' }, label]}>
