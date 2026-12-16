@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { SourceTooltip, type TouchPoint } from '../components/SourceTooltip/SourceTooltip'
 import { Text } from '../components/Text/Text'
 import { useTheme } from '../theme'
 import type { PromiseItem } from './types'
@@ -51,14 +53,28 @@ function promiseLead(item: Pick<PromiseItem, 'name' | 'owner' | 'kind'>): string
   return item.kind === 'ask' ? `You asked ${first} to ` : `Waiting on ${first} to `
 }
 
-export function PromiseSentence({ item, size = 'large', struck }: { item: PromiseItem; size?: 'large' | 'small'; struck?: boolean }) {
+/**
+ * `showSource` makes the underlined phrase a link to where it came from: a tap shows the source quote in a tooltip
+ * that grows from the finger. Off by default, because on cards and rows a tap on the sentence opens the person or
+ * the snooze sheet, and flows rely on that; turn it on only where the sentence isn't itself the tap target.
+ */
+export function PromiseSentence({ item, size = 'large', struck, showSource }: { item: PromiseItem; size?: 'large' | 'small'; struck?: boolean; showSource?: boolean }) {
   const t = useTheme()
   const variant = size === 'large' ? 'sentence' : 'sentenceSmall'
+  const [at, setAt] = useState<TouchPoint | null>(null)
+  const quote = showSource && !struck ? item.source_text?.trim() : undefined
   return (
-    <Text variant={variant} tone={struck ? 'tertiary' : 'primary'} style={struck && { textDecorationLine: 'line-through' }}>
-      <Text variant={variant} tone={struck ? 'tertiary' : 'secondary'}>{promiseLead(item)}</Text>
-      <Text variant={variant} tone={struck ? 'tertiary' : 'primary'}
-            style={{ textDecorationLine: struck ? 'line-through' : 'underline', textDecorationColor: t.color.accent }}>{sayAction(item)}</Text>
-    </Text>
+    <>
+      <Text variant={variant} tone={struck ? 'tertiary' : 'primary'} style={struck && { textDecorationLine: 'line-through' }}>
+        <Text variant={variant} tone={struck ? 'tertiary' : 'secondary'}>{promiseLead(item)}</Text>
+        <Text variant={variant} tone={struck ? 'tertiary' : 'primary'}
+              style={{ textDecorationLine: struck ? 'line-through' : 'underline', textDecorationColor: t.color.accent }}
+              {...(quote ? { accessibilityRole: 'link' as const, accessibilityHint: 'Shows what they wrote',
+                             onPress: (e: { nativeEvent: { pageX: number; pageY: number } }) => setAt({ x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }) } : null)}>
+          {sayAction(item)}
+        </Text>
+      </Text>
+      {quote ? <SourceTooltip quote={quote} at={at} onClose={() => setAt(null)} /> : null}
+    </>
   )
 }
