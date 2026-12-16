@@ -1,8 +1,12 @@
 """python -m unittest spike.test_phone  (offline; pairing a phone with `serve --phone`: the one-time code, the device
-token it buys, what a request needs when it isn't from this Mac, and revoking. Also the QR encoder's shape.)"""
+token it buys, what a request needs when it isn't from this Mac, and revoking. Also the QR encoder's shape, and
+the paired-phones file staying right while the server and `phone --revoke` write it from separate processes.)"""
 import json
+import multiprocessing
+import os
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -154,6 +158,75 @@ class PhoneTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             qr.matrix("x" * 300)
         self.assertIn("▀", qr.terminal("hi"))
+
+
+def _keep_checking(db: str, tokens: list, start: float, seconds: float) -> None:
+    """A running server: every phone keeps using the app, and each check writes last_seen back."""
+    now, end = start, time.time() + seconds
+    while time.time() < end:
+        for t in tokens:
+            now += phone.SEEN_EVERY + 1
+            phone.check(db, f"Bearer {t}", now=now)
+
+
+def _keep_pairing(db: str, count: int, out) -> None:
+    """A running server: phones keep pairing."""
+    for i in range(count):
+        out.put(phone.pair(db, phone.new_code(db), f"New {i}")["id"])
+
+
+class ConcurrentWritesTest(unittest.TestCase):
+    """`serve --phone` and `python -m spike phone --revoke` are separate processes writing phone-devices.json.
+
+    Neither may undo the other: a revoked phone stays revoked, and a phone paired meanwhile stays paired.
+    Without the file lock both tests fail within a run or two (a revoked phone comes back).
+    """
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.db = str(Path(self.tmp.name) / "s.db")
+        self.ctx = multiprocessing.get_context("spawn")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _pair(self, name):
+        return phone.pair(self.db, phone.new_code(self.db), name)
+
+    def test_revoke_holds_while_the_server_writes(self):
+        paired = [self._pair(f"Phone {i}") for i in range(8)]
+        tokens = [d["token"] for d in paired]
+        servers = [self.ctx.Process(target=_keep_checking, args=(self.db, tokens, time.time() + n * 1e6, 1.5))
+                   for n in range(3)]
+        for s in servers:
+            s.start()
+        time.sleep(0.3)
+        for d in paired:  # the CLI, one phone at a time, while the servers keep writing
+            self.assertTrue(phone.revoke(self.db, d["id"]))
+            time.sleep(0.05)
+        for s in servers:
+            s.join(30)
+            self.assertEqual(s.exitcode, 0)
+        self.assertEqual(phone.devices(self.db), [])
+        for d in paired:
+            self.assertIsNone(phone.check(self.db, f"Bearer {d['token']}"), f"{d['name']} came back after revoke")
+        self.assertEqual(os.stat(phone.path(self.db)).st_mode & 0o777, 0o600)
+        self.assertEqual(sorted(p.name for p in Path(self.tmp.name).glob("*.tmp")), [])
+
+    def test_pairing_and_revoking_at_once_keep_both(self):
+        gone = self._pair("Old phone")
+        kept = [self._pair(f"Kept {i}") for i in range(20)]
+        out = self.ctx.Queue()
+        server = self.ctx.Process(target=_keep_pairing, args=(self.db, 40, out))
+        server.start()
+        time.sleep(0.2)
+        self.assertTrue(phone.revoke(self.db, gone["id"]))
+        for d in kept[:10]:
+            phone.revoke(self.db, d["id"])
+        new = {out.get(timeout=30) for _ in range(40)}
+        server.join(30)
+        self.assertEqual(server.exitcode, 0)
+        ids = {d["id"] for d in phone.devices(self.db)}
+        self.assertEqual(ids, new | {d["id"] for d in kept[10:]})
 
 
 if __name__ == "__main__":
