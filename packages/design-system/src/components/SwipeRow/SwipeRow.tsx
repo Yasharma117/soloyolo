@@ -1,9 +1,12 @@
 // Swipe a row or card for an action, as Mail and HEY do. Left reveals the trailing action
-// (Done), right reveals the leading one (Not needed). A tick confirms it on phones.
+// (Done), right reveals the leading one (Not needed). The action's icon grows with the drag and pops, with one tick,
+// at the moment letting go would commit it (iOS swipe-to-reply), so you know before you let go.
 import { useRef, useState, type ReactNode } from 'react'
 import { View } from 'react-native'
 import Swipeable, { SwipeDirection } from 'react-native-gesture-handler/ReanimatedSwipeable'
-import { haptic } from '../../motion'
+import Animated, { Extrapolation, interpolate, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated'
+import { scheduleOnRN } from 'react-native-worklets'
+import { ease, haptic } from '../../motion'
 import { useTheme } from '../../theme'
 import { Icon, type IconName } from '../Icon/Icon'
 import { Text } from '../Text/Text'
@@ -15,8 +18,30 @@ const PANEL = 104 // the revealed panel's width: room for "Not needed" under its
 // The panel sits behind the row all the time. Its icon and label are drawn only while the row is being swiped,
 // so a closed row holds no hidden "Done" or "Undo" that a screen reader or a test could find and tap: a tap there
 // lands on the row, does nothing, and the real Undo (the toast's) never runs.
-function Panel({ action, side, radius, shown }: { action: SwipeAction; side: 'left' | 'right'; radius: number; shown: boolean }) {
+function Panel({ action, side, radius, shown, x }: { action: SwipeAction; side: 'left' | 'right'; radius: number; shown: boolean; x: SharedValue<number> }) {
   const t = useTheme()
+  const reduced = useReducedMotion()
+  const commit = t.gesture.swipeCommit
+  const from = t.scale.swipeIconFrom
+  const peak = t.scale.swipeIconPeak
+  const back = t.spring.pop
+  const lift = { duration: t.motion.press, easing: ease.out }
+  const dir = side === 'left' ? 1 : -1 // the left panel shows while the row moves right (x > 0), the right one while it moves left
+  const pop = useSharedValue(1)
+  const tick = haptic.tick
+  // One tick when the drag crosses the commit line, and the icon pops 1 -> 1.1 -> 1. Going back under is silent;
+  // crossing again ticks again. Releasing never buzzes: the tick already said it.
+  useAnimatedReaction(
+    () => x.value * dir >= commit,
+    (past, was) => {
+      if (!past || was === null || was) return
+      scheduleOnRN(tick)
+      if (!reduced) pop.value = withSequence(withTiming(peak, lift), withSpring(1, back))
+    },
+  )
+  const icon = useAnimatedStyle(() => ({
+    transform: [{ scale: reduced ? 1 : interpolate(x.value * dir, [0, commit], [from, 1], Extrapolation.CLAMP) * pop.value }],
+  }))
   // Behind a rounded card the panel is inset, so its colour never shows around the card's corners.
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
@@ -24,7 +49,7 @@ function Panel({ action, side, radius, shown }: { action: SwipeAction; side: 'le
                    margin: radius ? t.space.xs : 0, alignItems: side === 'left' ? 'flex-start' : 'flex-end' }}>
       {shown ? (
         <View style={{ width: PANEL, alignItems: 'center', gap: t.space.xs }}>
-          <Icon name={action.icon} size="xl" tone="onColor" />
+          <Animated.View style={icon}><Icon name={action.icon} size="xl" tone="onColor" /></Animated.View>
           <Text variant="smallStrong" tone="onColor">{action.label}</Text>
         </View>
       ) : null}
@@ -35,19 +60,17 @@ function Panel({ action, side, radius, shown }: { action: SwipeAction; side: 'le
 /** `onDragStart` lets a tappable child ignore the tap a mouse swipe ends with (web): see `useSwipeTap`. */
 export function SwipeRow({ children, trailing, leading, radius = 0, onDragStart }: { children: ReactNode; trailing?: SwipeAction; leading?: SwipeAction; radius?: number; onDragStart?: () => void }) {
   const t = useTheme()
-  const act = (a?: SwipeAction) => {
-    if (!a) return
-    haptic.tick()
-    a.onAction()
-  }
   const [shown, setShown] = useState(false)
   const start = () => { setShown(true); onDragStart?.() }
+  // A release short of the line settles back without bounce (spring.settle, about 280 ms); the tick at the line was
+  // the gesture's one haptic, so the action itself runs silently.
   return (
     <Swipeable friction={1} overshootFriction={8} rightThreshold={t.gesture.swipeCommit} leftThreshold={t.gesture.swipeCommit} containerStyle={{ borderRadius: radius }}
-               renderRightActions={trailing ? () => <Panel action={trailing} side="right" radius={radius} shown={shown} /> : undefined}
-               renderLeftActions={leading ? () => <Panel action={leading} side="left" radius={radius} shown={shown} /> : undefined}
+               animationOptions={t.spring.settle}
+               renderRightActions={trailing ? (_p, x) => <Panel action={trailing} side="right" radius={radius} shown={shown} x={x} /> : undefined}
+               renderLeftActions={leading ? (_p, x) => <Panel action={leading} side="left" radius={radius} shown={shown} x={x} /> : undefined}
                onSwipeableOpenStartDrag={start} onSwipeableCloseStartDrag={onDragStart} onSwipeableClose={() => setShown(false)}
-               onSwipeableOpen={(d) => act(d === SwipeDirection.LEFT ? trailing : leading)}>
+               onSwipeableOpen={(d) => (d === SwipeDirection.LEFT ? trailing : leading)?.onAction()}>
       {children}
     </Swipeable>
   )

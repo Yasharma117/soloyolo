@@ -1,5 +1,7 @@
-// What a swipe or tap does to an item: save the mark, say so, offer Undo.
-import { useToast } from '@soloyolo/design-system'
+// What a swipe or tap does to an item: save the mark, say so, offer Undo. And how a list moves when a marked item
+// leaves it: the rows under it close the gap.
+import { ease, useTheme, useToast, type FlyFrom } from '@soloyolo/design-system'
+import { FadeOut, LinearTransition, ReduceMotion, useReducedMotion } from 'react-native-reanimated'
 import { mark } from './api'
 import { useAskWhy, type ReasonKey } from './reasons'
 import type { Item, Mark } from './types'
@@ -15,10 +17,11 @@ const FAILED = 'Couldn’t save that. Check soloyolo is running on your Mac, the
 export function useMarks() {
   const toast = useToast()
   const askWhy = useAskWhy()
-  const act = async (item: Item, state: Mark) => {
+  // `from`: where the person's avatar was when Done was picked, so it flies into the toast's Undo. Only Done flies.
+  const act = async (item: Item, state: Mark, from?: FlyFrom) => {
     try {
       await mark(item, state)
-      toast.show(SAID[state], state === 'clear' ? undefined : () => mark(item, 'clear'))
+      toast.show(SAID[state], state === 'clear' ? undefined : () => mark(item, 'clear'), state === 'done' && from ? { from } : undefined)
     } catch {
       toast.show(FAILED)
     }
@@ -47,10 +50,27 @@ export function useMarks() {
     }
   }
   return {
-    done: (i: Item) => act(i, 'done'),
+    done: (i: Item, from?: FlyFrom) => act(i, 'done', from),
     snooze,
     dismiss,
     keep: (i: Item) => act(i, 'open'),
     undo: (i: Item) => act(i, i.status === 'done' && i.resolved_by && i.resolved_by !== 'you' ? 'open' : 'clear'),
+  }
+}
+
+/**
+ * For each row of a list a mark can change: spread on an Animated.View around the row, and around whatever sits
+ * below the rows. When a row leaves, the ones under it slide up over `motion.move` on `curve.move` (Telegram's list
+ * closing a gap) and the leaving one fades out over `motion.base`. Nothing enters from transparent: a row that
+ * arrives (Undo) is simply there, since on an Android with animations off a layout animation can stop at its first
+ * frame. With reduced motion (which that Android reports) nothing animates; the list just changes.
+ */
+export function useGapMotion() {
+  const t = useTheme()
+  const reduced = useReducedMotion()
+  if (reduced) return {}
+  return {
+    layout: LinearTransition.duration(t.motion.move).easing(ease.move).reduceMotion(ReduceMotion.System),
+    exiting: FadeOut.duration(t.motion.base).easing(ease.exit).reduceMotion(ReduceMotion.System),
   }
 }

@@ -236,6 +236,12 @@ export const motion = {
   slow: 400, // sheets
   stagger: 40, // between items arriving one after another
   loaderBeat: 450, // one hop of the waiting dots
+  loaderHold: 150, // the dots rest this long between hops
+  roll: 15, // between digits of a count rolling over, left to right
+  shrink: 200, // a held card drawing in before its menu opens
+  pulse: 1600, // one ring of the import stage that is working
+  toast: 3000, // a toast with nothing to undo stays this long
+  toastUndo: 5000, // a toast with Undo stays longer, so there is time to press it
 } as const
 
 /** Cubic-bezier curves, [x1, y1, x2, y2]. Use with Easing.bezier(...curve.out). */
@@ -259,7 +265,11 @@ export const spring = {
 } as const
 
 /** Scales a press, a pop or a flight lands on. */
-export const scale = { pressed: 0.97, menuFrom: 0.95, dialogFrom: 0.95, toastFrom: 0.96, popFrom: 0.8, popPeak: 1.1, swipeIconFrom: 0.65, swipeIconPeak: 1.1 } as const
+export const scale = { pressed: 0.97, menuFrom: 0.95, dialogFrom: 0.95, toastFrom: 0.96, popFrom: 0.8, popPeak: 1.1, swipeIconFrom: 0.65, swipeIconPeak: 1.1,
+  tooltipFrom: 0.6, // a source tooltip grows from the touch
+  ringTo: 2.4, // the import ring's pulse at its widest
+  squashX: 1.07, squashY: 0.91, // the flying avatar landing on the toast
+} as const
 
 /** Gesture thresholds in points (and points per second), shared so every swipe commits at the same place. */
 export const gesture = {
@@ -269,6 +279,14 @@ export const gesture = {
   sheetVelocity: 300, // a flick faster than this closes a sheet
   sheetFraction: 0.1, // or a drag past this much of its height
   holdMs: 350, // a press becomes a hold
+  holdShrink: 15, // a held card narrows by this many points before its menu opens
+  slideArm: 12, // a finger slid this far onto a menu row arms it
+  slideDisarm: 5, // and this far back off disarms it, so a row does not flicker on its edge
+  deckTilt: 0.12, // radians of tilt per card width dragged
+  shake: 4, // points a failed thing shakes side to side
+  arc: 0.32, arcMin: 38, arcMax: 100, // the flight's arc: 0.32 of the distance, clamped to 38..100 points
+  roll: 0.4, // a changed digit moves this much of its line height
+  hop: 0.9, // a loader dot rises this much of its pitch (its size plus the gap)
 } as const
 
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 24, xxl: 32 } as const

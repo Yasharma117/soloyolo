@@ -1,22 +1,31 @@
-import { View } from 'react-native'
-import Animated, { useReducedMotion, withTiming, type EntryAnimationsValues } from 'react-native-reanimated'
+import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react'
+import { useWindowDimensions, View } from 'react-native'
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler'
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, type EntryAnimationsValues } from 'react-native-reanimated'
+import { scheduleOnRN } from 'react-native-worklets'
 import { Button } from '../components/Button/Button'
 import { Icon } from '../components/Icon/Icon'
 import { Text } from '../components/Text/Text'
-import { Press } from '../motion'
+import { haptic, Press } from '../motion'
+import type { spring as springs } from '../tokens'
 import { useTheme } from '../theme'
 import { withoutName } from './PromiseSentence'
 import { ago, type PromiseItem } from './types'
 
 const lower = (s: string) => (s.length > 1 && s[1] === s[1]!.toLowerCase() ? s[0]!.toLowerCase() + s.slice(1) : s)
 
-// The next card rises into place. Only position moves, never opacity: on an Android with animations off a layout
-// animation can stop at its first frame, and a fade that stops there would leave the card blank.
-const rise = (ms: number, by: number) => (values: EntryAnimationsValues) => {
+// The card behind steps forward: it starts where the first card of the stack sits (narrower by `peek` a side, `peek`
+// lower) and springs to the front. Only position and scale move, never opacity: on an Android with animations off a
+// layout animation can stop at its first frame, and a fade that stops there would leave the card blank.
+const stepForward = (peek: number, settle: typeof springs.settle) => (values: EntryAnimationsValues) => {
   'worklet'
-  void values
-  return { initialValues: { transform: [{ translateY: by }] }, animations: { transform: [{ translateY: withTiming(0, { duration: ms }) }] } }
+  const from = values.targetWidth > 0 ? 1 - (2 * peek) / values.targetWidth : 1
+  return {
+    initialValues: { transform: [{ translateY: peek }, { scale: from }] },
+    animations: { transform: [{ translateY: withSpring(0, settle) }, { scale: withSpring(1, settle) }] },
+  }
 }
+
 
 export type CheckInAction = { label: string; onPress: () => void }
 
@@ -26,6 +35,11 @@ export type CheckInAction = { label: string; onPress: () => void }
  * action and one soft one. When more are waiting, cards stack behind it, so the pile reads at a glance.
  *
  * soloyolo assumes quiet things are done; this is the calm way to catch the one that isn't.
+ *
+ * Motion: when the front card goes, the next steps forward from the stack on `spring.settle`. The count lives in
+ * the section label above the deck, so the card doesn't repeat it. A sideways drag on the front card can only Skip, never answer: it tilts with the drag, commits past
+ * `gesture.deckCommit` or faster than `gesture.deckVelocity` (one tick at the line) and flies off; short of that it
+ * springs back. Skip and both answers still work by tap. A vertical drag stays the screen's scroll.
  */
 export function CheckInCard({ item, waiting = 0, yes, no, onSkip }: {
   item: PromiseItem
@@ -52,8 +66,8 @@ export function CheckInCard({ item, waiting = 0, yes, no, onSkip }: {
       {[2, 1].filter((i) => i <= behind).map((i) => (
         <View key={i} pointerEvents="none" style={[card, { position: 'absolute', left: i * peek, right: i * peek, top: 0, bottom: (behind - i) * peek, opacity: 1 - i * 0.12 }]} />
       ))}
-      <Animated.View key={`${item.name}${item.action}`} entering={reduced ? undefined : rise(t.motion.base, t.space.md)}
-                     style={[card, { paddingHorizontal: t.layout.cardPadding, paddingBottom: t.layout.cardPadding, gap: t.space.lg }]}>
+      <Front key={`${item.name}${item.action}`} onSkip={onSkip} enter={reduced ? undefined : stepForward(peek, t.spring.settle)}
+             style={[card, { paddingHorizontal: t.layout.cardPadding, paddingBottom: t.layout.cardPadding, gap: t.space.lg }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: t.space.xs, paddingVertical: t.space.md,
                        borderBottomWidth: t.stroke.hairline, borderBottomColor: t.color.border }}>
           <Icon name="sparkles" size="xs" tone="primary" />
@@ -87,7 +101,86 @@ export function CheckInCard({ item, waiting = 0, yes, no, onSkip }: {
           <Button label={yes.label} variant="warm" onPress={yes.onPress} />
           <Button label={no.label} variant="soft" onPress={no.onPress} />
         </View>
-      </Animated.View>
+      </Front>
     </View>
+  )
+}
+
+/**
+ * The front card: steps forward when it mounts, and a sideways drag skips it. Its own component, keyed by the item,
+ * so a new card starts upright at the centre. The step forward sits on the outer view and the drag on the inner one,
+ * so the layout animation and the drag never write the same transform.
+ */
+function Front({ children, style, enter, onSkip }: {
+  children: ReactNode
+  style: ComponentProps<typeof View>['style']
+  enter?: (values: EntryAnimationsValues) => ReturnType<ReturnType<typeof stepForward>>
+  onSkip?: () => void
+}) {
+  const t = useTheme()
+  const reduced = useReducedMotion()
+  const screen = useWindowDimensions().width
+  const x = useSharedValue(0)
+  const width = useSharedValue(0)
+  const crossed = useSharedValue(false)
+  const skip = useRef(onSkip)
+  useEffect(() => { skip.current = onSkip }, [onSkip])
+  const skipNow = () => skip.current?.()
+  const tick = () => haptic.tick()
+  const { deckCommit, deckVelocity, deckTilt } = t.gesture
+  const back = t.spring.settle
+  const away = t.spring.dismiss
+  const pan = usePanGesture({
+    enabled: !!onSkip,
+    // a sideways drag takes over only once it is clearly sideways; a vertical one fails it, so the screen scrolls
+    activeOffsetX: [-t.space.md, t.space.md],
+    failOffsetY: [-t.space.sm, t.space.sm],
+    onBegin: () => {
+      'worklet'
+      crossed.value = false
+    },
+    onUpdate: (e) => {
+      'worklet'
+      x.value = e.translationX
+      if (!crossed.value && Math.abs(e.translationX) > deckCommit) {
+        crossed.value = true
+        scheduleOnRN(tick) // one tick, at the line
+      }
+    },
+    onDeactivate: (e) => {
+      'worklet'
+      const flung = Math.abs(e.velocityX) > deckVelocity
+      if (!flung && Math.abs(e.translationX) <= deckCommit) {
+        x.value = reduced ? 0 : withSpring(0, { ...back, velocity: e.velocityX })
+        return
+      }
+      if (!crossed.value) {
+        crossed.value = true
+        scheduleOnRN(tick) // a flick that skips without reaching the line still ticks once
+      }
+      if (reduced) {
+        scheduleOnRN(skipNow)
+        return
+      }
+      const side = flung ? Math.sign(e.velocityX) : Math.sign(e.translationX)
+      x.value = withSpring(side * (screen + width.value), { ...away, velocity: e.velocityX }, (done) => {
+        if (done) scheduleOnRN(skipNow)
+      })
+    },
+  })
+  const drag = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: x.value },
+      { rotate: `${reduced || width.value === 0 ? 0 : (x.value / width.value) * deckTilt}rad` },
+    ],
+  }))
+  return (
+    <Animated.View entering={enter}>
+      <GestureDetector gesture={pan}>
+        <Animated.View style={[style, drag]} onLayout={(e) => { width.value = e.nativeEvent.layout.width }}>
+          {children}
+        </Animated.View>
+      </GestureDetector>
+    </Animated.View>
   )
 }
