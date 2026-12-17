@@ -15,7 +15,8 @@ function greeting(d: Date) {
  *  `failed`: the list didn't load, so the greeting says so instead of "reading your promises...". */
 export function TodayHeader({ count, failed, now = new Date() }: { count: number | null; failed?: boolean; now?: Date }) {
   const t = useTheme()
-  const date = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
+  // month first whatever the phone's locale, as every date in the app: "Wednesday, December 17"
+  const date = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
   return (
     <View>
       <DotGrid />

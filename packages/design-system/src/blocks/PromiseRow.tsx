@@ -8,13 +8,13 @@ import { Row } from '../components/Stack/Stack'
 import { StatusBadge, type Status } from '../components/StatusBadge/StatusBadge'
 import { SwipeRow, useSwipeTap, type SwipeAction } from '../components/SwipeRow/SwipeRow'
 import { Text } from '../components/Text/Text'
-import { formatBack } from '../format'
+import { formatBack, formatDue } from '../format'
 import { useTheme } from '../theme'
 import { PromiseSentence } from './PromiseSentence'
 import { agoText, type PromiseItem } from './types'
 
 /** A promise in a list. With `showPerson`, led by their avatar and name; without, the sentence leads (the StatusBadge
- *  under it carries the state, so there is no second dot). A snoozed one says when it comes back ("back Thu 18"). */
+ *  under it carries the state, so there is no second dot). A snoozed one says when it comes back ("back Thu, Dec 18"). */
 export function PromiseRow({ item, state, showPerson = true, highlighted, divider, onPress, trailing, leading, onSettle, onShowDone, onShowSettled, onStillOpen }: {
   item: PromiseItem; state: Status; showPerson?: boolean; highlighted?: boolean; onPress?: () => void
   /** The hairline under the row (ListRow's). Off on the last row of a group. */
@@ -24,7 +24,7 @@ export function PromiseRow({ item, state, showPerson = true, highlighted, divide
   onSettle?: () => void
   /** A done one whose closing message is in the chat: "Show me" lands on that message. Pass it only when it's there. */
   onShowDone?: () => void
-  /** A repeat of something you closed lately ("You answered this on 4 Nov"): "Show me" opens the closed one and
+  /** A repeat of something you closed lately ("You answered this on Nov 4"): "Show me" opens the closed one and
    *  "Still open" drops the suggestion. Given either, the strip offers these two instead of Mark done. */
   onShowSettled?: () => void
   onStillOpen?: () => void
@@ -42,7 +42,7 @@ export function PromiseRow({ item, state, showPerson = true, highlighted, divide
         <Row gap="sm">
           <StatusBadge status={state} />
           <Text variant="caption" tone="tertiary">
-            said {agoText(item.source_ts)}{state === 'later' && item.snoozed_until ? ` · ${formatBack(item.snoozed_until)}` : item.due && !dueChip ? ` · due ${item.due}` : ''}
+            said {agoText(item.source_ts)}{state === 'later' && item.snoozed_until ? ` · ${formatBack(item.snoozed_until)}` : item.due && !dueChip ? ` · due ${formatDue(item.due)}` : ''}
           </Text>
         </Row>
         {state === 'done' && onShowDone ? <View style={{ alignSelf: 'flex-start', paddingTop: t.space.xs }}><Button label="Show me" size="sm" variant="soft" onPress={onShowDone} /></View> : null}

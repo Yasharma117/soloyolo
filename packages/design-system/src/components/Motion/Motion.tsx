@@ -80,7 +80,7 @@ function Dot({ phase }: { phase: number }) {
   return <Animated.View style={[{ width: dot, height: dot, borderRadius: t.radius.pill, backgroundColor: t.color.accent }, hop]} />
 }
 
-/** Three dots for "Reading your chats...": each hops in turn while the screen waits, and only while it's mounted.
+/** Three dots beside "Reading your chats" (the dots are the ellipsis, so a label ends without one): each hops in turn while the screen waits, and only while it's mounted.
  *  Steady when motion is reduced. */
 export function Loader({ label }: { label?: string }) {
   const t = useTheme()

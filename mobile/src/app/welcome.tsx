@@ -99,7 +99,7 @@ export default function Welcome() {
                         action={!setup ? check : wa?.state === 'code' || wa?.state === 'starting' ? undefined
                           : { label: 'Get code', onPress: () => act('whatsapp', { phone }), loading: asking, disabled: phone.replace(/\D/g, '').length < 8 }}>
           {setup && wa?.state === 'error' && wa.message ? <Banner tone="danger" title="WhatsApp didn’t link" body={wa.message} /> : null}
-          {setup && wa?.state === 'starting' ? <Loader label="Asking WhatsApp for a code..." /> : null}
+          {setup && wa?.state === 'starting' ? <Loader label="Asking WhatsApp for a code" /> : null}
           {setup && wa?.state === 'code' && wa.code ? <PairingCode code={wa.code} steps={ON_PHONE} /> : null}
           {setup && wa?.state !== 'code' && wa?.state !== 'starting' ? (
             <TextField label="Your WhatsApp number" value={phone} onChangeText={setPhone} placeholder="919800000000" keyboardType="phone-pad"
@@ -111,8 +111,8 @@ export default function Welcome() {
             <Stack pad="lg" gap="md">
               {read.state === 'reading' ? (
                 <>
-                  <Loader label={read.stopping ? 'Stopping after this chat...'
-                    : read.total ? `Reading chat ${Math.min(read.done + 1, read.total)} of ${read.total}...` : 'Looking for chats with new messages...'} />
+                  <Loader label={read.stopping ? 'Stopping after this chat'
+                    : read.total ? `Reading chat ${Math.min(read.done + 1, read.total)} of ${read.total}` : 'Looking for chats with new messages'} />
                   <ReadTicks ticks={ticks} />
                   {read.chats ? <Button label="Stop" variant="secondary" disabled={!!read.stopping} onPress={async () => {
                     try { await stopRead() } catch { toast.show('Couldn’t reach soloyolo on your Mac. Check it’s running, then try again.') }
@@ -128,7 +128,7 @@ export default function Welcome() {
                   {read.state !== 'idle' && ticks.length ? (
                     <>
                       {showChats ? <ReadTicks ticks={ticks} /> : null}
-                      <Button label={showChats ? 'Hide each chat' : 'Show each chat'} variant="ghost" onPress={() => setShowChats(!showChats)} />
+                      <Button label={showChats ? 'Hide each chat' : 'Show each chat'} variant="secondary" onPress={() => setShowChats(!showChats)} />
                     </>
                   ) : null}
                   {read.state === 'error' ? <Banner tone="danger" title="Your chats weren’t read" body={read.message ?? 'Try again.'} /> : null}
@@ -162,7 +162,7 @@ export default function Welcome() {
               {tg.linked || tg.state === 'linked' ? <Text variant="bodyStrong">Linked. Your Telegram chats are coming in.</Text>
                 : !tg.ready ? (
                   <Text variant="body" tone="secondary">Reading your Telegram chats needs your own api_id and api_hash from my.telegram.org. docs/TELEGRAM.md has the steps.</Text>
-                ) : tg.state === 'starting' ? <Loader label="Asking Telegram for a code..." />
+                ) : tg.state === 'starting' ? <Loader label="Asking Telegram for a code" />
                 : tgAsks ? (
                   <>
                     <TextField label={tg.state === 'password' ? 'Two-step password' : 'Code from Telegram'} value={tgCode} onChangeText={setTgCode}

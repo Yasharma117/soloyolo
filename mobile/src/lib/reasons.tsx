@@ -41,7 +41,7 @@ export function ReasonProvider({ children }: { children: ReactNode }) {
         <ReasonSheet open={!!pending} title="Why isn’t it needed?" subtitle={pending?.item.action}
                      reasons={REASONS} onPick={finish} onSkip={() => finish(null)} />
         <ConfirmDialog open={!!again} title="Still on, or let it go?"
-                       body={again ? `You’ve snoozed “${again.item.action}” before. Snooze it again, or mark it not needed.` : ''}
+                       body={again ? `You’ve snoozed “${again.item.action}” before. Still on snoozes it again. Let it go marks it not needed.` : ''}
                        cancelLabel="Still on" confirmLabel="Let it go"
                        onCancel={() => answer('still_on')} onConfirm={() => answer('let_go')} />
       </StillOnCtx.Provider>

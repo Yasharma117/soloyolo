@@ -5,7 +5,7 @@ import { useTheme } from '../../theme'
 import { Icon, type IconName } from '../Icon/Icon'
 import { Text } from '../Text/Text'
 
-/** A titled group on the paper: settings, a person's details, an import summary.  The title sits on the page's gutter, with every other section label. */
+/** A titled group on the paper: settings, a person's details, an import summary. The title sits on the page's gutter, with every other section label. */
 export function SectionCard({ title, action, children }: { title?: string; action?: { label: string; onPress: () => void }; children: ReactNode }) {
   const t = useTheme()
   return (

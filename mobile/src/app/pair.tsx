@@ -80,7 +80,7 @@ export default function Pair() {
           </SectionCard>
         ) : null}
         {busy && params.url ? (
-          <View style={{ paddingHorizontal: t.layout.gutter }}><Loader label={`Connecting to ${normalizeUrl(params.url) ?? params.url}...`} /></View>
+          <View style={{ paddingHorizontal: t.layout.gutter }}><Loader label={`Connecting to ${normalizeUrl(params.url) ?? params.url}`} /></View>
         ) : null}
         <SectionCard title="Scan the code">
           <Stack pad="lg" gap="xs">

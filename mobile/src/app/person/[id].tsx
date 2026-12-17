@@ -1,7 +1,7 @@
 // A person, Mesh-style: a sheet with their name and orb, a strip of actions, and three views.
 import {
   BottomSheet, Button, ConfirmDialog, EdgeRow, IconButton, InlineError, KeyValueList, KeywordField, NavList, NETWORK_NAME, NetworkIcon, OptionList, PersonHeader,
-  PromiseParts, PromiseRow, plural, RowSkeleton, SectionCard, SectionLabel, Skeleton, SplitBar, Stack, StatusScreen, Surface, Tabs, Text, TimelineEvent, TopBar, Wash, agoText, statusOf, useScrollChrome, useTheme, useToast, withDraft, type Option,
+  PromiseParts, PromiseRow, formatDay, formatDue, plural, RowSkeleton, SectionCard, SectionLabel, Skeleton, SplitBar, Stack, StatusScreen, Surface, Tabs, Text, TimelineEvent, TopBar, Wash, agoText, statusOf, useScrollChrome, useTheme, useToast, withDraft, type Option,
 } from '@soloyolo/design-system'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
@@ -22,18 +22,17 @@ const MUTE_FAILED = 'Couldn’t change that. Check soloyolo is running on your M
 type View_ = 'promises' | 'timeline' | 'about'
 type Days = '1' | '3' | '7' | '30'
 
-// "Thu 18 Dec", the app's date shape (formatBack), whatever the phone's locale
-const day = (n: number) => {
-  const d = new Date(Date.now() + n * 86400e3)
-  return `${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.getDate()} ${d.toLocaleDateString('en-US', { month: 'short' })}`
-}
+// "Thu, Dec 18", the app's date shape (formatBack), whatever the phone's locale
+const day = (n: number) => formatDay(Date.now() / 1000 + n * 86400)
 
 // A promise with a due date is better snoozed past it; one without comes back in three days, like the nudge.
 function snoozeOptions(it: Item): Option<Days>[] {
   const pick: Days = it.due ? '7' : '3'
-  const why = it.due ? `It’s due ${it.due}, so a week clears it.` : 'The nudge looks again after three quiet days.'
-  return ([['1', 'Tomorrow', 'Back on Today first thing.'], ['3', 'In 3 days', undefined], ['7', 'Next week', undefined], ['30', 'In a month', 'For things that can wait.']] as const)
-    .map(([value, label, description]) => ({ value, label, description, trailing: day(Number(value)), suggested: value === pick ? why : undefined }))
+  const why = it.due ? `It’s due ${formatDue(it.due)}, so a week clears it.` : 'The nudge looks again after three quiet days.'
+  return ([['1', 'Tomorrow', 'Back on Today first thing.'], ['3', 'In 3 days', 'Gives it a few quiet days.'], ['7', 'Next week', 'Back the same day next week.'], ['30', 'In a month', 'For things that can wait.']] as const)
+    .map(([value, label, description]) => ({ value, label, trailing: day(Number(value)),
+      // every option says what it means in one line; the pick's line is why it's the pick
+      ...(value === pick ? { suggested: why } : { description }) }))
 }
 
 export default function PersonScreen() {

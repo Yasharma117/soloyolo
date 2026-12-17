@@ -2,6 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient'
 import { StyleSheet, View } from 'react-native'
 import { Text } from '../components/Text/Text'
 import { useTheme } from '../theme'
+import { byWhen } from './NudgeSheet'
 import { sayAction } from './PromiseSentence'
 import type { PromiseItem } from './types'
 
@@ -37,25 +38,27 @@ const Gap = ({ words }: { words: string }) => <Text variant="sentence" tone="ter
 
 /**
  * A promise taken apart, as the Atoms redesign sets "I will (1) meditate for 5 mins, (2) when I wake up, so that I can
- * become (3) a mindful person": the connecting words quiet, the parts numbered and underlined. 01 is what, 02 when,
- * 03 who, so a missing date reads as a gap you can see.
+ * become (3) a mindful person": the connecting words quiet, the parts underlined and numbered in the order they're read.
+ * The parts are what, when and who; "no date said" stands in for a missing date, so the gap is one you can see.
  */
 export function PromiseParts({ item }: { item: PromiseItem }) {
   const t = useTheme()
   const first = item.name.split(' ')[0]!
   // "Arjun asked you to send Arjun the link": where the sentence already names them, the action says "them"
   const action = sayAction(item)
-  const by = <Part n={2} words={item.due ? `by ${item.due}` : 'no date said'} />
-  const who = <Part n={3} words={first} />
-  // "send Rohan the scan ... for Rohan" says it twice: when the action names them, 03 is already in 01
+  // "send Rohan the scan ... for Rohan" says it twice: when the action names them, who is already in what
   const named = action.toLowerCase().includes(first.toLowerCase())
+  const when = byWhen(item.due) ?? 'no date said'
+  // the sentence in reading order, the gaps as strings; the parts get 01, 02, 03 as they come
+  const words: (string | { words: string; after?: string })[] = item.owner === 'me'
+    ? item.kind === 'ask'
+      ? [{ words: first }, 'asked you to', { words: action, after: ',' }, { words: when }]
+      : ['You said you’d', { words: action, after: ',' }, { words: when }, ...(named ? [] : ['for', { words: first }])]
+    : [item.kind === 'ask' ? 'You asked' : 'Waiting on', { words: first }, 'to', { words: action, after: ',' }, { words: when }]
+  let n = 0
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: t.space.xs, rowGap: t.space.sm }}>
-      {item.owner === 'me'
-        ? item.kind === 'ask'
-          ? <>{who}<Gap words="asked you to" /><Part n={1} words={action} after="," />{by}</>
-          : <><Gap words="You said you’d" /><Part n={1} words={action} after="," />{by}{named ? null : <><Gap words="for" />{who}</>}</>
-        : <><Gap words={item.kind === 'ask' ? 'You asked' : 'Waiting on'} />{who}<Gap words="to" /><Part n={1} words={action} after="," />{by}</>}
+      {words.map((w, i) => (typeof w === 'string' ? <Gap key={i} words={w} /> : <Part key={i} n={++n} words={w.words} after={w.after} />))}
     </View>
   )
 }

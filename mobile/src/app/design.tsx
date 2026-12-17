@@ -165,7 +165,7 @@ function ChromeDemo() {
       <Animated.ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false} onScroll={chrome.onScroll} scrollEventThrottle={16}
                            contentContainerStyle={{ paddingTop: t.size.topBar, paddingBottom: t.space.huge }}>
         <Wash />
-        <PageTitle title="People" subtitle="Everyone you talk to, closest first, with what you owe each other." />
+        <PageTitle title="People" subtitle="Everyone you talk to, with what you owe each other." />
         <View style={{ marginTop: t.space.md }}>
           {['Rohan Mehta', 'Ma', 'Priya Nair', 'Kabir Anand'].map((n) => <PersonRow key={n} name={n} networks={['whatsapp']} last={now - 3600} />)}
         </View>
@@ -278,7 +278,7 @@ function Catalog() {
                             { label: 'Count LinkedIn', trailing: <Toggle label="Count LinkedIn" value={false} onChange={() => {}} disabled /> }]} />
           </SectionCard>
         </Specimen>
-        <Specimen name="TextField" note="A label, the typed words and a hint on one edge. An error replaces the hint.">
+        <Specimen name="TextField" note="A label and a hint on the field’s outer edge, the typed words inset. An error replaces the hint.">
           <TextField label="Note" multiline maxLength={200} value={note} onChangeText={setNote} placeholder="Met at Kabir’s, works at Razorpay" hint="Only you see notes." />
           <TextField label="Name" value="" placeholder="Rohan Mehta" error="Add a name, or go back." />
         </Specimen>
@@ -366,13 +366,13 @@ function Catalog() {
         </Specimen>
         <Specimen name="OptionList" note="A choice that needs a line of explanation.">
           <OptionList label="Snooze until" value={opt} onChange={setOpt} options={[
-            { value: '1', label: 'Tomorrow', description: 'Back on Today first thing.', trailing: 'Tue 10 Nov' },
-            { value: '3', label: 'In 3 days', trailing: 'Thu 12 Nov', suggested: 'The nudge looks again after three quiet days.' },
-            { value: '7', label: 'Next week', trailing: 'Mon 16 Nov' },
+            { value: '1', label: 'Tomorrow', description: 'Back on Today first thing.', trailing: 'Tue, Nov 10' },
+            { value: '3', label: 'In 3 days', trailing: 'Thu, Nov 12', suggested: 'The nudge looks again after three quiet days.' },
+            { value: '7', label: 'Next week', description: 'Back the same day next week.', trailing: 'Mon, Nov 16' },
           ]} />
         </Specimen>
         <Specimen name="ReviewStrip" note="soloyolo suggests, you decide: a signal says it’s settled, one action closes it.">
-          <ReviewStrip message="Bank SMS: ₹14,500 sent to landlord@ybl on 4 Nov" actionLabel="Mark done" onAction={() => {}} />
+          <ReviewStrip message="Bank SMS: ₹14,500 sent to landlord@ybl on Nov 4" actionLabel="Mark done" onAction={() => {}} />
         </Specimen>
         <Specimen name="StatTile · StatRow" note="Numbers side by side, three at most." bleed>
           <StatRow>
@@ -417,7 +417,7 @@ function Catalog() {
           <Row gap="sm"><Button label="Add 1" size="sm" icon="add" onPress={() => setRead((n) => n + 1)} /><Button label="Add 100" size="sm" onPress={() => setRead((n) => n + 100)} /><Button label="Take 1" size="sm" onPress={() => setRead((n) => n - 1)} /></Row>
         </Specimen>
         <Specimen name="CountUp · Loader" note="CountUp counts from zero, for a first reveal. Loader’s dots hop while a screen waits.">
-          <Row gap="lg"><CountUp key={replay} value={5602} format={(n) => n.toLocaleString('en-IN')} variant="display" /><Loader label="Reading your chats..." /></Row>
+          <Row gap="lg"><CountUp key={replay} value={5602} format={(n) => n.toLocaleString('en-IN')} variant="display" /><Loader label="Reading your chats" /></Row>
         </Specimen>
         <Specimen name="FadeIn · Stagger · riseIn" note="Things rise into place, never from nothing. A list lands one row after another.">
           <View key={`s${replay}`}><Stagger>{['Rohan Mehta', 'Ma', 'Priya Nair'].map((n) => <Row key={n} gap="sm" padY="xs"><Avatar name={n} size="sm" /><Text>{n}</Text></Row>)}</Stagger></View>
@@ -555,7 +555,7 @@ function Catalog() {
             <EdgeRow from="Kabir Anand" to="Meera Iyer" kind="knows" note="treks with Meera" />
           </SectionCard>
         </Specimen>
-        <Specimen name="WeekReview" note="The week in one card: what closed and how." bleed><WeekReview range="3 Nov to 10 Nov" done={5} settled={1} quiet={2} /></Specimen>
+        <Specimen name="WeekReview" note="The week in one card: what closed and how." bleed><WeekReview range="Nov 3 to Nov 10" done={5} settled={1} quiet={2} /></Specimen>
       </Section>
     </View>
   )

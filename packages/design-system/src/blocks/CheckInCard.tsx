@@ -66,7 +66,7 @@ export function CheckInCard({ item, waiting = 0, yes, no, onSkip }: {
       ))}
       <Front key={`${item.owner}:${item.name}:${item.action}:${item.source_ts}`} onSkip={onSkip} enter={reduced ? undefined : stepForward(peek, t.spring.settle)}
              style={[card, { paddingHorizontal: t.layout.cardPadding, paddingBottom: t.layout.cardPadding, gap: t.space.lg }]}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: t.space.xs, paddingVertical: t.space.md,
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.xs, paddingVertical: t.space.md,
                        borderBottomWidth: t.stroke.hairline, borderBottomColor: t.color.border }}>
           <Icon name="sparkles" size="xs" tone="primary" />
           <Text variant="smallStrong">Went quiet</Text>
@@ -77,15 +77,16 @@ export function CheckInCard({ item, waiting = 0, yes, no, onSkip }: {
             </Press>
           ) : null}
         </View>
-        <View style={{ alignItems: 'center', gap: t.space.sm }}>
+        {/* left aligned, as every other card on Today */}
+        <View style={{ gap: t.space.sm }}>
           {/* a promise reads as a sentence, in the serif, its owed words underlined as on PromiseCard */}
-          <Text variant="sentence" align="center">
+          <Text variant="sentence">
             <Text variant="sentence" tone="secondary">{item.owner === 'me' ? 'Are you still going to ' : `Is ${first} still going to `}</Text>
             <Text variant="sentence" style={{ textDecorationLine: 'underline', textDecorationColor: t.color.accent }}>{action}</Text>
             ?
           </Text>
           {item.source_text ? (
-            <Text variant="small" tone="tertiary" align="center" numberOfLines={2}>“{item.source_text}”</Text>
+            <Text variant="small" tone="tertiary" numberOfLines={2}>“{item.source_text}”</Text>
           ) : null}
         </View>
         <View style={{ flexDirection: 'row', backgroundColor: t.color.background, borderRadius: t.radius.lg, borderWidth: t.stroke.hairline,

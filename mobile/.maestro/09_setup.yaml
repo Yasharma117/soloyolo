@@ -23,7 +23,7 @@ tags: [setup]
 - takeScreenshot: 09_find_promises
 - tapOn: "Read on Mac"
 - extendedWaitUntil:
-    visible: "Reading chat .* of 9\\.\\.\\."
+    visible: "Reading chat .* of 9"
     timeout: 5000
 - takeScreenshot: 09_reading
 - extendedWaitUntil:

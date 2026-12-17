@@ -18,7 +18,8 @@ export type TextFieldProps = Pick<TextInputProps, 'value' | 'onChangeText' | 'pl
 
 /**
  * Type a few words or a note. Paper-white on the page, a firm edge while you type. Multiline grows to a note's size.
- * The label, the typed text and the hint share one left edge.
+ * The label and the hint sit on the field's outer edge, the same edge as the title above and the rest of the sheet or
+ * card; only the typed text is inset, inside the box.
  */
 export function TextField({ label, hint, error, multiline, maxLength, value, bare, ...rest }: TextFieldProps) {
   const t = useTheme()
@@ -33,7 +34,7 @@ export function TextField({ label, hint, error, multiline, maxLength, value, bar
         borderColor: edge, backgroundColor: t.color.surface }
   return (
     <View style={{ gap: t.space.sm }}>
-      {bare ? null : <Text variant="smallStrong" tone="secondary" style={{ paddingHorizontal: inset }}>{label}</Text>}
+      {bare ? null : <Text variant="smallStrong" tone="secondary">{label}</Text>}
       <TextInput value={value} multiline={multiline} maxLength={maxLength} accessibilityLabel={label}
                  placeholderTextColor={t.color.textTertiary} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
                  textAlignVertical={multiline ? 'top' : 'center'} {...rest}
@@ -41,7 +42,7 @@ export function TextField({ label, hint, error, multiline, maxLength, value, bar
                            color: t.color.textPrimary, fontSize, fontWeight, letterSpacing },
                          multiline && { lineHeight }]} />
       {error || hint || (multiline && maxLength) ? (
-        <View style={{ flexDirection: 'row', gap: t.space.md, paddingHorizontal: inset }}>
+        <View style={{ flexDirection: 'row', gap: t.space.md }}>
           <Text variant="caption" tone={error ? 'danger' : 'tertiary'} style={{ flex: 1 }}>{error ?? hint ?? ''}</Text>
           {multiline && maxLength ? <Text variant="caption" tone="tertiary">{`${value?.length ?? 0}/${maxLength}`}</Text> : null}
         </View>

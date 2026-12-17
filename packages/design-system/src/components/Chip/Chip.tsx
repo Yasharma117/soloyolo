@@ -19,13 +19,15 @@ export function Chip({ label, tone = 'neutral' }: { label: string; tone?: ChipTo
 }
 
 const HOT = /^(due|overdue)|again|chased/i
+// the server's shorthand, said in plain words: "close" is a person you talk to a lot lately (spike/priority.py)
+const SAY: Record<string, string> = { close: 'you talk often' }
 /** Reasons an item is showing, urgent ones marked. */
 export function ReasonChips({ reasons, max = 3 }: { reasons?: string[]; max?: number }) {
   const t = useTheme()
   if (!reasons?.length) return null
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm }}>
-      {reasons.slice(0, max).map((r) => <Chip key={r} label={r} tone={HOT.test(r) ? 'hot' : 'neutral'} />)}
+      {reasons.slice(0, max).map((r) => <Chip key={r} label={SAY[r] ?? r} tone={HOT.test(r) ? 'hot' : 'neutral'} />)}
     </View>
   )
 }

@@ -2,7 +2,7 @@
 
 Someone asks for the rent agreement scan, you send it, and nine days later the reader finds "send the agreement
 scan" again in the same chat: often a re-ask of something already handled, sometimes a real second request. This
-pass puts "You answered this on 4 Nov" beside the new item, with the old one to look at. It never closes anything:
+pass puts "You answered this on Nov 4" beside the new item, with the old one to look at. It never closes anything:
 it only writes *suggested* resolutions, the same kind the closure pass writes, and your own mark always wins.
 
 No model and nothing leaves the Mac: it compares words. Two items match when they have the same owner, the old one
@@ -114,7 +114,7 @@ def find(store, now: float | None = None) -> list[tuple[dict, dict, float]]:
 def say(new: dict, when: float) -> str:
     d = datetime.fromtimestamp(when)
     first = (new.get("name") or "They").split(" ")[0]
-    return f"{'You' if new['owner'] == 'me' else first} answered this on {d.day} {d:%b}"
+    return f"{'You' if new['owner'] == 'me' else first} answered this on {d:%b} {d.day}"
 
 
 def run(store, now: float | None = None) -> list[tuple[dict, dict, str]]:

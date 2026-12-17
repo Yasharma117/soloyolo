@@ -47,7 +47,7 @@ export function KeywordField({ label, hint, words, onChange, onDraft, suggestion
       <TextField label={label} hint={hint} value={draft} placeholder={placeholder} autoCapitalize="none" returnKeyType="done" maxLength={40}
                  onChangeText={(v) => (v.includes(',') ? keep(v) : setDraft(v))} onSubmitEditing={() => keep(draft)} />
       {words.length || left.length ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm, paddingHorizontal: t.space.md }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm }}>
           {words.map((w) => (
             <Press key={w} accessibilityRole="button" accessibilityLabel={`Stop catching ${w}`} hitSlop={slop} onPress={() => onChange(words.filter((x) => x !== w))}
                    style={[chip, { borderWidth: t.stroke.hairline, borderColor: t.color.surfaceRaised, backgroundColor: t.color.surfaceRaised }]}

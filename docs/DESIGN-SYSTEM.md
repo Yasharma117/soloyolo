@@ -59,7 +59,7 @@ every screen the same way.
 | `layout.gutter` | 20 | The page column. Titles, section labels, cards and row content all start here |
 | `layout.sectionGap` | 24 | Between two sections of a screen |
 | `layout.cardPadding` | 20 | Inside a card (Surface card, CheckInCard, InsightCard) |
-| `layout.groupPadding` | 16 | Inside a grouped list or a setup step (SectionCard, OnboardingStep). Rows are denser than a card |
+| `layout.groupPadding` | 16 | Inside a grouped list's rows (KeyValueList, NavRow, EdgeRow in a SectionCard) and a setup step (OnboardingStep). Rows are denser than a card |
 | `layout.cardGap` | 12 | Between cards in a list |
 | `layout.rowPaddingX` / `rowPaddingY` | 20 / 12 | A list row runs edge to edge; its content sits on the gutter |
 | `layout.stackGap` | 12 | Between the parts inside a card |
@@ -104,17 +104,17 @@ because `rowPaddingX` equals the gutter.
 ## 3. Type
 
 Two faces. The platform sans for the interface, nothing to download. Newsreader, a bundled editorial serif, for what
-should read like writing: the date, screen titles, the greeting and promise sentences. Card headings, names,
-numbers and buttons stay sans. The serif variants are listed in `serifVariants`; nothing else may use it, and no
-screen sets `fontFamily`.
+should read like writing: screen titles, a person's name on their page, the greeting and promise sentences. Card
+headings, names in lists, numbers and buttons stay sans. The serif variants are listed in `serifVariants`; nothing
+else may use it, and no screen sets `fontFamily`.
 
 | Variant | Size / line | Weight | Face | When |
 |---|---|---|---|---|
 | `display` | 50 / 54 | 500 | serif | Reserved for one huge number or date. Today now sets its date as a `label`, so only the catalog uses it |
-| `title` | 34 / 39 | 500 | serif | A screen's title (PageTitle, Screen.Header) |
-| `headline` | 28 / 33 | 400 | serif | The greeting on Today |
-| `heading` | 24 / 30 | 700 | sans | A person's name, a big number |
-| `headingSmall` | 20 / 26 | 700 | sans | Sheet and dialog titles |
+| `title` | 34 / 39 | 500 | serif | A screen's title (PageTitle, Screen.Header), a person's name (PersonHeader), the insight headline |
+| `headline` | 28 / 33 | 400 | serif | The greeting on Today, the week in a sentence (WeekReview), the import's running count |
+| `heading` | 24 / 30 | 700 | sans | A result screen's title (StatusScreen), a big number |
+| `headingSmall` | 20 / 26 | 700 | sans | Sheet and dialog titles, a stat tile's number |
 | `sentence` | 22 / 29 | 400 | serif | A promise on a card |
 | `subheading` | 17 / 22 | 600 | sans | A card's or row's title |
 | `bodyLarge` | 17 / 22 | 400 | sans | Menu rows, typed text in fields |
@@ -155,13 +155,15 @@ name what a colour is for, once per theme, and are read through `useTheme().colo
 | The one action a card exists for | `warmFrom`, `warmTo`, `onWarm` | Amber gradient pill with dark text in both themes |
 | Counts that belong together | `series1` to `series3` | Sun, tangerine, orchid (SplitBar, numbered parts) |
 | Gradients with a single job | `underlineFrom/To`, `insightFrom/To`, `cardWarmFrom/To` | The underline under a promise's parts, the insight headline, the insight card |
-| Layers | `scrim`, `shadow`, `inverse`, `onInverse`, `onColor` | Behind sheets; shadows; the selected tab and primary buttons |
+| Layers | `scrim`, `shadow`, `inverse`, `onInverse`, `onColor` | Behind sheets, menus and dialogs; shadows; the selected tab and primary buttons |
 | Fixed in both themes | `qrInk`, `qrPaper`, `deviceInk` | A QR code is dark on white or cameras miss it; the web preview's phone frame |
 
 Rules:
 
 - **The accent is for urgency, never decoration.** Marigold marks a due date, someone chasing, and the owed words in
   a sentence. If it is on screen, something needs you. A second accent colour is not planned.
+- **One exception: the toast's Undo.** It is marigold (`accent`) on the dark toast, because there it is the only
+  thing that reads as a button and it has five seconds to be found.
 - **Status colours live on their action.** Green means Done and appears where Done happens. A Toggle that is on uses
   the inverse fill, not green, because green would read as Done.
 - **Text on a coloured fill uses its darker twin** (`accentText`, `successText`, `dangerText`) so it reads on paper.
@@ -174,10 +176,10 @@ Radius grows with the object.
 
 | Token | Value | Used for, in the code today |
 |---|---|---|
-| `radius.xs` | 2 | Rails and bars: the quote bar on a card, progress bars, a timeline bubble's corner against its rail |
-| `radius.sm` | 6 | A small label inside a strip (SplitBar's counts) |
-| `radius.md` | 10 | Strips: SplitBar, ReviewStrip, colour swatches |
-| `radius.lg` | 14 | Fields, toasts, stat tiles, the source tooltip, message bubbles, the QR code |
+| `radius.xs` | 2 | Rails and bars: the quote bar on a card and in the source tooltip, progress bars, a timeline bubble's corner against its rail |
+| `radius.sm` | 6 | Not used by any part today |
+| `radius.md` | 10 | Strips: SplitBar, ReviewStrip, the catalog's colour swatches |
+| `radius.lg` | 14 | Fields, toasts, stat tiles, the source tooltip, message bubbles, the QR code, the pairing code, the boxes inside a setup step and a check-in card |
 | `radius.xl` | 18 | Grouped lists and things that hold rows: SectionCard, OptionList, ReasonSheet's list, ActionMenu, Banner, InlineError, QuietPile, a source's icon tile |
 | `radius.card` | 28 | Cards: PromiseCard, CheckInCard, InsightCard, WeekReview, EmptyState, ConfirmDialog, a sheet's top corners |
 | `radius.pill` | 999 | Buttons, chips, toggles, the tab bar and its pill |
@@ -207,7 +209,7 @@ Durations (`motion`, ms):
 | Token | ms | For |
 |---|---|---|
 | `press` | 100 | A press going in |
-| `fast` | 160 | Small things: a chip, an icon swap, a dialog or menu arriving |
+| `fast` | 160 | Small things: a toggle, an icon swap, a dialog or menu arriving, a scrim fading in |
 | `base` | 220 | Cards leaving, tabs, a toast leaving, a fade between two states |
 | `move` | 250 | Rows closing the gap a removed row left |
 | `flight` | 310 | The avatar arcing into the Undo toast |
@@ -263,7 +265,10 @@ The rules:
 - **Nothing enters from opacity 0, anywhere.** On an Android with animations off, a layout animation can stop at
   its first frame, and a fade stopped there leaves the thing invisible, sometimes over a scrim that eats every tap.
   Entrances move position or scale instead (`riseIn`, `arrive`). A thing may fade as it leaves. A scrim may fade in
-  on its own layer, beside the sheet or dialog rather than around it, so a stalled fade only leaves the scrim clear.
+  on its own layer, beside the menu or dialog rather than around it, so a stalled fade only leaves the scrim clear.
+  That layer is the shared `Scrim`: it fades over `motion.fast` on a timing on a shared value, never a layout
+  animation, and under reduced motion it starts at full strength. A sheet's scrim is its own and thins as the sheet
+  is dragged down.
   A rolling digit or a pulsing ring starts at muted strength, never from nothing.
 - **Reduced motion turns movement off; state still changes.** Every animation checks `useReducedMotion()` or uses
   `ReduceMotion.System`. Press keeps its pressed style but doesn't scale; the Done avatar is simply there; sheets
@@ -295,9 +300,10 @@ The twelve motion ideas, from Telegram's clients and the designers channel (rese
 Use a block if one fits, compose components if not, add a component if neither. A screen that hand builds a card,
 a row or a tab bar is a bug. Import everything from `@soloyolo/design-system`, never from inside it.
 
-**Foundations.** `Text` (all text, by variant and tone). `Stack` and `Row` (layout with `gap`). `Surface` (anything
-that sits on the page as an object: card, outline, raised, dashed). `Divider`. `Icon` and `NetworkIcon` (an allow
-list of Ionicons). `Press` (everything you can tap).
+**Foundations.** `Text` (all text, by variant and tone). `GradientText` (one phrase per screen filled with a
+gradient, the insight headline). `Stack` and `Row` (layout with `gap`). `Surface` (anything that sits on the page as
+an object: card, outline, raised, dashed). `Divider`. `DotGrid` (the dotted paper behind Today's header, nowhere
+else). `Icon` and `NetworkIcon` (an allow list of Ionicons). `Press` (everything you can tap).
 
 **Actions.** `Button` (primary, secondary, ghost, danger, warm, soft; sm and md). `IconButton`. `Toggle`.
 `ActionMenu` (a hold's actions, with the held thing lifted above them).
@@ -307,19 +313,23 @@ the same thing. `Tabs` switch between different content. `OptionList` is a choic
 with soloyolo's own pick marked. `ReasonSheet` asks why, after an action.
 
 **Lists and groups.** `ListRow` (every list row: lead, words, trailing time or chevron). `SectionLabel`.
-`SectionCard` with `KeyValueList` or `NavList`/`NavRow` (a titled group on the paper). `SwipeRow`. `StatTile` and
-`StatRow`. `SplitBar`. `Avatar` and `Facepile`. `Badge`, `Chip` and `ReasonChips`, `StatusBadge` (the only place a
-state gets its word and colour).
+`SectionCard` with `KeyValueList` or `NavList`/`NavRow` (a titled group on the paper). A SectionCard's title has no
+padding of its own: it sits on the page gutter, the same edge as every `SectionLabel`, and only the rows inside the
+card are inset (`layout.groupPadding`). `SwipeRow`. `StatTile` and `StatRow`. `SplitBar`. `Avatar` and `Facepile`.
+`Badge`, `Chip` and `ReasonChips`, `StatusBadge` (the only place a state gets its word and colour).
 
-**Input.** `TextField`, `SearchField`, `KeywordField`, `QRCode`.
+**Input and setup.** `TextField`, `SearchField`, `KeywordField`, `StepHeader` ("Step 2 of 3" and its bar), `QRCode`.
 
-**Feedback.** `Toast` and `useToast` (what happened a moment ago, with Undo). `Banner` (a state worth knowing before
-reading the screen). `ReviewStrip` (soloyolo isn't sure, you confirm). `InlineError` (one section failed).
-`EmptyState`. `Skeleton`, `CardSkeleton`, `RowSkeleton`. `Loader`, `RollingNumber`, `CountUp`, `FadeIn`,
-`Stagger`. `SourceTooltip`.
+**Feedback.** `Toast`, `ToastProvider` and `useToast` (what happened a moment ago, with Undo in marigold, the one
+accent exception). `Banner` (a state worth knowing before reading the screen). `ReviewStrip` (soloyolo isn't sure,
+you confirm). `InlineError` (one section failed). `EmptyState`. `Skeleton`, `CardSkeleton`, `RowSkeleton`. `Loader`,
+`RollingNumber`, `CountUp`, `FadeIn`, `Stagger`. `SourceTooltip`.
 
-**Layers.** `BottomSheet` (a secondary choice or picker). `ConfirmDialog` (a decision that is hard to undo).
-`Overlay` (what both sit on).
+**Layers.** `BottomSheet` (a secondary choice or picker). `ConfirmDialog` (a decision that is hard to undo). Two
+shared parts sit under them and aren't exported: `Overlay`, the layer that sheets, dialogs, the hold menu and the
+source tooltip sit on (a transparent Modal, or a portal into the phone frame on the web), and `Scrim`, the dim layer
+under `ActionMenu` and `ConfirmDialog`. Scrim fades in on a timing (`motion.fast`), never a layout animation, so it
+can't stall clear, and a tap on it closes. BottomSheet draws its own scrim, which thins as the sheet is dragged down.
 
 **Screen blocks.** `Screen` with `Header`, `Body`, `Footer`. `StatusScreen` (a result: imported, failed, waiting).
 `Wash`, `TopBar`, `useScrollChrome` (scroll chrome). `PageTitle`. `FloatingTabBar`.
@@ -332,7 +342,7 @@ Which one:
 
 | If you need | Use | Not |
 |---|---|---|
-| Something tappable | `Press` (a screen can't import react-native's `Pressable`; lint fails it) | `Pressable`, which the package uses only for the invisible tap catcher behind a scrim |
+| Something tappable | `Press` (a screen can't import react-native's `Pressable`; lint fails it) | `Pressable`, which the package uses only for the invisible tap catchers in a scrim and around the source tooltip |
 | A tappable card or button | `Press` at its default 0.97 scale | |
 | A tappable full width row | `ListRow`, which is `Press` with `pressScale={1}` and a fill | A row that shrinks |
 | A row in a list | `ListRow` (or a block built on it) | `Surface`, which is an object on the page, not a line in a list |
@@ -380,8 +390,8 @@ Time:
 - **Short at a row's edge.** "4m", "2h", "6d" in a caption, from `ago()`.
 - **"ago" in a sentence.** "said 6d ago", "You last talked 2d ago", "synced 4 min ago" (`formatRelative` for
   sources).
-- **A date after seven days.** "11 Dec", not "12d". The rule was decided in round 3; `ago()` in
-  `blocks/types.ts` and `mobile/src/lib/types.ts` still switches to the date at 30 days until it is changed.
+- **A date after seven days.** "Dec 11", not "12d" (`ago()` and `agoText()` in `blocks/types.ts`, through
+  `formatDate`). A date never takes "ago".
 - **When something comes back,** by the calendar: "back tomorrow", "back Thu 18", "back Thu 15 Jan" (`formatBack`).
 
 ## 9. The gate
@@ -404,7 +414,7 @@ that isn't app UI says `// ds-allow-file: <reason>` in its first five lines. Col
 
 When an allow is acceptable: a value that is truly geometric (an optical 1 point nudge to line text up with an icon,
 an SVG's own geometry, a dot's half size radius), or an instant set that is not an animation (FloatingTabBar's
-`duration: 0` to place the pill before it pops). The only file allowed today is the web preview's phone frame,
+`duration: 0` that sets a tab's icon at the start of its pop). The only file allowed today is the web preview's phone frame,
 `mobile/src/lib/device-frame.web.tsx`. "It looked better at 14" is not a reason; snap to the scale or add a token.
 
 ESLint (`mobile/eslint.config.js`) adds rules for screens: no `Text`, `TextInput`, `Pressable`, `Touchable*`,
@@ -472,9 +482,13 @@ Each was made to keep work moving and can be changed in one place.
 - The read pass keeps the line "Read 9 chats. 4 new promises found." with "Show each chat" under it.
 - Pushed task and form screens (welcome, import, pair, merges, week, every screen) use `Screen` chrome: a fixed
   header with back, a scrolling body, a footer with one primary action. Tabs and the person page use scroll chrome.
-- Time format: short at a row's edge ("6d"), "ago" in sentences ("said 6d ago"), a date after seven days. The code
-  still switches at 30 days.
-
+- Time format: short at a row's edge ("6d"), "ago" in sentences ("said 6d ago"), a date after seven days
+  ("Dec 11"), month first, everywhere a date shows. With a weekday it is "Thu, Dec 18" (`formatDay`); a due date the
+  store keeps as "2026-12-18" reads "today", "tomorrow" or "Dec 18" (`formatDue`).
+- A field's label and hint sit on the field's outer edge, with the title above them; only the typed text is inset.
+- Loader labels end without "...": the dots beside them already say it's working.
+- The server's "close" reason shows as "you talk often".
+- In the demo, Open chat stays off. A made-up number could be a real stranger's, so demo people show a masked one.
 - Section labels share the page's gutter everywhere. SectionCard titles moved from 36 (over the rows' content) to 20,
   so a screen that has both a SectionLabel and a SectionCard draws its labels on one edge.
 - The nudge opens WhatsApp's chat picker with the words filled in when soloyolo has no number for the person. It
@@ -526,3 +540,15 @@ shared value, fixed on all three branches. Three new cold reviewers fixed about 
 person tabs differed by tab, merge cards sat a section apart, the check-in question was a bold sans heading instead
 of a promise sentence, marigold was used as decoration in five places, section labels sat on two edges, Sources
 showed shell commands, dates used the phone's locale on one screen.
+
+**Round 6: doc against code, and a cold look at the screens.** A reviewer checked this document and the package
+README against the code and fixed about 20 wrong names, values and lists, including every export now listed in the
+README. A second reviewer looked at 33 emulator screenshots with no context and listed 20 problems; 11 are fixed:
+the summary sentence numbers its parts in reading order, a demo item that said both "overdue" and "no date said",
+"Show each chat" as a real button, the "close" chip in plain words, field labels on their field's edge, a
+description on every snooze option, the "Went quiet" card left aligned, loader labels without trailing dots, the
+second snooze question worded like its buttons, dates month first everywhere, and "Closest first" said once on
+People. Six emulator flows that had never run fully were fixed (timing, scroll, and how they find the screen list).
+PR 10's section titles were indented by a card's padding; that is fixed on PR 10 and carried up. Left: "Mac" in copy
+on the phone (it is where soloyolo runs), the hold menu sitting over the tab bar, the week review counting a settled
+item as closed, and the "So far" chart's colours for Closed and On today being close.

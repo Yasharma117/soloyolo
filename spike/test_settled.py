@@ -51,7 +51,7 @@ class SettledTest(unittest.TestCase):
         self.assertEqual(len(written), 1)
         c = self.item(pid, new)
         closed = datetime.fromtimestamp(self.c.NOW - 11 * DAY)
-        self.assertEqual(c["suggestion"], f"You answered this on {closed.day} {closed:%b}")
+        self.assertEqual(c["suggestion"], f"You answered this on {closed:%b} {closed.day}")
         self.assertEqual(c["suggestion_item"], first)  # the closed item, for "Show me"
         self.assertEqual((c["status"], c["resolved_by"]), ("open", None))  # suggested, never closed
         self.assertTrue(self.st.is_open(c))

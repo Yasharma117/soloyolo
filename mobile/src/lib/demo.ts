@@ -11,7 +11,8 @@ const D = 86400
 type P = { id: number; name: string; networks: string[]; score: number; lastAgo: number; attrs: [string, string][]; muted?: boolean
   /** Words a muted chat is still read for. */
   mute_keywords?: string[]
-  /** A full made-up WhatsApp number, so Open chat and the nudge draft's Open in WhatsApp work in the demo. */
+  /** A whole WhatsApp number. The demo gives none: a made-up number could be a real stranger's, so the demo shows a
+   *  masked one and Open chat stays off. */
   phone?: string }
 
 let PEOPLE: P[] = [
@@ -54,15 +55,16 @@ let seq = 100
 // Ma's electricity bill: asked, sent (MA_BILL_SENT), and asked again. The second ask carries the settled pass's
 // suggestion (spike/settled.py), pointing at the first one.
 const MA_BILL_SENT = 9602
-const dayMonth = (ts: number) => {
+// month first, as the app writes dates: "Dec 5"
+const monthDay = (ts: number) => {
   const d = new Date(ts * 1000)
-  return `${d.getDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]}`
+  return `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]} ${d.getDate()}`
 }
 function maBill(): Item[] {
   const sent = { ...it(2, 'me', 'Send Ma the electricity bill photo', 'Bijli ka bill aaya hai, photo bhej dena', 12 * D, false, [], 'ask'),
                  status: 'done' as const, done_message_id: MA_BILL_SENT }
   const again = it(2, 'me', 'Send Ma the electricity bill photo', 'Bijli ke bill ka photo bhej dena, wo log phir aaye the', 2 * D, false, ['2 days'], 'ask',
-                   `You answered this on ${dayMonth(now() - 11 * D)}`)
+                   `You answered this on ${monthDay(now() - 11 * D)}`)
   return [{ ...again, suggestion_item: sent.source_message_id }, sent] // open first, as the server sorts them
 }
 // the message in Priya's chat where she sent the job description she promised (THREADS 3): done in the chat itself
@@ -101,8 +103,14 @@ function fresh(): Item[] {
   ]
 }
 
-// the demo's dated ones carry the date the way the store does, not only in their reasons
-const dated = (list: Item[]) => list.map((c) => (c.action.startsWith('Send Rohan') ? { ...c, due: 'tomorrow' } : c))
+// the store's due date, "2026-12-16", for a day this many days from today
+const isoDay = (days: number) => {
+  const d = new Date(Date.now() + days * D * 1000)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+// the demo's dated ones carry the date the way the store does, not only in their reasons ("due tomorrow", "overdue 1d")
+const dated = (list: Item[]) => list.map((c) => (c.action.startsWith('Send Rohan') ? { ...c, due: 'tomorrow' }
+  : c.action.startsWith('Share the hiring manager') ? { ...c, due: isoDay(-1) } : c))
 let items = dated(fresh())
 const original = new Map(items.map((c) => [c.source_message_id, { ...c }]))
 

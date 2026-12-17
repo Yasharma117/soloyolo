@@ -4,6 +4,7 @@ import { BottomSheet } from '../components/BottomSheet/BottomSheet'
 import { Button } from '../components/Button/Button'
 import { OptionList } from '../components/OptionList/OptionList'
 import { TextField } from '../components/TextField/TextField'
+import { formatDate } from '../format'
 import { useTheme } from '../theme'
 import { saySentence } from './PromiseSentence'
 
@@ -14,7 +15,6 @@ export type NudgeItem = { name: string; owner: 'me' | 'them'; action: string; du
 export type NudgeDraft = { key: string; label: string; text: string }
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /** The name to greet them by, or null when the chat's name isn't a person's ("Sector 72 flat owner", "Nova (AI assistant)"). */
@@ -27,7 +27,7 @@ export function greetName(name: string): string | null {
 }
 
 /**
- * When it's due, as it reads in a message: "by tomorrow", "by Friday" within the week, "by 18 Dec" after that.
+ * When it's due, as it reads in a message: "by tomorrow", "by Friday" within the week, "by Dec 18" after that.
  * Null when there's no date, or when the date has passed and `future` is set (an update shouldn't promise a past day).
  */
 export function byWhen(due: string | null | undefined, now: Date = new Date(), future = false): string | null {
@@ -42,7 +42,7 @@ export function byWhen(due: string | null | undefined, now: Date = new Date(), f
   if (days === 0) return 'today'
   if (days === 1) return 'by tomorrow'
   if (days > 1 && days < 7) return `by ${DAYS[at.getDay()]}`
-  return `by ${at.getDate()} ${MONTHS[at.getMonth()]}`
+  return `by ${formatDate(at.getTime() / 1000, now.getTime() / 1000)}`
 }
 
 /**
