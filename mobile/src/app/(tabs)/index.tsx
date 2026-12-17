@@ -99,7 +99,7 @@ export default function Today() {
     </Animated.ScrollView>
     <TopBar y={chrome.y} title="Today" at={150} />
     {/* the held card is lifted where it is: with `anchor` the copy is drawn full width over the original */}
-    <ActionMenu open={!!menu} onClose={() => setMenu(null)} anchor={menu?.at}
+    <ActionMenu open={!!menu} onClose={() => setMenu(null)} anchor={menu?.at} aboveTabBar
                 preview={menu ? (menu.at ? <PromiseCard item={menu.item} /> : <View style={{ marginHorizontal: -t.layout.gutter }}><PromiseCard item={menu.item} /></View>) : null}
                 groups={menu ? [
                   [{ label: 'Mark done', icon: 'checkmark', onPress: () => marks.done(menu.item, menu.from) },
