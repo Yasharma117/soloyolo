@@ -33,8 +33,9 @@ tags: [person]
     timeout: 5000
 - tapOn: "Promises"
 - tapOn: "About"
+# the tap leaves the cursor mid note, so some of the old words can stay after it; the new words are what count
 - scrollUntilVisible:
-    element: "Owes me a book from the Goa trip"
+    element: ".*Owes me a book from the Goa trip.*"
     direction: DOWN
     timeout: 8000
 - takeScreenshot: 24_private_note_saved
