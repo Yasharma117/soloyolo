@@ -33,6 +33,8 @@ export type ActionMenuProps = {
    *  (render it as it is on the page), and the actions open under it, or the pair moves up just enough to fit. Without
    *  it, both sit at the bottom near the thumb. */
   anchor?: MenuAnchor
+  /** Opened from a tab: keep the actions above the floating tab bar rather than over it. */
+  aboveTabBar?: boolean
 }
 
 // Grows from 95% like ConfirmDialog: it arrives, it doesn't explode. Only scale moves, never opacity: on an Android with
@@ -110,14 +112,16 @@ export const holdFinger = (() => {
  * What a long-press opens: the pressed thing lifted, and its actions under it, near the thumb. A haptic on open.
  * Picking an action closes the menu first, so a sheet the action opens (ReasonSheet) doesn't stack on it.
  */
-export function ActionMenu({ open, onClose, preview, groups, anchor }: ActionMenuProps) {
+export function ActionMenu({ open, onClose, preview, groups, anchor, aboveTabBar }: ActionMenuProps) {
   const t = useTheme()
   const insets = useSafeAreaInsets()
   const { height: screen } = useSafeAreaFrame()
   const [menuH, setMenuH] = useState(0)
   // lifted in place: the copy sits over the original; if the menu wouldn't fit under it, both move up just enough
   const gap = t.space.md
-  const floor = screen - Math.max(insets.bottom, t.space.lg) - t.space.sm
+  // the lowest the actions go: above the screen's edge, or above the floating tab bar (placed as FloatingTabBar places it)
+  const floor = aboveTabBar ? screen - Math.max(insets.bottom + t.space.xs, t.space.lg) - t.size.tabBar - t.space.sm
+    : screen - Math.max(insets.bottom, t.space.lg) - t.space.sm
   // before the first layout, estimate the menu from its rows and group gaps
   const pad = t.layout.rowPaddingY
   const rowH = t.type.bodyLarge.lineHeight + 2 * pad
@@ -192,7 +196,7 @@ export function ActionMenu({ open, onClose, preview, groups, anchor }: ActionMen
           </View>
         ) : (
           <View style={{ flex: 1, justifyContent: 'flex-end', gap,
-                         paddingHorizontal: t.layout.gutter, paddingBottom: Math.max(insets.bottom, t.space.lg) + t.space.sm }}>
+                         paddingHorizontal: t.layout.gutter, paddingBottom: screen - floor }}>
             {scrim}
             {preview ? <Animated.View entering={arrive(t.motion.fast, t.scale.menuFrom)} pointerEvents="none" style={{ maxHeight: room, overflow: 'hidden' }}>{preview}</Animated.View> : null}
             {list}
