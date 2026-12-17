@@ -89,7 +89,8 @@ export function RollingNumber({ value, format = String, before, after, variant =
     setState({ text, slots })
   }
   const label = `${before ?? ''}${text}${after ?? ''}`
-  const words = (s?: string) => (s ? <Text variant={variant} tone={tone} style={{ flexShrink: 1, textAlign: center ? 'center' : undefined }}>{s.replace(/^ | $/g, ' ')}</Text> : null)
+  // a space at either end of the words becomes a no-break space, so it isn't trimmed off against the number
+  const words = (s?: string) => (s ? <Text variant={variant} tone={tone} style={{ flexShrink: 1, textAlign: center ? 'center' : undefined }}>{s.replace(/^ | $/g, '\u00a0')}</Text> : null)
   return (
     <View accessible accessibilityRole="text" accessibilityLabel={label} accessibilityLiveRegion={accessibilityLiveRegion}
           style={{ flexDirection: 'row', flexWrap: center ? 'wrap' : undefined, justifyContent: center ? 'center' : undefined }}>

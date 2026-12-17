@@ -1,0 +1,37 @@
+# Snoozing something you've snoozed before asks once: Still on, or let it go? Let it go marks it not needed.
+appId: dev.soloyolo.app
+name: Second snooze
+tags: [person]
+---
+- runFlow: common/launch_demo.yaml
+- tapOn:
+    id: "tab-people"
+- scrollUntilVisible:
+    element: "Meera Iyer"
+    direction: DOWN
+    timeout: 8000
+- tapOn: "Meera Iyer"
+- extendedWaitUntil:
+    visible: "Promises"
+    timeout: 10000
+# the row, not the summary above it (as 04_person does)
+- tapOn:
+    text: ".*cafes in Hauz Khas.*"
+    index: 1
+- extendedWaitUntil:
+    visible: "Snooze until"
+    timeout: 5000
+- tapOn: "Snooze"
+- extendedWaitUntil:
+    visible: "Still on, or let it go\\?"
+    timeout: 5000
+- assertVisible: "Still on"
+- assertVisible: "Let it go"
+- takeScreenshot: 25_second_snooze_question
+- tapOn: "Let it go"
+- extendedWaitUntil:   # toast
+    visible: "Let go"
+    timeout: 5000
+    optional: true
+- assertNotVisible: "Still on, or let it go\\?"
+- takeScreenshot: 25_second_snooze_let_go

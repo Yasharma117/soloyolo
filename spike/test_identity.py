@@ -249,6 +249,13 @@ class MergeTest(StoreCase):
         pairs = {tuple(r) for r in self.conn.execute("SELECT a, b FROM merge_suggestion")}
         self.assertEqual(pairs, {(a, b)})
 
+    def test_reasons_said_plainly(self):
+        said = [idn.plain_reason(r) for r in ("name: initial", "name: same", "context: acmepay", "same company",
+                                              "phone mentioned in a message matches", "same email, but shared or conflicting")]
+        self.assertEqual(said, ["Same first name and initial", "Same name", "Both linked to Acmepay", "Same company",
+                                "A message mentions the same phone number",
+                                "Same email, but others share it or the details conflict"])
+        self.assertTrue(all(":" not in r for r in said))
 
 if __name__ == "__main__":
     unittest.main()

@@ -145,6 +145,7 @@ export const layout = {
   gutter: space.xl, // a screen's left and right edge: titles, section labels, cards and row content share it
   sectionGap: space.xxl, // between two sections of a screen
   cardPadding: space.xl, // inside a card (Surface card, CheckInCard, InsightCard)
+  groupPadding: space.lg, // inside a grouped list or a setup step (SectionCard, OnboardingStep): rows are denser than a card
   cardGap: space.md, // between cards in a list
   rowPaddingX: space.xl, // list rows run to the edge; their content sits on the gutter
   rowPaddingY: space.md, // a list row's top and bottom
@@ -173,6 +174,8 @@ export const size = {
   marker: 24, // a timeline event's circle
   statusMark: 88, // the big circle on a result screen
   radio: 20,
+  noteField: 104, // a multi-line text field's resting height, about four lines
+  splitMin: 28, // the narrowest part of a split bar, so its number still fits
   toggle: { width: 50, height: 30, knob: 26 },
   dot: { sm: 6, md: 8 }, // status and unread dots
   badge: 18,
@@ -181,7 +184,7 @@ export const size = {
 } as const
 
 /** Opacity with a meaning. Content never fades for decoration. */
-export const opacity = { disabled: 0.4, muted: 0.3, pressed: 0.85 } as const
+export const opacity = { disabled: 0.4, muted: 0.3, pressed: 0.85, stackStep: 0.12 /* each card further back in a stack */ } as const
 
 export const font = {
   /** The platform's own faces: nothing to download, native on every device. */
@@ -197,7 +200,7 @@ export type TypeVariant = keyof typeof type
 /** Type scale: size / line height / weight. Hierarchy comes from size and weight, one step at a time. Screens never set
  *  fontSize, lineHeight or fontWeight; a size that's missing is added here (scripts/check.mjs enforces it). */
 export const type = {
-  display: { fontSize: 50, lineHeight: 54, fontWeight: '500', letterSpacing: -1.2 }, // serif: the date on Today
+  display: { fontSize: 50, lineHeight: 54, fontWeight: '500', letterSpacing: -1.2 }, // serif: the largest numeral, for a single figure that is the point of a screen
   title: { fontSize: 34, lineHeight: 39, fontWeight: '500', letterSpacing: -0.6 }, // serif: a screen's title
   headline: { fontSize: 28, lineHeight: 33, fontWeight: '400', letterSpacing: -0.4 }, // serif: the greeting
   heading: { fontSize: 24, lineHeight: 30, fontWeight: '700', letterSpacing: -0.4 }, // a person's name, a big number
@@ -223,6 +226,7 @@ export const serifVariants: readonly TypeVariant[] = ['display', 'title', 'headl
 export const shadow = {
   card: { shadowOpacity: 0.08, shadowRadius: 28, shadowOffset: { width: 0, height: 12 }, elevation: 3 }, // Atoms: deep and soft
   floating: { shadowOpacity: 0.12, shadowRadius: 20, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
+  control: { shadowOpacity: 0.14, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 2 }, // a toggle's knob, a segment's thumb
 } as const
 
 /** Durations in ms. Nothing that answers a touch runs past `slow` (400); the two named exceptions are the Done flight

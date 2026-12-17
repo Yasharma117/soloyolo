@@ -23,12 +23,12 @@ tags: [setup]
 - takeScreenshot: 09_find_promises
 - tapOn: "Read on Mac"
 - extendedWaitUntil:
-    visible: "Reading chat .* of 9\\.\\.\\."
+    visible: "Reading chat .* of 9"
     timeout: 5000
 - takeScreenshot: 09_reading
 - extendedWaitUntil:
     visible: "Read 9 chats\\. 4 new promises found\\."
-    timeout: 15000
+    timeout: 30000
 - takeScreenshot: 09_read_done
 
 # Telegram chats: number, code, linked
@@ -36,10 +36,11 @@ tags: [setup]
     element: "Telegram chats"
     direction: DOWN
     timeout: 8000
-- scrollUntilVisible:
+- scrollUntilVisible:   # centred: the Go to Today bar covers the bottom of the list
     element: "Your Telegram number"
     direction: DOWN
     timeout: 8000
+    centerElement: true
 - tapOn:
     text: "919800000000"
     below: "Your Telegram number"

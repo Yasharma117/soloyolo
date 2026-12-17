@@ -29,8 +29,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
           style={{ flexDirection: 'row', height: t.size.control.md, padding: pad, borderRadius: t.radius.pill, backgroundColor: dark ? t.color.surface : t.color.surfaceRaised }}>
       {seg ? (
         <Animated.View style={[{ position: 'absolute', top: pad, bottom: pad, left: pad, width: seg, borderRadius: t.radius.pill,
-                                 backgroundColor: dark ? t.color.border : t.color.surface, shadowColor: t.color.shadow, shadowOpacity: 0.1, shadowRadius: 4,
-                                 shadowOffset: { width: 0, height: 1 }, elevation: 1 }, thumb]} />
+                                 backgroundColor: dark ? t.color.border : t.color.surface, ...t.shadow.control, shadowColor: t.color.shadow }, thumb]} />
       ) : null}
       {options.map((o) => {
         const on = o.value === value

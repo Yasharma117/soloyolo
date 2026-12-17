@@ -437,6 +437,7 @@ def merge(conn: sqlite3.Connection, kept: int, gone: int, reason: str, decided_b
         conn.execute("DELETE FROM topic WHERE person_id = ?", (gone,))
         moved["topics_added"] = [t for t in moved["topics"] if conn.execute(
             "INSERT OR IGNORE INTO topic(person_id, label) VALUES (?, ?)", (kept, t)).rowcount]
+        _merge_notes(conn, kept, gone, moved)
         cols = ("id", "src", "dst", "kind", "evidence_message_id", "note", "extractor", "ts")
         edges = [dict(zip(cols, r)) for r in conn.execute(
             f"SELECT {', '.join(cols)} FROM edge WHERE src = ? OR dst = ?", (gone, gone)).fetchall()]
@@ -479,6 +480,27 @@ def merge(conn: sqlite3.Connection, kept: int, gone: int, reason: str, decided_b
     return lid
 
 
+def _merge_notes(conn: sqlite3.Connection, kept: int, gone: int, moved: dict) -> None:
+    """Your private note on the absorbed card goes onto the kept one (both, one after the other, if each had one),
+    so a merge never hides a note. Both are remembered for undo. Only ever moved between your own cards."""
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'note'").fetchone():
+        return
+    now = time.time()
+    # An expired note is only deleted when it's next read: here it counts as gone, or the merge would bring it back
+    get = lambda pid: conn.execute("SELECT text, updated_at, expires_at FROM note WHERE person_id = ?"
+                                   " AND (expires_at IS NULL OR expires_at > ?)", (pid, now)).fetchone()
+    a, b = get(kept), get(gone)
+    if not b:
+        return
+    moved["notes"] = {"kept": list(a) if a else None, "gone": list(b)}
+    text = f"{a[0]}\n\n{b[0]}" if a else b[0]
+    # kept as long as either would have been
+    expires = b[2] if not a else None if a[2] is None or b[2] is None else max(a[2], b[2])
+    conn.execute("DELETE FROM note WHERE person_id IN (?, ?)", (kept, gone))
+    conn.execute("INSERT INTO note(person_id, text, updated_at, expires_at) VALUES (?, ?, ?, ?)",
+                 (kept, text, max(a[1], b[1]) if a else b[1], expires))
+
+
 def undo(conn: sqlite3.Connection, log_id: int) -> None:
     """Split a merge back apart. Exact when undone newest first; a later merge that absorbed `kept` must
     be undone before this one. Afterwards the pair is marked 'rejected' so auto-merge won't redo it."""
@@ -507,6 +529,10 @@ def undo(conn: sqlite3.Connection, log_id: int) -> None:
         for t in moved["topics_added"]:
             conn.execute("DELETE FROM topic WHERE person_id = ? AND label = ?", (kept, t))
         conn.executemany("INSERT OR IGNORE INTO topic(person_id, label) VALUES (?, ?)", [(gone, t) for t in moved["topics"]])
+        if moved.get("notes") is not None:  # both private notes back as they were
+            conn.execute("DELETE FROM note WHERE person_id IN (?, ?)", (kept, gone))
+            conn.executemany("INSERT INTO note(person_id, text, updated_at, expires_at) VALUES (?, ?, ?, ?)",
+                             [(pid, *n) for pid, n in ((kept, moved["notes"]["kept"]), (gone, moved["notes"]["gone"])) if n])
         for eid in moved["edges_added"]:
             conn.execute("DELETE FROM edge WHERE id = ?", (eid,))
         conn.executemany("INSERT OR IGNORE INTO edge(id, src, dst, kind, evidence_message_id, note, extractor, ts)"
@@ -677,6 +703,29 @@ def suggest(conn: sqlite3.Connection, threshold: float = 0.5) -> dict:
             if (a, b) not in found and not held:
                 conn.execute("DELETE FROM merge_suggestion WHERE a = ? AND b = ?", (a, b))  # no longer looks alike
     return dict(stats)
+
+
+_KEY_WORDS = {"phone": "phone number", "email": "email", "linkedin": "LinkedIn profile", "instagram": "Instagram handle",
+              "x": "X handle", "instagram_id": "Instagram account", "x_id": "X account", "birthday": "birthday"}
+_NAME_WORDS = {"same": "Same name", "spelling": "Same name, spelled differently", "nickname": "Same name, or a short form of it",
+               "initial": "Same first name and initial", "same first name": "Same first name"}
+
+
+def plain_reason(code: str) -> str:
+    """A stored reason as a sentence for the "Same person?" card. Rows keep the short codes ("name: initial",
+    "context: acmepay") that stats count by; the app only ever shows this."""
+    head, _, rest = code.partition(": ")
+    if head == "name" and rest:
+        return _NAME_WORDS.get(rest, "Similar name")
+    if head == "context" and rest:
+        return "Both linked to " + " and ".join(" ".join(w.capitalize() for w in t.split()) for t in rest.split("/") if t)
+    m = re.fullmatch(r"(\w+) mentioned in a message matches", code)
+    if m:
+        return f"A message mentions the same {_KEY_WORDS.get(m[1], m[1])}"
+    m = re.fullmatch(r"same (\w+), but shared or conflicting", code)
+    if m:
+        return f"Same {_KEY_WORDS.get(m[1], m[1])}, but others share it or the details conflict"
+    return code[:1].upper() + code[1:]
 
 
 def accept(conn, a: int, b: int) -> int:

@@ -1,0 +1,49 @@
+# A person's Timeline: hold a message the reader missed, track it as your promise, and it joins Promises.
+appId: dev.soloyolo.app
+name: Track this
+tags: [person]
+---
+- runFlow: common/launch_demo.yaml
+- tapOn:
+    id: "tab-people"
+- tapOn: "Rohan Mehta"
+- extendedWaitUntil:
+    visible: "Promises"
+    timeout: 10000
+- tapOn: "Timeline"
+- extendedWaitUntil:
+    visible: "Will drop the society NOC at yours by Friday"
+    timeout: 5000
+# A slow emulator sometimes misses the hold; try up to three times (as 18_today_hold does)
+- repeat:
+    times: 3
+    while:
+      notVisible: "Track my promise"
+    commands:
+      - longPressOn: "Will drop the society NOC at yours by Friday"
+      - extendedWaitUntil:
+          visible: "Track my promise"
+          timeout: 5000
+          optional: true
+- extendedWaitUntil:
+    visible: "Track my promise"
+    timeout: 5000
+- assertVisible: "Track Rohan.s promise"
+- takeScreenshot: 23_track_this_menu
+- tapOn: "Track my promise"
+- extendedWaitUntil:
+    visible: "Your promise to Rohan"
+    timeout: 5000
+- assertVisible: "Track it"
+- takeScreenshot: 23_track_this_sheet
+- tapOn: "Track it"
+- extendedWaitUntil:   # toast, shown for 4.5 s; can be gone before a slow emulator looks
+    visible: "Tracking it"
+    timeout: 5000
+    optional: true
+- tapOn: "Promises"
+- scrollUntilVisible:
+    element: ".*drop the society NOC at yours by Friday.*"
+    direction: DOWN
+    timeout: 8000
+- takeScreenshot: 23_track_this_promises

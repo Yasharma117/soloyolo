@@ -32,6 +32,19 @@ appId: dev.soloyolo.app
 - extendedWaitUntil:
     visible: "Connect to soloyolo"
     timeout: 60000
+    optional: true
+# and once more: one run in about thirty left the second start blank too
+- runFlow:
+    when:
+      notVisible: "Connect to soloyolo"
+    commands:
+      - takeScreenshot: launch_blank_retry_2
+      - stopApp
+      - launchApp:
+          clearState: true
+- extendedWaitUntil:
+    visible: "Connect to soloyolo"
+    timeout: 60000
 - tapOn: "Try the demo"
 - extendedWaitUntil:
     visible:

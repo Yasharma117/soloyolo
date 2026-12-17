@@ -1,0 +1,41 @@
+# A person's About tab: a private note that saves as you type and is still there when you come back to it.
+appId: dev.soloyolo.app
+name: Private note
+tags: [person]
+---
+- runFlow: common/launch_demo.yaml
+- tapOn:
+    id: "tab-people"
+- tapOn: "Rohan Mehta"
+- extendedWaitUntil:
+    visible: "Promises"
+    timeout: 10000
+- tapOn: "About"
+- scrollUntilVisible:
+    element: "Your note"
+    direction: DOWN
+    timeout: 8000
+- scrollUntilVisible:
+    element: "Only you see this.*"
+    direction: DOWN
+    timeout: 5000
+- assertVisible: ".*The broker is Sandeep.*"
+- takeScreenshot: 24_private_note
+- tapOn: ".*The broker is Sandeep.*"
+- eraseText: 400   # the demo note runs past 120 characters
+- inputText: "Owes me a book from the Goa trip"
+- hideKeyboard
+- waitForAnimationToEnd
+# leave the tab and come back: the note was saved, so it loads again
+- scrollUntilVisible:
+    element: "Promises"
+    direction: UP
+    timeout: 5000
+- tapOn: "Promises"
+- tapOn: "About"
+# the tap leaves the cursor mid note, so some of the old words can stay after it; the new words are what count
+- scrollUntilVisible:
+    element: ".*Owes me a book from the Goa trip.*"
+    direction: DOWN
+    timeout: 8000
+- takeScreenshot: 24_private_note_saved

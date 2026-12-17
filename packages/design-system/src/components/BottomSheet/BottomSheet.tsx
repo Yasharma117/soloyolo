@@ -39,7 +39,8 @@ export function BottomSheet({ open, onClose, title, subtitle, children, footer }
   const [shown, setShown] = useState(open)
   if (open && !shown) setShown(true)
   const wantOpen = useRef(open)
-  useEffect(() => { wantOpen.current = open }, [open])
+  const want = useSharedValue(open) // the same, for the drag's worklets
+  useEffect(() => { wantOpen.current = open; want.value = open }, [open, want])
   const y = useSharedValue(reduced ? 0 : height) // how far down the sheet sits: 0 is fully up
   const h = useSharedValue(height) // its height once laid out; the screen's until then
   const flung = useSharedValue(false) // a flick is already carrying it out
@@ -74,13 +75,16 @@ export function BottomSheet({ open, onClose, title, subtitle, children, footer }
     },
     onDeactivate: (e) => {
       'worklet'
-      const away = y.value > h.value * sheetFraction || e.velocityY > sheetVelocity
+      // A drag that caught the sheet on its way out (the screen had already closed it) can only let it go on out:
+      // springing back would leave it up with nothing left to close it.
+      const closing = !want.value
+      const away = closing || y.value > h.value * sheetFraction || e.velocityY > sheetVelocity
       if (!away) {
         y.value = reduced ? 0 : withSpring(0, { ...settle, velocity: e.velocityY })
         return
       }
       flung.value = true
-      scheduleOnRN(onClose)
+      if (!closing) scheduleOnRN(onClose)
       if (reduced) { y.value = h.value; scheduleOnRN(landed); return }
       y.value = withSpring(h.value, { ...dismiss, velocity: e.velocityY }, (done) => { if (done) scheduleOnRN(landed) })
     },

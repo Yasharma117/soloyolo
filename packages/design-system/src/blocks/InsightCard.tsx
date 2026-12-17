@@ -6,11 +6,11 @@ import { Text } from '../components/Text/Text'
 import { useTheme } from '../theme'
 
 /**
- * Something soloyolo noticed, said once (from the Atoms redesign's suggestion card, "Never Miss Twice"): an eyebrow,
- * a small caps label, a serif headline in the insight gradient, and one sentence of why. One on a screen, at most
- * one a week; it should read like a friend's observation, not a report.
+ * Something soloyolo noticed, said once (from the Atoms redesign's suggestion card, "Never Miss Twice"): an eyebrow
+ * naming the span it covers, a small caps label, a serif headline in the insight gradient, and one sentence of why.
+ * One on a screen; it should read like a friend's observation, not a report.
  */
-export function InsightCard({ eyebrow = 'This week', label, headline, body }: { eyebrow?: string; label: string; headline: string; body: string }) {
+export function InsightCard({ eyebrow, label, headline, body }: { /** The span the numbers cover: "The last 30 days" */ eyebrow: string; label: string; headline: string; body: string }) {
   const t = useTheme()
   return (
     <View style={{ marginHorizontal: t.layout.gutter, borderRadius: t.radius.card, overflow: 'hidden', borderWidth: t.stroke.thin, borderColor: t.color.surface,

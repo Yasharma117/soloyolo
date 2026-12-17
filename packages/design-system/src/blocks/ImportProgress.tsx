@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native'
 import Animated, { ReduceMotion, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSpring, withTiming } from 'react-native-reanimated'
 import { Icon, NetworkIcon } from '../components/Icon/Icon'
 import { RollingNumber } from '../components/RollingNumber/RollingNumber'
+import { SectionCard } from '../components/SectionCard/SectionCard'
 import { Text } from '../components/Text/Text'
 import { ease } from '../motion'
 import { useTheme } from '../theme'
@@ -26,7 +27,7 @@ function Ring() {
   // It starts as the icon's own outline at full strength (never from nothing) and fades as it grows.
   const ring = useAnimatedStyle(() => ({ opacity: 1 - k.value, transform: [{ scale: 1 + (widest - 1) * k.value }] }))
   if (reduced) return null
-  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: t.radius.pill, borderWidth: t.stroke.thin, borderColor: t.color.accent }, ring]} />
+  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: t.radius.pill, borderWidth: t.stroke.thin, borderColor: t.color.textPrimary }, ring]} />
 }
 
 /** One stage. When it turns done, its tick pops in once (0.8 to 1 on spring.pop); one already done on arrival doesn't. */
@@ -45,12 +46,12 @@ function Stage({ stage: s, first }: { stage: ImportStage; first: boolean }) {
   const popped = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }))
   const muted = s.state === 'later'
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.md, paddingHorizontal: t.space.lg, paddingVertical: t.space.md,
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.md, paddingHorizontal: t.layout.groupPadding, paddingVertical: t.layout.rowPaddingY,
                    borderTopWidth: first ? 0 : t.stroke.hairline, borderTopColor: t.color.border }}>
       <Animated.View style={popped}>
         {s.state === 'now' ? <Ring /> : null}
         <Icon name={s.state === 'done' ? 'checkmark-circle' : s.state === 'now' ? 'time-outline' : 'ellipse-outline'} size="lg"
-              tone={s.state === 'done' ? 'success' : s.state === 'now' ? 'accent' : 'tertiary'} />
+              tone={s.state === 'done' ? 'success' : s.state === 'now' ? 'primary' : 'tertiary'} />
       </Animated.View>
       <Text variant={s.state === 'now' ? 'bodyStrong' : 'body'} tone={muted ? 'tertiary' : 'primary'} style={{ flex: 1 }}>{s.label}</Text>
       {s.value ? (ALL_COUNT.test(s.value) ? <RollingNumber value={s.value} tone={muted ? 'tertiary' : 'secondary'} />
@@ -58,7 +59,6 @@ function Stage({ stage: s, first }: { stage: ImportStage; first: boolean }) {
     </View>
   )
 }
-
 
 export type ImportStage = { label: string; state: StepState; /** What it found: "312", "4 promises". */ value?: string }
 
@@ -79,8 +79,8 @@ export function ImportProgress({ network, headline, detail, progress, stages, sk
   // The running count in the headline rolls as it grows; the words around it stay put.
   const count = COUNT.exec(headline)
   return (
-    <View style={{ gap: t.space.xl }}>
-      <View style={{ alignItems: 'center', gap: t.space.md, paddingTop: t.space.lg, paddingHorizontal: t.layout.rowPaddingX }}>
+    <View style={{ gap: t.layout.sectionGap }}>
+      <View style={{ alignItems: 'center', gap: t.space.md, paddingTop: t.space.lg, paddingHorizontal: t.layout.gutter }}>
         <View style={{ width: t.size.tile, height: t.size.tile, borderRadius: t.radius.xl, alignItems: 'center', justifyContent: 'center', backgroundColor: t.color.surface,
                        shadowColor: t.color.shadow, ...t.shadow.card }}>
           <NetworkIcon network={network} size="xxl" />
@@ -89,16 +89,17 @@ export function ImportProgress({ network, headline, detail, progress, stages, sk
                : <Text variant="headline" align="center" accessibilityLiveRegion="polite">{headline}</Text>}
         {detail ? <Text variant="body" tone="secondary" align="center">{detail}</Text> : null}
         <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}
-              style={{ alignSelf: 'stretch', height: t.size.progress, borderRadius: t.radius.xs, backgroundColor: t.color.surfaceRaised, overflow: 'hidden', marginTop: t.space.xs }}>
+              style={{ alignSelf: 'stretch', height: t.size.progress, borderRadius: t.radius.xs, backgroundColor: t.color.surfaceRaised, overflow: 'hidden' }}>
           <Animated.View style={[{ height: t.size.progress, borderRadius: t.radius.xs, backgroundColor: t.color.inverse }, fill]} />
         </View>
       </View>
-      {/* grouped like a SectionCard, so it sits on the gutter with the screen's other groups */}
-      <View style={{ marginHorizontal: t.layout.gutter, backgroundColor: t.color.surface, borderRadius: t.radius.xl, borderWidth: t.stroke.hairline,
-                     borderColor: t.color.border, overflow: 'hidden' }}>
-        {stages.map((s, i) => <Stage key={s.label} stage={s} first={!i} />)}
+      {/* what was skipped is a note on the stages, so it sits under them like a field's hint, not a section away */}
+      <View style={{ gap: t.space.sm }}>
+        <SectionCard>
+          {stages.map((s, i) => <Stage key={s.label} stage={s} first={!i} />)}
+        </SectionCard>
+        {skipped ? <Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.layout.gutter }}>{skipped}</Text> : null}
       </View>
-      {skipped ? <Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.layout.rowPaddingX }}>{skipped}</Text> : null}
     </View>
   )
 }

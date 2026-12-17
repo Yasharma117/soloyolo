@@ -26,7 +26,7 @@ tags: [setup]
     text: "Get code"
     index: 0
 - extendedWaitUntil:
-    visible: "Asking WhatsApp for a code\\.\\.\\."
+    visible: "Asking WhatsApp for a code"
     timeout: 5000
     optional: true
 - extendedWaitUntil:

@@ -15,23 +15,21 @@ function greeting(d: Date) {
  *  `failed`: the list didn't load, so the greeting says so instead of "reading your promises...". */
 export function TodayHeader({ count, failed, now = new Date() }: { count: number | null; failed?: boolean; now?: Date }) {
   const t = useTheme()
-  const what = count === null ? '…' : WORDS[count] ?? `${count} things`
-  const date = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
+  // month first whatever the phone's locale, as every date in the app: "Wednesday, December 17"
+  const date = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
   return (
     <View>
       <DotGrid />
-      <View style={{ paddingHorizontal: t.layout.rowPaddingX, paddingTop: t.space.xl, paddingBottom: t.layout.sectionGap, gap: t.space.md }}>
+      <View style={{ paddingHorizontal: t.layout.gutter, paddingTop: t.space.md, paddingBottom: t.layout.sectionGap, gap: t.space.md }}>
         <Row gap="sm">
           <View style={{ width: t.size.dot.md, height: t.size.dot.md, borderRadius: t.radius.pill, backgroundColor: t.color.accent }} />
           <Text variant="label" tone="secondary">{date}</Text>
         </Row>
         <Text variant="headline">
           {greeting(now)},{'\n'}
-          {count === null && failed
-            ? <Text variant="headline" tone="tertiary">your promises didn’t load.</Text>
-            : count === null
-            ? <Text variant="headline" tone="tertiary">reading your promises...</Text>
-            : <Text variant="headline" tone="tertiary">you have <Text variant="headline">{what}</Text> {count ? 'to do today.' : 'owed today.'}</Text>}
+          {count === null
+            ? <Text variant="headline" tone="tertiary">{failed ? 'your promises didn’t load.' : 'reading your promises...'}</Text>
+            : <Text variant="headline" tone="tertiary">you have <Text variant="headline">{WORDS[count] ?? `${count} things`}</Text> {count ? 'to do today.' : 'owed today.'}</Text>}
         </Text>
       </View>
     </View>

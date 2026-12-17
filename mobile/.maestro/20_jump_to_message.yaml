@@ -1,0 +1,42 @@
+# Jump to the message: a card's quote on Today opens the person's Timeline at the message it came from, lit up for
+# a moment. A promise closed in the chat itself offers "Show me" on the person's page, which lands on the message
+# that closed it.
+appId: dev.soloyolo.app
+name: Jump to the message
+tags: [today, person]
+---
+- runFlow: common/launch_demo.yaml
+- assertVisible: ".*Agreement ka scan bhej dena.*"
+# The quote is the link; the rest of the card still opens the person on Promises (02_today)
+- tapOn: ".*Agreement ka scan bhej dena.*"
+- extendedWaitUntil:
+    visible: "The promise"
+    timeout: 10000
+- assertVisible: "bhai scan.*"   # only the Timeline shows the rest of the chat
+- takeScreenshot: 20_jump_to_message
+- tapOn: "Close"
+- extendedWaitUntil:
+    visible:
+      id: "tab-index"
+    timeout: 8000
+
+# Show me: Priya said she would send the job description, and the chat shows she did
+- tapOn:
+    id: "tab-people"
+- tapOn: "Priya Nair"
+- extendedWaitUntil:
+    visible: "Promises"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "Show me"
+    direction: DOWN
+    centerElement: true
+    timeout: 8000
+- takeScreenshot: 20_show_me_row
+- tapOn: "Show me"
+- extendedWaitUntil:
+    visible: "Where it was done"
+    timeout: 8000
+- assertVisible: ".*design system part.*"
+- takeScreenshot: 20_show_me_lands
+- tapOn: "Close"

@@ -33,7 +33,7 @@ export function OptionList<T extends string>({ options, value, onChange, label }
         return (
           <Press key={o.value} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: o.disabled }} disabled={o.disabled}
                  onPress={() => onChange(o.value)} pressScale={1} pressedStyle={{ backgroundColor: t.color.surfaceRaised }}
-                 style={{ flexDirection: 'row', alignItems: 'flex-start', gap: t.space.md, paddingHorizontal: t.space.lg, paddingVertical: t.layout.rowPaddingY,
+                 style={{ flexDirection: 'row', alignItems: 'flex-start', gap: t.space.md, paddingHorizontal: t.layout.groupPadding, paddingVertical: t.layout.rowPaddingY,
                           opacity: o.disabled ? t.opacity.disabled : 1, borderTopWidth: i ? t.stroke.hairline : 0, borderTopColor: t.color.border }}>
             {/* the radio sits on the label's first line, centred on it */}
             <View style={{ height: t.type.bodyStrong.lineHeight, justifyContent: 'center' }}>
@@ -45,14 +45,14 @@ export function OptionList<T extends string>({ options, value, onChange, label }
             <View style={{ flex: 1, gap: t.layout.tight }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.xs }}>
                 <Text variant="bodyStrong" style={{ flexShrink: 1 }}>{o.label}</Text>
-                {o.suggested ? <Icon name="sparkles" size="xs" tone="accent" /> : null}
+                {o.suggested ? <Icon name="sparkles" size="xs" tone="tertiary" /> : null}
               </View>
               {o.description ? <Text variant="small" tone="tertiary">{o.description}</Text> : null}
-              {o.suggested ? <Text variant="small" tone="accent">{o.suggested}</Text> : null}
+              {o.suggested ? <Text variant="small" tone="secondary">{o.suggested}</Text> : null}
             </View>
             {o.trailing ? (
               <View style={{ height: t.type.bodyStrong.lineHeight, justifyContent: 'center' }}>
-                <Text variant="small" tone="tertiary">{o.trailing}</Text>
+                <Text variant="caption" tone="tertiary">{o.trailing}</Text>
               </View>
             ) : null}
           </Press>

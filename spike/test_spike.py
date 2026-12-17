@@ -781,6 +781,22 @@ class ClosureTest(unittest.TestCase):
         self.assertIn("secret-1to1-zq", ex.sent[0])
         self.assertEqual(sorted(self.st.disclosures()), ["fake-model"])
 
+    def test_a_muted_chat_never_reaches_the_model(self):
+        from spike import closure
+        mum = next(p["id"] for p in self.st.people() if p["name"] == "Mum")
+        self.st.mute(mum)
+        ex = self.Fake([])
+        closure.run(self.st, ex, other_chats=True)
+        self.assertNotIn("secret-1to1-zq", ex.sent[0])  # muted: its messages stay out of the other-chats lines
+        self.st.set_mute_keywords(mum, ["booked"])
+        ex = self.Fake([])
+        closure.run(self.st, ex, other_chats=True)
+        self.assertIn("secret-1to1-zq", ex.sent[0])  # a message that says one of your words still goes
+        self.st.mute(self.papa)  # the item's own chat muted with no words: nothing of it is sent
+        ex = self.Fake([])
+        closure.run(self.st, ex, other_chats=True)
+        self.assertEqual(ex.sent, [])
+
     def test_bare_answer_keeps_its_context_when_lines_are_cut(self):
         from spike import closure
         t0 = 1_760_000_000.0
