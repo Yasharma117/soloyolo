@@ -548,7 +548,7 @@ the summary sentence numbers its parts in reading order, a demo item that said b
 "Show each chat" as a real button, the "close" chip in plain words, field labels on their field's edge, a
 description on every snooze option, the "Went quiet" card left aligned, loader labels without trailing dots, the
 second snooze question worded like its buttons, dates month first everywhere, and "Closest first" said once on
-People. Six emulator flows that had never run fully were fixed (timing, scroll, and how they find the screen list).
+People. The hold menu on Today now stops above the floating tab bar (`aboveTabBar`). Six emulator flows that had never run fully were fixed (timing, scroll, and how they find the screen list).
 PR 10's section titles were indented by a card's padding; that is fixed on PR 10 and carried up. Left: "Mac" in copy
-on the phone (it is where soloyolo runs), the hold menu sitting over the tab bar, the week review counting a settled
+on the phone (it is where soloyolo runs), the week review counting a settled
 item as closed, and the "So far" chart's colours for Closed and On today being close.
