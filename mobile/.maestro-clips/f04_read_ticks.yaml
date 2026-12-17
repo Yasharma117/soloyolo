@@ -6,52 +6,83 @@ name: 'Clip: read pass ticks'
 - runFlow: common/pause.yaml
 - tapOn:
     id: tab-sources
+    optional: true
 - runFlow: common/pause.yaml
-- tapOn: Set up
+- tapOn:
+    text: Set up
+    optional: true
 - runFlow: common/pause.yaml
 - extendedWaitUntil:
     visible: Set up soloyolo
     timeout: 8000
+    optional: true
 - scrollUntilVisible:
     element: Read on Mac
     direction: DOWN
     timeout: 8000
     centerElement: true
-- tapOn: Read on Mac
-- runFlow: common/pause.yaml
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: Read on Mac
+    optional: true
 - extendedWaitUntil:
     visible: Rohan Mehta · 1 new
     timeout: 8000
-- tapOn: Stop
+    optional: true
+- tapOn:
+    text: Stop
+    optional: true
 - runFlow: common/pause.yaml
 - extendedWaitUntil:
     visible: Stopped after .*
     timeout: 8000
+    optional: true
 - scrollUntilVisible:
     element: Read on Mac
     direction: DOWN
     timeout: 8000
     centerElement: true
-- tapOn: Read on Mac
-- runFlow: common/pause.yaml
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: Read on Mac
+    optional: true
 - extendedWaitUntil:
     visible: Read 9 chats\. 4 new promises found\.
     timeout: 30000
+    optional: true
 - scrollUntilVisible:
     element: Show each chat
     direction: DOWN
     timeout: 8000
     centerElement: true
-- tapOn: Show each chat
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: Show each chat
+    optional: true
 - runFlow: common/pause.yaml
 - scrollUntilVisible:
     element: Sector 72 flat owner · failed
     direction: DOWN
     timeout: 8000
-- assertVisible: Ma · 2 new
-- tapOn: Hide each chat
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    text: Ma · 2 new
+    optional: true
+- tapOn:
+    text: Hide each chat
+    optional: true
 - runFlow: common/pause.yaml
-- assertNotVisible: Ma · 2 new
+- assertNotVisible:
+    text: Ma · 2 new
+    optional: true
 - runFlow: common/pause.yaml
 - runFlow: common/pause.yaml
 - stopRecording

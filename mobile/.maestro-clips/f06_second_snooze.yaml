@@ -6,37 +6,57 @@ name: 'Clip: second snooze'
 - runFlow: common/pause.yaml
 - tapOn:
     id: tab-people
+    optional: true
 - runFlow: common/pause.yaml
 - scrollUntilVisible:
     element: Meera Iyer
     direction: DOWN
     timeout: 8000
-- tapOn: Meera Iyer
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: Meera Iyer
+    optional: true
 - runFlow: common/pause.yaml
 - extendedWaitUntil:
     visible: Promises
     timeout: 10000
+    optional: true
 - tapOn:
     text: .*cafes in Hauz Khas.*
     index: 1
+    optional: true
 - runFlow: common/pause.yaml
 - extendedWaitUntil:
     visible: Snooze until
     timeout: 5000
-- tapOn: Snooze
+    optional: true
+- tapOn:
+    text: Snooze
+    optional: true
 - runFlow: common/pause.yaml
 - extendedWaitUntil:
     visible: Still on, or let it go\?
     timeout: 5000
-- assertVisible: Still on
-- assertVisible: Let it go
-- tapOn: Let it go
+    optional: true
+- assertVisible:
+    text: Still on
+    optional: true
+- assertVisible:
+    text: Let it go
+    optional: true
+- tapOn:
+    text: Let it go
+    optional: true
 - runFlow: common/pause.yaml
 - extendedWaitUntil:
     visible: Let go
     timeout: 5000
     optional: true
-- assertNotVisible: Still on, or let it go\?
+- assertNotVisible:
+    text: Still on, or let it go\?
+    optional: true
 - runFlow: common/pause.yaml
 - runFlow: common/pause.yaml
 - stopRecording

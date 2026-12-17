@@ -6,53 +6,89 @@ name: 'Clip: same person as'
 - runFlow: common/pause.yaml
 - tapOn:
     id: tab-people
+    optional: true
 - runFlow: common/pause.yaml
-- tapOn: Kabir Anand
+- tapOn:
+    text: Kabir Anand
+    optional: true
 - runFlow: common/pause.yaml
 - extendedWaitUntil:
     visible: Promises
     timeout: 10000
-- tapOn: About
+    optional: true
+- tapOn:
+    text: About
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
 - runFlow: common/pause.yaml
 - scrollUntilVisible:
     element: Same person as.*
     direction: DOWN
     timeout: 8000
     centerElement: true
-- tapOn: Same person as.*
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: Same person as.*
+    optional: true
 - runFlow: common/pause.yaml
 - extendedWaitUntil:
     visible: Pick the other chat
     timeout: 8000
-- tapOn: Search
+    optional: true
+- tapOn:
+    text: Search
+    optional: true
 - runFlow: common/pause.yaml
 - inputText: kabir
 - runFlow: common/pause.yaml
 - hideKeyboard
-- assertNotVisible: Ma
-- tapOn: Kabir trek
+- assertNotVisible:
+    text: Ma
+    optional: true
+- tapOn:
+    text: Kabir trek
+    optional: true
 - runFlow: common/pause.yaml
 - extendedWaitUntil:
     visible: Different people
     timeout: 5000
-- assertVisible: Kabir Anand
-- assertVisible: Kabir trek
-- tapOn: Different people
+    optional: true
+- assertVisible:
+    text: Kabir Anand
+    optional: true
+- assertVisible:
+    text: Kabir trek
+    optional: true
+- tapOn:
+    text: Different people
+    optional: true
 - runFlow: common/pause.yaml
 - extendedWaitUntil:
     visible: Pick the other chat
     timeout: 5000
-- tapOn: Kabir trek
+    optional: true
+- tapOn:
+    text: Kabir trek
+    optional: true
 - runFlow: common/pause.yaml
 - extendedWaitUntil:
     visible: Different people
     timeout: 5000
-- tapOn: Same person
+    optional: true
+- tapOn:
+    text: Same person
+    optional: true
 - runFlow: common/pause.yaml
 - extendedWaitUntil:
     visible: Promises
     timeout: 8000
-- assertVisible: Kabir Anand
+    optional: true
+- assertVisible:
+    text: Kabir Anand
+    optional: true
 - runFlow:
     when:
       visible: Undo

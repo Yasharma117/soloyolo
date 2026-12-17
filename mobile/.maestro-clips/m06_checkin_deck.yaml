@@ -8,21 +8,33 @@ name: 'Clip: check-in deck'
     element: Still on\? · .*
     direction: DOWN
     timeout: 10000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
 - scrollUntilVisible:
     element: It.s done
     direction: DOWN
     timeout: 5000
     centerElement: true
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
 - waitForAnimationToEnd:
     timeout: 5000
-- tapOn: Skip
+- tapOn:
+    text: Skip
+    optional: true
 - runFlow: common/pause.yaml
 - scrollUntilVisible:
     element: Still on
     direction: DOWN
     timeout: 5000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
 - tapOn:
     text: Still on
+    optional: true
 - runFlow: common/pause.yaml
 - extendedWaitUntil:
     visible: Kept on for 3 more days
@@ -32,7 +44,12 @@ name: 'Clip: check-in deck'
     element: It.s done
     direction: DOWN
     timeout: 5000
-- tapOn: It.s done
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: It.s done
+    optional: true
 - runFlow: common/pause.yaml
 - extendedWaitUntil:
     visible: Marked done

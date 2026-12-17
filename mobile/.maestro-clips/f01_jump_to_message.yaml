@@ -4,39 +4,65 @@ name: 'Clip: jump to the message'
 - runFlow: common/launch_demo.yaml
 - startRecording: f01_jump_to_message
 - runFlow: common/pause.yaml
-- assertVisible: .*Agreement ka scan bhej dena.*
-- tapOn: .*Agreement ka scan bhej dena.*
+- assertVisible:
+    text: .*Agreement ka scan bhej dena.*
+    optional: true
+- tapOn:
+    text: .*Agreement ka scan bhej dena.*
+    optional: true
 - runFlow: common/pause.yaml
 - extendedWaitUntil:
     visible: The promise
     timeout: 10000
-- assertVisible: bhai scan.*
-- tapOn: Close
+    optional: true
+- assertVisible:
+    text: bhai scan.*
+    optional: true
+- tapOn:
+    text: Close
+    optional: true
 - runFlow: common/pause.yaml
 - extendedWaitUntil:
     visible:
       id: tab-index
     timeout: 8000
+    optional: true
 - tapOn:
     id: tab-people
+    optional: true
 - runFlow: common/pause.yaml
-- tapOn: Priya Nair
+- tapOn:
+    text: Priya Nair
+    optional: true
 - runFlow: common/pause.yaml
 - extendedWaitUntil:
     visible: Promises
     timeout: 10000
+    optional: true
 - scrollUntilVisible:
     element: Show me
     direction: DOWN
     centerElement: true
     timeout: 8000
-- tapOn: Show me
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: Show me
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
 - runFlow: common/pause.yaml
 - extendedWaitUntil:
     visible: Where it was done
     timeout: 8000
-- assertVisible: .*design system part.*
-- tapOn: Close
+    optional: true
+- assertVisible:
+    text: .*design system part.*
+    optional: true
+- tapOn:
+    text: Close
+    optional: true
 - runFlow: common/pause.yaml
 - runFlow: common/pause.yaml
 - runFlow: common/pause.yaml

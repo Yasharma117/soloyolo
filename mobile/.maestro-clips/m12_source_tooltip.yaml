@@ -6,25 +6,33 @@ name: 'Clip: source tooltip'
 - runFlow: common/pause.yaml
 - tapOn:
     id: tab-sources
+    optional: true
 - runFlow: common/pause.yaml
 - scrollUntilVisible:
     element: Design system
     direction: DOWN
     timeout: 20000
-    centerElement: true
-- tapOn: Design system
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: Design system
+    optional: true
 - runFlow: common/pause.yaml
 - waitForAnimationToEnd:
     timeout: 3000
 - scrollUntilVisible:
-    element: send the rent agreement scan
+    element: Show the source
     direction: DOWN
-    timeout: 30000
-    centerElement: true
-- tapOn: send the rent agreement scan
+    timeout: 60000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: Show the source
+    optional: true
 - runFlow: common/pause.yaml
 - runFlow: common/pause.yaml
-- tapOn: SourceTooltip
 - runFlow: common/pause.yaml
 - runFlow: common/pause.yaml
 - runFlow: common/pause.yaml

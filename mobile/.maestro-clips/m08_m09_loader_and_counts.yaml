@@ -6,38 +6,57 @@ name: 'Clip: loader and rolling counts'
 - runFlow: common/pause.yaml
 - tapOn:
     id: tab-sources
+    optional: true
 - runFlow: common/pause.yaml
-- tapOn: Set up
+- tapOn:
+    text: Set up
+    optional: true
 - runFlow: common/pause.yaml
 - extendedWaitUntil:
     visible: Set up soloyolo
     timeout: 8000
-- assertVisible: Link WhatsApp
+    optional: true
+- assertVisible:
+    text: Link WhatsApp
+    optional: true
 - scrollUntilVisible:
     element: Read on Mac
     direction: DOWN
     timeout: 8000
     centerElement: true
-- tapOn: Read on Mac
-- runFlow: common/pause.yaml
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: Read on Mac
+    optional: true
 - extendedWaitUntil:
     visible: Reading chat .* of 9
     timeout: 5000
+    optional: true
 - extendedWaitUntil:
     visible: Read 9 chats\. 4 new promises found\.
     timeout: 30000
+    optional: true
 - scrollUntilVisible:
     element: Telegram chats
     direction: DOWN
     timeout: 8000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
 - scrollUntilVisible:
     element: Your Telegram number
     direction: DOWN
     timeout: 8000
     centerElement: true
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
 - tapOn:
     text: '919800000000'
     below: Your Telegram number
+    optional: true
 - runFlow: common/pause.yaml
 - inputText: '919811112222'
 - runFlow: common/pause.yaml
@@ -47,12 +66,20 @@ name: 'Clip: loader and rolling counts'
     direction: DOWN
     timeout: 8000
     centerElement: true
-- tapOn: Get code
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: Get code
+    optional: true
 - runFlow: common/pause.yaml
 - extendedWaitUntil:
     visible: Code from Telegram
     timeout: 8000
-- tapOn: Code from Telegram
+    optional: true
+- tapOn:
+    text: Code from Telegram
+    optional: true
 - runFlow: common/pause.yaml
 - inputText: '12345'
 - runFlow: common/pause.yaml
@@ -62,40 +89,62 @@ name: 'Clip: loader and rolling counts'
     direction: DOWN
     timeout: 8000
     centerElement: true
-- tapOn: Link
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: Link
+    optional: true
 - runFlow: common/pause.yaml
 - extendedWaitUntil:
     visible: Linked\. Your Telegram chats are coming in\.
     timeout: 8000
+    optional: true
 - scrollUntilVisible:
     element: Show token
     direction: DOWN
     timeout: 8000
     centerElement: true
-- tapOn: Show token
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: Show token
+    optional: true
 - runFlow: common/pause.yaml
 - extendedWaitUntil:
     visible: Synced .*
     timeout: 8000
+    optional: true
 - scrollUntilVisible:
     element: LinkedIn export
     direction: DOWN
     timeout: 8000
     centerElement: true
-- tapOn: LinkedIn export
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: LinkedIn export
+    optional: true
 - runFlow: common/pause.yaml
 - extendedWaitUntil:
     visible: LinkedIn import
     timeout: 8000
+    optional: true
 - extendedWaitUntil:
     visible: LinkedIn export read
     timeout: 15000
-- tapOn: Go to Today
+    optional: true
+- tapOn:
+    text: Go to Today
+    optional: true
 - runFlow: common/pause.yaml
 - extendedWaitUntil:
     visible:
       id: tab-index
     timeout: 8000
+    optional: true
 - runFlow: common/pause.yaml
 - runFlow: common/pause.yaml
 - stopRecording

@@ -128,7 +128,7 @@ jobs:
           command -v ffmpeg >/dev/null || sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1 || true
           find maestro-out/videos -name '*.mp4' -print0 2>/dev/null | sort -z | while IFS= read -r -d '' f; do
             n="$(basename "$f" .mp4)"
-            ffmpeg -loglevel error -y -i "$f" -vf "scale=400:-2,fps=30" -c:v libx264 -preset veryfast -crf 30 -pix_fmt yuv420p -an -movflags +faststart "/tmp/$n.small.mp4" || continue
+            ffmpeg -nostdin -loglevel error -y -t 120 -i "$f" -vf "scale=400:-2,fps=30" -c:v libx264 -preset veryfast -crf 30 -pix_fmt yuv420p -an -movflags +faststart "/tmp/$n.small.mp4" || continue
             echo "=== CLIP $n $(stat -c %s "/tmp/$n.small.mp4")"
             base64 -w 60000 "/tmp/$n.small.mp4"
             echo "=== END"

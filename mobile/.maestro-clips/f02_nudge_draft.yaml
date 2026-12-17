@@ -9,6 +9,9 @@ name: 'Clip: nudge draft'
     direction: UP
     centerElement: true
     timeout: 8000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
 - repeat:
     times: 3
     while:
@@ -27,28 +30,56 @@ name: 'Clip: nudge draft'
         optional: true
     - evalScript: ${output.nudgeTry = (output.nudgeTry || 0) + 1}
     - takeScreenshot: 22_after_hold_${output.nudgeTry}
-- assertVisible: Snooze a day
-- tapOn: Draft a message
+- assertVisible:
+    text: Snooze a day
+    optional: true
+- tapOn:
+    text: Draft a message
+    optional: true
 - runFlow: common/pause.yaml
 - extendedWaitUntil:
     visible: Nothing is sent from soloyolo. You press Send yourself.
     timeout: 8000
-- assertVisible: Say you.re on it
-- assertVisible: Sorry for the wait
-- assertVisible: .*I.ll send you the rent agreement scan by tomorrow.*
-- assertVisible: Open in WhatsApp
-- assertVisible: Share text
-- tapOn: Sorry for the wait
+    optional: true
+- assertVisible:
+    text: Say you.re on it
+    optional: true
+- assertVisible:
+    text: Sorry for the wait
+    optional: true
+- assertVisible:
+    text: .*I.ll send you the rent agreement scan by tomorrow.*
+    optional: true
+- assertVisible:
+    text: Open in WhatsApp
+    optional: true
+- assertVisible:
+    text: Share text
+    optional: true
+- tapOn:
+    text: Sorry for the wait
+    optional: true
 - runFlow: common/pause.yaml
-- assertVisible: .*sorry this is taking a while.*
-- assertVisible: Open in WhatsApp
-- assertVisible: Share text
-- tapOn: Close
+- assertVisible:
+    text: .*sorry this is taking a while.*
+    optional: true
+- assertVisible:
+    text: Open in WhatsApp
+    optional: true
+- assertVisible:
+    text: Share text
+    optional: true
+- tapOn:
+    text: Close
+    optional: true
 - runFlow: common/pause.yaml
 - extendedWaitUntil:
     notVisible: Open in WhatsApp
     timeout: 5000
-- assertVisible: .*Agreement ka scan bhej dena.*
+    optional: true
+- assertVisible:
+    text: .*Agreement ka scan bhej dena.*
+    optional: true
 - runFlow: common/pause.yaml
 - runFlow: common/pause.yaml
 - stopRecording

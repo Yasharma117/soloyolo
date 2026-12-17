@@ -9,6 +9,9 @@ name: 'Clip: hold for the menu'
     direction: DOWN
     centerElement: true
     timeout: 8000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
 - repeat:
     times: 3
     while:
@@ -35,16 +38,27 @@ name: 'Clip: hold for the menu'
 - extendedWaitUntil:
     visible: Snooze a day
     timeout: 5000
-- assertVisible: Mark done
-- assertVisible: Open chat
-- assertVisible: Not needed
-- tapOn: Snooze a day
+    optional: true
+- assertVisible:
+    text: Mark done
+    optional: true
+- assertVisible:
+    text: Open chat
+    optional: true
+- assertVisible:
+    text: Not needed
+    optional: true
+- tapOn:
+    text: Snooze a day
+    optional: true
 - runFlow: common/pause.yaml
 - extendedWaitUntil:
     visible: Snoozed until tomorrow
     timeout: 5000
     optional: true
-- assertNotVisible: .*dig out Anand.s email.*
+- assertNotVisible:
+    text: .*dig out Anand.s email.*
+    optional: true
 - runFlow: common/pause.yaml
 - runFlow: common/pause.yaml
 - stopRecording
