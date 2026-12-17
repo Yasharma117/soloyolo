@@ -1,0 +1,38 @@
+appId: dev.soloyolo.app
+name: 'Clip: private note'
+---
+- runFlow: common/launch_demo.yaml
+- startRecording: f07_private_note
+- runFlow: common/pause.yaml
+- tapOn:
+    id: tab-people
+- runFlow: common/pause.yaml
+- tapOn: Priya Nair
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Promises
+    timeout: 10000
+- tapOn: About
+- runFlow: common/pause.yaml
+- scrollUntilVisible:
+    element: Only you see this.*
+    direction: DOWN
+    timeout: 8000
+    centerElement: true
+- tapOn: Something to remember about Priya
+- runFlow: common/pause.yaml
+- inputText: Prefers voice calls after 6 pm
+- runFlow: common/pause.yaml
+- hideKeyboard
+- tapOn: Promises
+- runFlow: common/pause.yaml
+- tapOn: About
+- runFlow: common/pause.yaml
+- scrollUntilVisible:
+    element: .*Prefers voice calls.*
+    direction: DOWN
+    timeout: 8000
+    centerElement: true
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- stopRecording

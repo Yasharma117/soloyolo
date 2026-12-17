@@ -1,0 +1,64 @@
+appId: dev.soloyolo.app
+name: 'Clip: same person as'
+---
+- runFlow: common/launch_demo.yaml
+- startRecording: f11_same_person_as
+- runFlow: common/pause.yaml
+- tapOn:
+    id: tab-people
+- runFlow: common/pause.yaml
+- tapOn: Kabir Anand
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Promises
+    timeout: 10000
+- tapOn: About
+- runFlow: common/pause.yaml
+- scrollUntilVisible:
+    element: Same person as.*
+    direction: DOWN
+    timeout: 8000
+    centerElement: true
+- tapOn: Same person as.*
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Pick the other chat
+    timeout: 8000
+- tapOn: Search
+- runFlow: common/pause.yaml
+- inputText: kabir
+- runFlow: common/pause.yaml
+- hideKeyboard
+- assertNotVisible: Ma
+- tapOn: Kabir trek
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Different people
+    timeout: 5000
+- assertVisible: Kabir Anand
+- assertVisible: Kabir trek
+- tapOn: Different people
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Pick the other chat
+    timeout: 5000
+- tapOn: Kabir trek
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Different people
+    timeout: 5000
+- tapOn: Same person
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Promises
+    timeout: 8000
+- assertVisible: Kabir Anand
+- runFlow:
+    when:
+      visible: Undo
+    commands:
+    - tapOn: Undo
+    - takeScreenshot: 29_undone
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- stopRecording

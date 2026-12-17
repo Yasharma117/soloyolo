@@ -1,0 +1,22 @@
+appId: dev.soloyolo.app
+name: 'Clip: money in any currency'
+---
+- runFlow: common/launch_demo.yaml
+- startRecording: f09_money_beyond_rupees
+- runFlow: common/pause.yaml
+- tapOn:
+    id: tab-all
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Everything still open.*
+    timeout: 10000
+- tapOn: Money
+- runFlow: common/pause.yaml
+- scrollUntilVisible:
+    element: .*meetup tickets.*
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- stopRecording

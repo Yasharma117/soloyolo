@@ -1,0 +1,43 @@
+appId: dev.soloyolo.app
+name: 'Clip: jump to the message'
+---
+- runFlow: common/launch_demo.yaml
+- startRecording: f01_jump_to_message
+- runFlow: common/pause.yaml
+- assertVisible: .*Agreement ka scan bhej dena.*
+- tapOn: .*Agreement ka scan bhej dena.*
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: The promise
+    timeout: 10000
+- assertVisible: bhai scan.*
+- tapOn: Close
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible:
+      id: tab-index
+    timeout: 8000
+- tapOn:
+    id: tab-people
+- runFlow: common/pause.yaml
+- tapOn: Priya Nair
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Promises
+    timeout: 10000
+- scrollUntilVisible:
+    element: Show me
+    direction: DOWN
+    centerElement: true
+    timeout: 8000
+- tapOn: Show me
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Where it was done
+    timeout: 8000
+- assertVisible: .*design system part.*
+- tapOn: Close
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- stopRecording

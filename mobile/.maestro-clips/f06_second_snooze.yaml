@@ -1,0 +1,42 @@
+appId: dev.soloyolo.app
+name: 'Clip: second snooze'
+---
+- runFlow: common/launch_demo.yaml
+- startRecording: f06_second_snooze
+- runFlow: common/pause.yaml
+- tapOn:
+    id: tab-people
+- runFlow: common/pause.yaml
+- scrollUntilVisible:
+    element: Meera Iyer
+    direction: DOWN
+    timeout: 8000
+- tapOn: Meera Iyer
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Promises
+    timeout: 10000
+- tapOn:
+    text: .*cafes in Hauz Khas.*
+    index: 1
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Snooze until
+    timeout: 5000
+- tapOn: Snooze
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Still on, or let it go\?
+    timeout: 5000
+- assertVisible: Still on
+- assertVisible: Let it go
+- tapOn: Let it go
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Let go
+    timeout: 5000
+    optional: true
+- assertNotVisible: Still on, or let it go\?
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- stopRecording

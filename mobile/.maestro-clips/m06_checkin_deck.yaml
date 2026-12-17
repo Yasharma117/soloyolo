@@ -1,0 +1,43 @@
+appId: dev.soloyolo.app
+name: 'Clip: check-in deck'
+---
+- runFlow: common/launch_demo.yaml
+- startRecording: m06_checkin_deck
+- runFlow: common/pause.yaml
+- scrollUntilVisible:
+    element: Still on\? · .*
+    direction: DOWN
+    timeout: 10000
+- scrollUntilVisible:
+    element: It.s done
+    direction: DOWN
+    timeout: 5000
+    centerElement: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn: Skip
+- runFlow: common/pause.yaml
+- scrollUntilVisible:
+    element: Still on
+    direction: DOWN
+    timeout: 5000
+- tapOn:
+    text: Still on
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Kept on for 3 more days
+    timeout: 5000
+    optional: true
+- scrollUntilVisible:
+    element: It.s done
+    direction: DOWN
+    timeout: 5000
+- tapOn: It.s done
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Marked done
+    timeout: 5000
+    optional: true
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- stopRecording

@@ -1,0 +1,31 @@
+appId: dev.soloyolo.app
+name: 'Clip: source tooltip'
+---
+- runFlow: common/launch_demo.yaml
+- startRecording: m12_source_tooltip
+- runFlow: common/pause.yaml
+- tapOn:
+    id: tab-sources
+- runFlow: common/pause.yaml
+- scrollUntilVisible:
+    element: Design system
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn: Design system
+- runFlow: common/pause.yaml
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element: send the rent agreement scan
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- tapOn: send the rent agreement scan
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- tapOn: SourceTooltip
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- stopRecording

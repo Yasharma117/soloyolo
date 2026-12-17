@@ -1,0 +1,22 @@
+# Open one row of Every screen by its label (${ROW}), screenshot it as ${SHOT}, and go back.
+appId: dev.soloyolo.app
+---
+- scrollUntilVisible:
+    element: ${ROW}
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn: ${ROW}
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}
+- back
+# Opening a tab with new state from this list, then Back, can land on Today instead of the list.
+# The list has no tab bar, so a visible tab bar means Back landed on a tab. (The list keeps its scroll, so its
+# opening line can be off screen.)
+- runFlow:
+    when:
+      visible:
+        id: "tab-sources"
+    file: open_screens.yaml
+- assertVisible: "Every screen"

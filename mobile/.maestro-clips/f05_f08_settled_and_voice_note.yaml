@@ -1,0 +1,48 @@
+appId: dev.soloyolo.app
+name: 'Clip: settled and voice note'
+---
+- runFlow: common/launch_demo.yaml
+- startRecording: f05_f08_settled_and_voice_note
+- runFlow: common/pause.yaml
+- tapOn:
+    id: tab-people
+- runFlow: common/pause.yaml
+- tapOn: Ma
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Promises
+    timeout: 10000
+- scrollUntilVisible:
+    element: You answered this on .*
+    direction: DOWN
+    timeout: 8000
+    centerElement: true
+- assertVisible: Still open
+- tapOn:
+    text: Show me
+    index: 0
+- runFlow: common/pause.yaml
+- assertVisible: You answered this on .*
+- tapOn: Still open
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Kept on for 3 more days
+    timeout: 5000
+    optional: true
+- extendedWaitUntil:
+    notVisible: You answered this on .*
+    timeout: 5000
+- scrollUntilVisible:
+    element: Timeline
+    direction: UP
+    timeout: 8000
+- tapOn: Timeline
+- runFlow: common/pause.yaml
+- scrollUntilVisible:
+    element: Voice note
+    direction: DOWN
+    timeout: 8000
+- assertVisible: .*can.t hear voice notes.*
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- stopRecording

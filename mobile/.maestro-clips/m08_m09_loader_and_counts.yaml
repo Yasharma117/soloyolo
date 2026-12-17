@@ -1,0 +1,101 @@
+appId: dev.soloyolo.app
+name: 'Clip: loader and rolling counts'
+---
+- runFlow: common/launch_demo.yaml
+- startRecording: m08_m09_loader_and_counts
+- runFlow: common/pause.yaml
+- tapOn:
+    id: tab-sources
+- runFlow: common/pause.yaml
+- tapOn: Set up
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Set up soloyolo
+    timeout: 8000
+- assertVisible: Link WhatsApp
+- scrollUntilVisible:
+    element: Read on Mac
+    direction: DOWN
+    timeout: 8000
+    centerElement: true
+- tapOn: Read on Mac
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Reading chat .* of 9
+    timeout: 5000
+- extendedWaitUntil:
+    visible: Read 9 chats\. 4 new promises found\.
+    timeout: 30000
+- scrollUntilVisible:
+    element: Telegram chats
+    direction: DOWN
+    timeout: 8000
+- scrollUntilVisible:
+    element: Your Telegram number
+    direction: DOWN
+    timeout: 8000
+    centerElement: true
+- tapOn:
+    text: '919800000000'
+    below: Your Telegram number
+- runFlow: common/pause.yaml
+- inputText: '919811112222'
+- runFlow: common/pause.yaml
+- hideKeyboard
+- scrollUntilVisible:
+    element: Get code
+    direction: DOWN
+    timeout: 8000
+    centerElement: true
+- tapOn: Get code
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Code from Telegram
+    timeout: 8000
+- tapOn: Code from Telegram
+- runFlow: common/pause.yaml
+- inputText: '12345'
+- runFlow: common/pause.yaml
+- hideKeyboard
+- scrollUntilVisible:
+    element: Link
+    direction: DOWN
+    timeout: 8000
+    centerElement: true
+- tapOn: Link
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Linked\. Your Telegram chats are coming in\.
+    timeout: 8000
+- scrollUntilVisible:
+    element: Show token
+    direction: DOWN
+    timeout: 8000
+    centerElement: true
+- tapOn: Show token
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Synced .*
+    timeout: 8000
+- scrollUntilVisible:
+    element: LinkedIn export
+    direction: DOWN
+    timeout: 8000
+    centerElement: true
+- tapOn: LinkedIn export
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: LinkedIn import
+    timeout: 8000
+- extendedWaitUntil:
+    visible: LinkedIn export read
+    timeout: 15000
+- tapOn: Go to Today
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible:
+      id: tab-index
+    timeout: 8000
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- stopRecording

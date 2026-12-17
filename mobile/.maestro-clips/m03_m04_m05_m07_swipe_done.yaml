@@ -1,0 +1,17 @@
+appId: dev.soloyolo.app
+name: 'Clip: swipe done'
+---
+- runFlow: common/launch_demo.yaml
+- startRecording: m03_m04_m05_m07_swipe_done
+- runFlow: common/pause.yaml
+- swipe:
+    from: .*Agreement ka scan bhej dena.*
+    direction: LEFT
+    duration: 1800
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- stopRecording

@@ -1,0 +1,57 @@
+appId: dev.soloyolo.app
+name: 'Clip: read pass ticks'
+---
+- runFlow: common/launch_demo.yaml
+- startRecording: f04_read_ticks
+- runFlow: common/pause.yaml
+- tapOn:
+    id: tab-sources
+- runFlow: common/pause.yaml
+- tapOn: Set up
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Set up soloyolo
+    timeout: 8000
+- scrollUntilVisible:
+    element: Read on Mac
+    direction: DOWN
+    timeout: 8000
+    centerElement: true
+- tapOn: Read on Mac
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Rohan Mehta · 1 new
+    timeout: 8000
+- tapOn: Stop
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Stopped after .*
+    timeout: 8000
+- scrollUntilVisible:
+    element: Read on Mac
+    direction: DOWN
+    timeout: 8000
+    centerElement: true
+- tapOn: Read on Mac
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Read 9 chats\. 4 new promises found\.
+    timeout: 30000
+- scrollUntilVisible:
+    element: Show each chat
+    direction: DOWN
+    timeout: 8000
+    centerElement: true
+- tapOn: Show each chat
+- runFlow: common/pause.yaml
+- scrollUntilVisible:
+    element: Sector 72 flat owner · failed
+    direction: DOWN
+    timeout: 8000
+- assertVisible: Ma · 2 new
+- tapOn: Hide each chat
+- runFlow: common/pause.yaml
+- assertNotVisible: Ma · 2 new
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- stopRecording

@@ -1,0 +1,54 @@
+appId: dev.soloyolo.app
+name: 'Clip: nudge draft'
+---
+- runFlow: common/launch_demo.yaml
+- startRecording: f02_nudge_draft
+- runFlow: common/pause.yaml
+- scrollUntilVisible:
+    element: .*Agreement ka scan bhej dena.*
+    direction: UP
+    centerElement: true
+    timeout: 8000
+- repeat:
+    times: 3
+    while:
+      notVisible: Draft a message
+    commands:
+    - runFlow:
+        when:
+          visible: Timeline
+        commands:
+        - tapOn: Close
+        - waitForAnimationToEnd
+    - longPressOn: .*Agreement ka scan bhej dena.*
+    - extendedWaitUntil:
+        visible: Draft a message
+        timeout: 5000
+        optional: true
+    - evalScript: ${output.nudgeTry = (output.nudgeTry || 0) + 1}
+    - takeScreenshot: 22_after_hold_${output.nudgeTry}
+- assertVisible: Snooze a day
+- tapOn: Draft a message
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Nothing is sent from soloyolo. You press Send yourself.
+    timeout: 8000
+- assertVisible: Say you.re on it
+- assertVisible: Sorry for the wait
+- assertVisible: .*I.ll send you the rent agreement scan by tomorrow.*
+- assertVisible: Open in WhatsApp
+- assertVisible: Share text
+- tapOn: Sorry for the wait
+- runFlow: common/pause.yaml
+- assertVisible: .*sorry this is taking a while.*
+- assertVisible: Open in WhatsApp
+- assertVisible: Share text
+- tapOn: Close
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    notVisible: Open in WhatsApp
+    timeout: 5000
+- assertVisible: .*Agreement ka scan bhej dena.*
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- stopRecording

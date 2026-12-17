@@ -1,0 +1,60 @@
+appId: dev.soloyolo.app
+name: 'Clip: snooze options on Today'
+---
+- runFlow: common/launch_demo.yaml
+- startRecording: f12_snooze_options
+- runFlow: common/pause.yaml
+- scrollUntilVisible:
+    element: .*dig out Anand.s email.*
+    direction: DOWN
+    centerElement: true
+    timeout: 8000
+- repeat:
+    times: 3
+    while:
+      notVisible: Snooze a week
+    commands:
+    - runFlow:
+        when:
+          visible: Timeline
+        commands:
+        - tapOn: Close
+        - waitForAnimationToEnd
+    - scrollUntilVisible:
+        element: .*dig out Anand.s email.*
+        direction: DOWN
+        centerElement: true
+        timeout: 8000
+    - longPressOn: .*dig out Anand.s email.*
+    - extendedWaitUntil:
+        visible: Snooze a week
+        timeout: 5000
+        optional: true
+- extendedWaitUntil:
+    visible: Snooze a week
+    timeout: 5000
+- assertVisible: Snooze a day
+- assertVisible: Snooze 3 days
+- assertVisible: Snooze a month
+- tapOn: Snooze a week
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Snoozed for 7 days
+    timeout: 5000
+    optional: true
+- assertNotVisible: .*dig out Anand.s email.*
+- tapOn:
+    id: tab-people
+- runFlow: common/pause.yaml
+- tapOn: Priya Nair
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Promises
+    timeout: 10000
+- assertVisible: Later
+- assertVisible: .*· back .*
+- tapOn: Close
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- stopRecording

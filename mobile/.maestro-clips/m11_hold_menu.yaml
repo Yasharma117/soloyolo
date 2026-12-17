@@ -1,0 +1,50 @@
+appId: dev.soloyolo.app
+name: 'Clip: hold for the menu'
+---
+- runFlow: common/launch_demo.yaml
+- startRecording: m11_hold_menu
+- runFlow: common/pause.yaml
+- scrollUntilVisible:
+    element: .*dig out Anand.s email.*
+    direction: DOWN
+    centerElement: true
+    timeout: 8000
+- repeat:
+    times: 3
+    while:
+      notVisible: Snooze a day
+    commands:
+    - runFlow:
+        when:
+          visible: Timeline
+        commands:
+        - tapOn: Close
+        - waitForAnimationToEnd
+    - scrollUntilVisible:
+        element: .*dig out Anand.s email.*
+        direction: DOWN
+        centerElement: true
+        timeout: 8000
+    - longPressOn: .*dig out Anand.s email.*
+    - extendedWaitUntil:
+        visible: Snooze a day
+        timeout: 5000
+        optional: true
+    - evalScript: ${output.holdTry = (output.holdTry || 0) + 1}
+    - takeScreenshot: 18_after_hold_${output.holdTry}
+- extendedWaitUntil:
+    visible: Snooze a day
+    timeout: 5000
+- assertVisible: Mark done
+- assertVisible: Open chat
+- assertVisible: Not needed
+- tapOn: Snooze a day
+- runFlow: common/pause.yaml
+- extendedWaitUntil:
+    visible: Snoozed until tomorrow
+    timeout: 5000
+    optional: true
+- assertNotVisible: .*dig out Anand.s email.*
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- stopRecording
