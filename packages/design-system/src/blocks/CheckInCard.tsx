@@ -89,8 +89,9 @@ export function CheckInCard({ item, waiting = 0, yes, no, onSkip, crossed, onCro
           ) : null}
         </View>
         <View style={{ alignItems: 'center', gap: t.space.sm }}>
-          <View onLayout={(e) => setBox({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
-            <Text variant="heading" align="center" tone={crossed ? 'tertiary' : 'primary'} onTextLayout={(e) => setLines(e.nativeEvent.lines)}>
+          <View>
+            <Text variant="heading" align="center" tone={crossed ? 'tertiary' : 'primary'} onTextLayout={(e) => setLines(e.nativeEvent.lines)}
+                  onLayout={(e) => setBox({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
               {item.owner === 'me' ? 'Are you still going to ' : `Is ${first} still going to `}
               <Text variant="heading" tone={crossed ? 'success' : 'accent'}>{action}</Text>
               ?
@@ -206,8 +207,8 @@ type Stroke = { x: number; y: number; width: number }
  * stroke takes its line's own width; otherwise strokes span the block, inset like centred text.
  */
 function strikeLines(lines: TextLayoutLine[], box: { width: number; height: number }, pitch: number): Stroke[] {
+  if (!box.width) return lines.map((l) => ({ x: l.x, y: l.y, width: l.width }))
   const n = Math.max(1, Math.round(box.height / pitch))
-  if (!box.width) return []
   const exact = lines.length === n
   return Array.from({ length: n }, (_, i) => {
     const l = exact ? lines[i]! : null
