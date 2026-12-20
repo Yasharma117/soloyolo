@@ -6,7 +6,7 @@ import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { refresh, useData, useMode } from '../../lib/api'
 import { failBody } from '../../lib/errors'
-import { useMarks } from '../../lib/marks'
+import { useGapMotion, useMarks } from '../../lib/marks'
 import { keyOf, type Item } from '../../lib/types'
 
 type Filter = 'all' | 'me' | 'them' | 'money' | 'settled'
@@ -25,6 +25,7 @@ export default function All() {
   const insets = useSafeAreaInsets()
   const router = useRouter()
   const marks = useMarks()
+  const gap = useGapMotion() // a row that leaves lets the ones under it slide up
   const [filter, setFilter] = useState<Filter>('all')
   const chrome = useScrollChrome()
   const mode = useMode()
@@ -43,10 +44,12 @@ export default function All() {
   const row = (it: Item) => {
     const st = statusOf(it)
     return (
-      <PromiseRow key={`${keyOf(it)}:${st}`} item={it} state={st} onPress={() => open(it)} onSettle={() => marks.done(it)}
+      <Animated.View key={`${keyOf(it)}:${st}`} {...gap}>
+      <PromiseRow item={it} state={st} onPress={() => open(it)} onSettle={() => marks.done(it)}
                   trailing={st === 'quiet' ? { label: 'Still on', icon: 'refresh', tone: 'later', onAction: () => marks.keep(it) }
                     : { label: 'Done', icon: 'checkmark', tone: 'success', onAction: () => marks.done(it) }}
                   leading={{ label: 'Not needed', icon: 'close', tone: 'neutralAction', onAction: () => marks.dismiss(it) }} />
+      </Animated.View>
     )
   }
   return (
@@ -60,8 +63,8 @@ export default function All() {
       {data ? <>
       <SectionLabel>{`On today · ${live.length}`}</SectionLabel>
       {live.length ? live.map(row) : <Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.space.xl }}>Nothing.</Text>}
-      <SectionLabel>{`Quiet · ${quiet.length}`}</SectionLabel>
-      {quiet.length ? quiet.map(row) : <Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.space.xl }}>Nothing.</Text>}
+      <Animated.View layout={gap.layout}><SectionLabel>{`Quiet · ${quiet.length}`}</SectionLabel></Animated.View>
+      {quiet.length ? quiet.map(row) : <Animated.View layout={gap.layout}><Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.space.xl }}>Nothing.</Text></Animated.View>}
       </> : null}
     </Animated.ScrollView>
     <TopBar y={chrome.y} title="All open" at={70} />

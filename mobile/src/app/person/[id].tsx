@@ -10,7 +10,7 @@ import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { mute, refresh, useData, useMode } from '../../lib/api'
 import { failBody } from '../../lib/errors'
-import { useMarks } from '../../lib/marks'
+import { useGapMotion, useMarks } from '../../lib/marks'
 import { ago, isOpen, keyOf, type Item, type Message, type Person } from '../../lib/types'
 
 type View_ = 'promises' | 'timeline' | 'about'
@@ -32,6 +32,7 @@ export default function PersonScreen() {
   const toast = useToast()
   const router = useRouter()
   const marks = useMarks()
+  const gap = useGapMotion() // a row that changes height or leaves lets the ones under it slide
   const mode = useMode()
   const { id, focus } = useLocalSearchParams<{ id: string; focus?: string }>()
   const [view, setView] = useState<View_>('promises')
@@ -84,13 +85,15 @@ export default function PersonScreen() {
     return (
       // keyed by state too: a row swiped done becomes a closed row with other actions, and a fresh row starts shut.
       // Kept as the same row, it stayed swiped open as a grey strip showing only the Undo panel.
-      <PromiseRow key={`${keyOf(it)}:${st}`} item={it} state={st} showPerson={false} highlighted={String(it.source_message_id) === focus}
+      <Animated.View key={`${keyOf(it)}:${st}`} {...gap}>
+      <PromiseRow item={it} state={st} showPerson={false} highlighted={String(it.source_message_id) === focus}
                   onPress={open ? () => setSnoozing({ item: it, days: it.due ? '7' : '3' }) : undefined}
                   onSettle={() => marks.done(it)}
                   trailing={!open ? { label: 'Undo', icon: 'arrow-undo', tone: 'neutralAction', onAction: () => marks.undo(it) }
                     : st === 'quiet' ? { label: 'Still on', icon: 'refresh', tone: 'later', onAction: () => marks.keep(it) }
                     : { label: 'Done', icon: 'checkmark', tone: 'success', onAction: () => marks.done(it) }}
                   leading={open ? { label: 'Not needed', icon: 'close', tone: 'neutralAction', onAction: () => marks.dismiss(it) } : undefined} />
+      </Animated.View>
     )
   }
   const none = <Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.space.xl }}>Nothing.</Text>
@@ -135,12 +138,14 @@ export default function PersonScreen() {
           <SectionLabel>You owe</SectionLabel>
           {items.filter((x) => x.owner === 'me').map(row)}
           {!items.some((x) => x.owner === 'me') && none}
-          <SectionLabel>{`${first} owes you`}</SectionLabel>
+          <Animated.View layout={gap.layout}><SectionLabel>{`${first} owes you`}</SectionLabel></Animated.View>
           {items.filter((x) => x.owner === 'them').map(row)}
           {!items.some((x) => x.owner === 'them') && none}
-          <Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.space.xl, paddingTop: t.space.lg }}>
-            Tap an open one to snooze it. Swipe left when it’s done, right if it’s not needed.
-          </Text>
+          <Animated.View layout={gap.layout}>
+            <Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.space.xl, paddingTop: t.space.lg }}>
+              Tap an open one to snooze it. Swipe left when it’s done, right if it’s not needed.
+            </Text>
+          </Animated.View>
         </>
       )}
       {view === 'timeline' && (

@@ -1,10 +1,10 @@
 // Motion primitives. Short (under 400ms), calm, and off when the phone asks for reduced motion.
 import { Children, useEffect, useState, type ReactNode } from 'react'
 import { View } from 'react-native'
-import Animated, { useReducedMotion, withDelay, withTiming, type EntryAnimationsValues } from 'react-native-reanimated'
+import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming, type EntryAnimationsValues } from 'react-native-reanimated'
 import { ease } from '../../motion'
 import { useTheme } from '../../theme'
-import { space } from '../../tokens'
+import { gesture as gestureTokens, space } from '../../tokens'
 import { Text, type TextPropsDS } from '../Text/Text'
 
 /**
@@ -36,7 +36,8 @@ export function Stagger({ children, step }: { children: ReactNode; step?: number
   return <>{Children.toArray(children).map((c, i) => <FadeIn key={i} delay={i * gap}>{c}</FadeIn>)}</>
 }
 
-/** A number that counts up to its value (counts, not money that must read exactly at once). */
+/** A number that counts up to its value, from 0 on every mount (the catalog's replay uses it). For a count on a
+ *  screen, use RollingNumber: it shows the number at once and rolls only the digits that change. */
 export function CountUp({ value, duration, format = (n: number) => String(n), ...text }: { value: number; duration?: number; format?: (n: number) => string } & TextPropsDS) {
   const t = useTheme()
   const reduced = useReducedMotion()
@@ -55,24 +56,38 @@ export function CountUp({ value, duration, format = (n: number) => String(n), ..
   return <Text {...text}>{format(reduced ? value : shown)}</Text>
 }
 
-/** Three dots for "Reading your chats...". Steady when motion is reduced. */
-export function Loader({ label }: { label?: string }) {
+// How high a waiting dot hops, as a share of its pitch (its size and the gap after it): Telegram's typing dots.
+const HOP = gestureTokens.hop
+
+/** One waiting dot: it hops on `curve.focus` for one beat, rests, and goes again, `phase` ms behind the one before. */
+function Dot({ phase }: { phase: number }) {
   const t = useTheme()
   const reduced = useReducedMotion()
-  const [n, setN] = useState(0)
+  const y = useSharedValue(0)
+  const lift = HOP * (t.size.dot.md + t.space.xs)
   useEffect(() => {
     if (reduced) return
-    const id = setInterval(() => setN((x) => (x + 1) % 3), t.motion.loaderBeat)
-    return () => clearInterval(id)
-  }, [reduced, t.motion.loaderBeat])
+    const half = t.motion.loaderBeat / 2
+    y.value = withDelay(phase, withRepeat(withSequence(
+      withTiming(-lift, { duration: half, easing: ease.focus }),
+      withTiming(0, { duration: half, easing: ease.focus }),
+      withTiming(0, { duration: t.motion.loaderHold }),
+    ), -1))
+    return () => cancelAnimation(y)
+  }, [reduced, phase, lift, y, t.motion.loaderBeat, t.motion.loaderHold])
+  const hop = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }))
   const dot = t.size.dot.md
+  return <Animated.View style={[{ width: dot, height: dot, borderRadius: t.radius.pill, backgroundColor: t.color.accent }, hop]} />
+}
+
+/** Three dots for "Reading your chats...": each hops in turn while the screen waits, and only while it's mounted.
+ *  Steady when motion is reduced. */
+export function Loader({ label }: { label?: string }) {
+  const t = useTheme()
   return (
     <View accessibilityRole="progressbar" accessibilityLabel={label ?? 'Loading'} style={{ alignItems: 'center', gap: t.space.sm }}>
       <View style={{ flexDirection: 'row', gap: t.space.xs }}>
-        {[0, 1, 2].map((i) => (
-          <View key={i} style={{ width: dot, height: dot, borderRadius: t.radius.pill, backgroundColor: t.color.accent,
-                                 opacity: reduced || i === n ? 1 : t.opacity.muted }} />
-        ))}
+        {[0, 1, 2].map((i) => <Dot key={i} phase={i * t.motion.loaderHold} />)}
       </View>
       {label ? <Text variant="small" tone="secondary">{label}</Text> : null}
     </View>
