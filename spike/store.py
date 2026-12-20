@@ -44,6 +44,24 @@ class Store:
             with self.conn:
                 self.conn.execute("ALTER TABLE commitment ADD COLUMN kind TEXT NOT NULL DEFAULT 'promise'"
                                   " CHECK (kind IN ('promise', 'ask'))")
+        if "origin" not in cols:  # every older row came from a read
+            try:
+                with self.conn:
+                    self.conn.execute("ALTER TABLE commitment ADD COLUMN origin TEXT NOT NULL DEFAULT 'read'"
+                                      " CHECK (origin IN ('read', 'you'))")
+            except sqlite3.OperationalError as err:  # the server and a read opened the old store at once
+                if "duplicate column" not in str(err):
+                    raise
+        # A store made before resolution_log keeps your current marks in resolution only: log them once, so a
+        # snooze from before the upgrade still counts toward "snoozed twice". Checked read-only first, so opening
+        # a store doesn't take the write lock every time; the insert re-checks, so two openers log it once.
+        if not self.conn.execute("SELECT 1 FROM resolution_log LIMIT 1").fetchone() \
+                and self.conn.execute("SELECT 1 FROM resolution LIMIT 1").fetchone():
+            with self.conn:
+                self.conn.execute(
+                    "INSERT INTO resolution_log(person_id, source_message_id, owner, state, decided_by, at)"
+                    " SELECT person_id, source_message_id, owner, state, decided_by, at FROM resolution"
+                    " WHERE NOT EXISTS (SELECT 1 FROM resolution_log) ORDER BY at")
 
     def close(self) -> None:
         self.conn.close()
@@ -83,9 +101,15 @@ class Store:
     def replace_extraction(self, person_id: int, commitments: list[dict], topics: list[str],
                            extractor: str, last_message_id: int | None = None) -> None:
         with self.conn:
-            self.conn.execute("DELETE FROM commitment WHERE person_id = ?", (person_id,))
+            # Items you added by hand stay: a read never saw them, so it can't take them away. A read that finds
+            # the same item (same message, same side) doesn't add a second copy of it.
+            yours = {(r[0], r[1]) for r in self.conn.execute(
+                "SELECT source_message_id, owner FROM commitment WHERE person_id = ? AND origin = 'you'", (person_id,))}
+            self.conn.execute("DELETE FROM commitment WHERE person_id = ? AND origin != 'you'", (person_id,))
             self.conn.execute("DELETE FROM topic WHERE person_id = ?", (person_id,))
             for c in commitments:
+                if (c["source_message_id"], c["owner"]) in yours:
+                    continue
                 self.conn.execute(
                     "INSERT INTO commitment(person_id, kind, owner, action, due, status, source_message_id,"
                     " done_message_id, extractor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -101,12 +125,61 @@ class Store:
                 (person_id, extractor, time.time(), last_message_id),
             )
 
-    def items(self, person_id: int) -> list[dict]:
-        """This person's extracted items as stored (before resolutions), oldest first, with source time and text."""
+    def items(self, person_id: int, hand: bool = True) -> list[dict]:
+        """This person's items as stored (before resolutions), oldest first, with source time and text.
+        `hand=False` leaves out the ones you added by hand: what a re-read is shown as its earlier list."""
+        only = "" if hand else " AND c.origin != 'you'"
         return [dict(r) for r in self.conn.execute(
             "SELECT c.kind, c.owner, c.action, c.due, c.status, c.source_message_id, c.done_message_id,"
             " m.ts AS source_ts, m.text AS source_text FROM commitment c JOIN message m ON m.id = c.source_message_id"
-            " WHERE c.person_id = ? ORDER BY m.ts, c.id", (person_id,))]
+            f" WHERE c.person_id = ?{only} ORDER BY m.ts, c.id", (person_id,))]
+
+    # --- by hand: an item the reader missed, added from a message in the person's timeline ----------
+    ACTION_MAX = 200
+
+    def add_item(self, person_id: int, source_message_id: int, owner: str, action: str, kind: str = "promise") -> None:
+        """Track a message as a promise or an ask. Raises LookupError when the message isn't this person's, and
+        ValueError when that item is already tracked (by hand or by a read) or the input is bad."""
+        action = " ".join(action.split())
+        if owner not in ("me", "them") or kind not in ("promise", "ask") or not 0 < len(action) <= self.ACTION_MAX:
+            raise ValueError("bad item")
+        with self.conn:
+            if not self.conn.execute("SELECT 1 FROM message WHERE id = ? AND person_id = ?",
+                                     (source_message_id, person_id)).fetchone():
+                raise LookupError("no such message")
+            if self.has_item(person_id, source_message_id, owner):
+                raise ValueError("already tracked")
+            self.conn.execute(
+                "INSERT INTO commitment(person_id, kind, owner, action, due, status, source_message_id, done_message_id,"
+                " extractor, origin) VALUES (?, ?, ?, ?, NULL, 'open', ?, NULL, 'you', 'you')",
+                (person_id, kind, owner, action, source_message_id))
+
+    # --- private notes: yours alone. Nothing that builds a model's input reads this table. ---------
+    NOTE_MAX = 2000
+
+    def note(self, person_id: int, now: float | None = None) -> dict | None:
+        """Your note on this person, or None (none, or it has expired: an expired note is deleted here)."""
+        row = self.conn.execute("SELECT text, updated_at, expires_at FROM note WHERE person_id = ?", (person_id,)).fetchone()
+        if not row:
+            return None
+        if row["expires_at"] is not None and row["expires_at"] <= (now or time.time()):
+            with self.conn:
+                self.conn.execute("DELETE FROM note WHERE person_id = ?", (person_id,))
+            return None
+        return dict(person_id=person_id, **dict(row))
+
+    def set_note(self, person_id: int, text: str, expires_at: float | None = None) -> dict | None:
+        """Save (or with empty text, clear) your note on this person. Returns it as `note` would."""
+        text = text.strip()
+        if len(text) > self.NOTE_MAX:
+            raise ValueError("note too long")
+        with self.conn:
+            if not text:
+                self.conn.execute("DELETE FROM note WHERE person_id = ?", (person_id,))
+                return None
+            self.conn.execute("INSERT OR REPLACE INTO note(person_id, text, updated_at, expires_at) VALUES (?, ?, ?, ?)",
+                              (person_id, text, time.time(), expires_at))
+        return self.note(person_id)
 
     # --- muted: chats that aren't a person you owe things to (a bot, an assistant, a shop) ----
     def mute(self, person_id: int, why: str = "not a person") -> None:
@@ -119,10 +192,34 @@ class Store:
 
     def unmute(self, person_id: int) -> None:
         with self.conn:
-            self.conn.execute("DELETE FROM attribute WHERE person_id = ? AND key = 'muted'", (person_id,))
+            self.conn.execute("DELETE FROM attribute WHERE person_id = ? AND key IN ('muted', 'mute_keywords')", (person_id,))
 
     def muted(self) -> set[int]:
         return {r[0] for r in self.conn.execute("SELECT person_id FROM attribute WHERE key = 'muted'")}
+
+    # A muted chat can still be read for a few words you pick ("₹", "rent", your name): only its messages that
+    # say one of them are sent for extraction, and only items from those come back. Kept one per line.
+    MUTE_WORDS_MAX = 10
+
+    def set_mute_keywords(self, person_id: int, words: list[str]) -> list[str]:
+        clean: list[str] = []
+        for w in words:
+            w = " ".join(str(w).split())[:40]
+            if w and w.casefold() not in {c.casefold() for c in clean}:
+                clean.append(w)
+        clean = clean[:self.MUTE_WORDS_MAX]
+        with self.conn:
+            self.conn.execute("DELETE FROM attribute WHERE person_id = ? AND key = 'mute_keywords'", (person_id,))
+            if clean:
+                self.conn.execute("INSERT INTO attribute(person_id, key, value, source, ts) VALUES (?, 'mute_keywords', ?, 'you', ?)",
+                                  (person_id, "\n".join(clean), time.time()))
+        return clean
+
+    def mute_keywords(self) -> dict[int, list[str]]:
+        """Muted chats' words to still catch, by person. A chat that isn't muted has none."""
+        return {r[0]: r[1].split("\n") for r in self.conn.execute(
+            "SELECT k.person_id, k.value FROM attribute k JOIN attribute m ON m.person_id = k.person_id AND m.key = 'muted'"
+            " WHERE k.key = 'mute_keywords' AND k.value != ''")}
 
     def find_person(self, query: str) -> list[tuple[int, str]]:
         """By id, by phone digits in a handle (any 7+ digits), or by part of the name."""
@@ -149,10 +246,12 @@ class Store:
                 " WHERE person_id = ? AND source_message_id = ? AND owner = ?", (*new, person_id, *old))
             self.conn.execute("DELETE FROM resolution WHERE person_id = ? AND source_message_id = ? AND owner = ?",
                               (person_id, *old))
+            self.conn.execute("UPDATE resolution_log SET source_message_id = ?, owner = ?"
+                              " WHERE source_message_id = ? AND owner = ?", (*new, *old))
 
     # --- resolutions: what happened to an item after extraction -----------------------------
     STATES = ("done", "dismissed", "snoozed", "open", "suggested")
-    RANK = {"closure": 0, "sms": 1, "you": 2}  # who may overwrite whom: you > a bank SMS > a guess
+    RANK = {"closure": 0, "settled": 0, "sms": 1, "you": 2}  # who may overwrite whom: you > a bank SMS > a guess
 
     def resolve(self, person_id: int, source_message_id: int, owner: str, state: str, decided_by: str,
                 evidence: str | None = None, until: float | None = None, evidence_id: int | None = None) -> bool:
@@ -171,13 +270,34 @@ class Store:
                 "INSERT OR REPLACE INTO resolution(person_id, source_message_id, owner, state, until, decided_by,"
                 " evidence, evidence_id, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (person_id, source_message_id, owner, state, until, decided_by, evidence, evidence_id, time.time()))
+            self._log(person_id, source_message_id, owner, state, decided_by)
         return True
+
+    def _log(self, person_id: int, source_message_id: int, owner: str, state: str, decided_by: str) -> None:
+        self.conn.execute("INSERT INTO resolution_log(person_id, source_message_id, owner, state, decided_by, at)"
+                          " VALUES (?, ?, ?, ?, ?, ?)", (person_id, source_message_id, owner, state, decided_by, time.time()))
+
+    def snooze_counts(self) -> dict[tuple[int, str], int]:
+        """(source_message_id, owner) -> how many times you snoozed it. An undo takes back the mark before it,
+        so a snooze you undid at once doesn't count. That mark may be a signal's (undoing a closure's Done), so
+        every mark is kept in order, not only yours: an undo must never take back an earlier snooze of yours."""
+        marks: dict[tuple[int, str], list[tuple[str, str]]] = {}
+        for src, owner, state, by in self.conn.execute(
+                "SELECT source_message_id, owner, state, decided_by FROM resolution_log ORDER BY at, id"):
+            seq = marks.setdefault((src, owner), [])
+            if state == "clear":
+                if seq:
+                    seq.pop()
+            else:
+                seq.append((state, by))
+        return {k: n for k, v in marks.items() if (n := v.count(("snoozed", "you")))}
 
     def unresolve(self, person_id: int, source_message_id: int, owner: str) -> None:
         """Undo: back to whatever the extractor said."""
         with self.conn:
             self.conn.execute("DELETE FROM resolution WHERE person_id = ? AND source_message_id = ? AND owner = ?",
                               (person_id, source_message_id, owner))
+            self._log(person_id, source_message_id, owner, "clear", "you")
 
     def has_item(self, person_id: int, source_message_id: int, owner: str) -> bool:
         return self.conn.execute(
@@ -302,18 +422,19 @@ class Store:
             s["last"] = max(s["last"], ts)
         resolutions = {(r["person_id"], r["source_message_id"], r["owner"]): dict(r)
                        for r in self.conn.execute("SELECT * FROM resolution")}
+        snoozes = self.snooze_counts()
         commitments: dict[int, list[dict]] = {}
         hidden: dict[int, int] = {}
         for c in self.conn.execute(
                 "SELECT c.person_id, c.id, c.kind, c.owner, c.action, c.due, c.status, c.source_message_id,"
-                " c.done_message_id, c.extractor, m.ts AS source_ts, m.text AS source_text"
+                " c.done_message_id, c.extractor, c.origin, m.ts AS source_ts, m.text AS source_text"
                 " FROM commitment c JOIN message m ON m.id = c.source_message_id"
                 " ORDER BY m.ts DESC"):
             d = dict(c)
             pid = d.pop("person_id")
             r = resolutions.get((pid, d["source_message_id"], d["owner"]))
             d.update(resolved_by=None, evidence=None, snoozed=False, snoozed_until=None, dismissed=False,
-                     suggestion=None)
+                     suggestion=None, snooze_count=snoozes.get((d["source_message_id"], d["owner"]), 0))
             if r:
                 if r["state"] == "dismissed":
                     hidden[pid] = hidden.get(pid, 0) + 1
@@ -326,6 +447,8 @@ class Store:
                     d["suggestion"] = r["evidence"]  # still open: only you can close it
                 else:
                     d.update(resolved_by=r["decided_by"], evidence=r["evidence"])
+            # a repeat of a closed item (spike/settled.py): that item's source message, so the app can show it
+            d["suggestion_item"] = r["evidence_id"] if r and r["state"] == "suggested" and r["decided_by"] == "settled" else None
             commitments.setdefault(pid, []).append(d)
         for items in commitments.values():  # open first, snoozed after open, newest first within each
             items.sort(key=lambda d: (d["dismissed"], d["status"] != "open", d["snoozed"]))
@@ -353,3 +476,16 @@ class Store:
             })
         owed = lambda p: sum(c["owner"] == "me" and self.is_open(c) for c in p["commitments"])
         return sorted(out, key=lambda p: (-owed(p), -p["score"]))
+
+
+def says_any(text: str | None, words: list[str]) -> bool:
+    """Does the text say one of the words: whole words for words ("rent", not "parent"), anywhere for a sign ("₹")."""
+    for w in words:
+        pat = re.escape(w)
+        if w[:1].isalnum():
+            pat = r"(?<!\w)" + pat
+        if w[-1:].isalnum():
+            pat += r"(?!\w)"
+        if text and re.search(pat, text, re.I):
+            return True
+    return False

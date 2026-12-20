@@ -19,8 +19,8 @@ tags: [today]
     direction: UP
     timeout: 8000
 
-# Tap a card: opens the person with that promise in focus
-- tapOn: ".*Agreement ka scan bhej dena.*"
+# Tap a card: opens the person with that promise in focus (its sentence; the quote jumps to the message, 20_jump_to_message)
+- tapOn: ".*rent agreement scan.*"
 - extendedWaitUntil:
     visible: "Promises"
     timeout: 10000
@@ -55,7 +55,7 @@ tags: [today]
 - extendedWaitUntil:
     visible: "Why isn.t it needed\\?"
     timeout: 5000
-- assertVisible: "Done, just not on the chat"
+- assertVisible: "Done, but not on the chat"
 - assertVisible: "No longer needed"
 - assertVisible: "Letting it go"
 - assertVisible: "Never a real promise"
@@ -84,7 +84,7 @@ tags: [today]
 # The headline is gradient text that Maestro can't always read, and which insight shows depends on the
 # demo's counts (letting one go above changes them), so look for any of the insight bodies.
 - scrollUntilVisible:
-    element: ".*(you told us about were done|were never real promises|settled from a bank SMS|Everything you said you.d do).*"
+    element: ".*(you gave a reason for were done|were never real promises|settled from a bank SMS|Everything you said you.d do).*"
     direction: DOWN
     centerElement: true
     timeout: 15000

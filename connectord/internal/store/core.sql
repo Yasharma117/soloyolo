@@ -31,7 +31,8 @@ CREATE TABLE IF NOT EXISTS commitment (
   source_message_id INTEGER NOT NULL REFERENCES message(id),
   done_message_id INTEGER REFERENCES message(id),
   extractor TEXT NOT NULL,         -- 'heuristic' | model id
-  kind TEXT NOT NULL DEFAULT 'promise' CHECK (kind IN ('promise', 'ask'))  -- ask: requested, no yes or no yet
+  kind TEXT NOT NULL DEFAULT 'promise' CHECK (kind IN ('promise', 'ask')),  -- ask: requested, no yes or no yet
+  origin TEXT NOT NULL DEFAULT 'read' CHECK (origin IN ('read', 'you'))  -- you: added by hand; a re-read keeps it
 );
 CREATE TABLE IF NOT EXISTS topic (
   person_id INTEGER NOT NULL REFERENCES person(id),
@@ -53,6 +54,25 @@ CREATE TABLE IF NOT EXISTS resolution (
   evidence_id INTEGER,             -- the evidence row that closed it, if one did
   at REAL NOT NULL,
   PRIMARY KEY (person_id, source_message_id, owner)
+);
+-- Every mark, appended: resolution keeps only the latest, this keeps them all, so "snoozed twice" is answerable.
+-- Keyed by the item's natural key like resolution. 'clear' is an undo: it takes back the mark before it.
+CREATE TABLE IF NOT EXISTS resolution_log (
+  id INTEGER PRIMARY KEY,
+  person_id INTEGER NOT NULL,
+  source_message_id INTEGER NOT NULL,
+  owner TEXT NOT NULL,
+  state TEXT NOT NULL,             -- done | dismissed | snoozed | open | suggested | clear
+  decided_by TEXT NOT NULL,
+  at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS resolution_log_item ON resolution_log(source_message_id, owner);
+-- Your private note on a person. Shown only to you: never read by an extractor, a closure pass or any model.
+CREATE TABLE IF NOT EXISTS note (
+  person_id INTEGER PRIMARY KEY REFERENCES person(id),
+  text TEXT NOT NULL,
+  updated_at REAL NOT NULL,
+  expires_at REAL                  -- epoch seconds; after it the note is gone. NULL: kept until you clear it
 );
 -- Things that can close an item but never create one: bank SMS, group-chat lines.
 CREATE TABLE IF NOT EXISTS evidence (

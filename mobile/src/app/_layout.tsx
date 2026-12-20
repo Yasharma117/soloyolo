@@ -58,8 +58,8 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   return (
     <SafeAreaProvider>
       <SafeAreaView style={{ flex: 1, backgroundColor: t.color.background }}>
-        <ScrollView contentContainerStyle={{ padding: t.space.xxl, gap: t.space.md }}>
-          <Text variant="heading">soloyolo hit an error</Text>
+        <ScrollView contentContainerStyle={{ padding: t.layout.gutter, gap: t.space.md }}>
+          <Text variant="heading">soloyolo couldn’t show this screen</Text>
           <Text variant="small" selectable>{error.message}</Text>
           <Text variant="caption" tone="tertiary" selectable>{(error.stack ?? '').slice(0, 1500)}</Text>
           <Button label="Try again" variant="primary" onPress={retry} />

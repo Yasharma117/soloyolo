@@ -1,6 +1,6 @@
 # End-to-end flows (Maestro)
 
-Thirteen flows that walk every screen, tab, swipe, sheet and state of the phone app, and screenshot each.
+Twenty-eight flows that walk every screen, tab, swipe, sheet and state of the phone app, and screenshot each.
 They run on the built-in demo (no soloyolo server needed), so the same names and promises show every time.
 
 | Flow | What it covers |
@@ -23,6 +23,13 @@ They run on the built-in demo (no soloyolo server needed), so the same names and
 | 16_person_swipe_done | On a person's page, swipe a promise done, then Undo brings it back |
 | 17_today_undo | On Today, swipe a card done, then the toast's Undo brings it back |
 | 18_today_hold | On Today, hold a card for its menu, then Snooze a day |
+| 20_jump_to_message | A card's quote opens the Timeline at that message; Show me on a done one lands on the message that closed it |
+| 21_today_snooze_week | On Today, hold a card and snooze it a week; the person's page says when it comes back |
+| 23_track_this | Hold a Timeline message, track it as your promise, and it joins Promises |
+| 24_private_note | A private note on About saves as you type and is there when you come back |
+| 25_second_snooze | Snoozing something snoozed before asks Still on or let it go; Let it go marks it not needed |
+| 28_settled_suggestion | A repeat of something already done says when you did it; Show me and Still open; a voice note in the Timeline |
+| 29_merge_with | Same person as… on a person's page: search, confirm, back out, merge and Undo |
 
 ## In CI
 

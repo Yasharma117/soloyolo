@@ -7,6 +7,8 @@ export type Item = {
   name: string
   networks?: string[]
   source_message_id: number
+  /** The message in this person's chat that showed it was done, when the reader saw one (spike/store.py people). */
+  done_message_id?: number | null
   owner: Owner
   kind: 'promise' | 'ask'
   action: string
@@ -16,11 +18,22 @@ export type Item = {
   source_text: string | null
   resolved_by: string | null
   snoozed: boolean
+  /** When a snooze ends, epoch seconds. Set only while snoozed. */
+  snoozed_until?: number | null
   dismissed: boolean
   suggestion?: string | null
+  /** With a suggestion that it repeats one this person closed lately (spike/settled.py): that item's source message. */
+  suggestion_item?: number | null
   live?: boolean
   reasons?: string[]
+  /** How many times you've snoozed it (an undone snooze doesn't count). Missing from an older soloyolo. */
+  snooze_count?: number
+  /** 'you': tracked by hand from a message; a re-read keeps it. */
+  origin?: 'read' | 'you'
 }
+
+/** Your private note on a person (spike/server.py /api/note). Stays on the Mac; no model ever reads it. */
+export type Note = { person_id: number; text: string; updated_at: number | null; expires_at: number | null }
 
 export type TodaySummary = { today: Item[]; live: number; quiet: number; open: number }
 
@@ -31,12 +44,16 @@ export type PersonSummary = {
   last: number
   networks: string[]
   muted?: boolean
+  /** Messages in the chat. */
+  count?: number
   commitments: Item[]
 }
 
 export type Person = PersonSummary & {
   handles: { network: string; address: string }[]
   attributes: { key: string; value: string; source: string }[]
+  /** Words a muted chat is still read for ("₹", "rent"). Empty unless muted. */
+  mute_keywords?: string[]
   /** Missing from a soloyolo older than the connections endpoint. */
   edges?: Edge[]
 }
@@ -73,14 +90,6 @@ export type Mark = 'done' | 'dismissed' | 'open' | 'snoozed' | 'clear'
 export const isOpen = (c: Item) => c.status === 'open' && !c.snoozed && !c.dismissed
 export const keyOf = (c: Item) => `${c.person_id}:${c.source_message_id}:${c.owner}`
 
-export function ago(ts: number): string {
-  const s = Date.now() / 1000 - ts
-  if (s < 3600) return `${Math.max(1, Math.round(s / 60))}m`
-  if (s < 86400) return `${Math.round(s / 3600)}h`
-  if (s < 86400 * 30) return `${Math.round(s / 86400)}d`
-  return new Date(ts * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
-}
-
 export const HOT = /^(due|overdue)|again|chased/i
 
 /** A network's name as people write it. */
@@ -103,7 +112,16 @@ export type SetupStatus = {
   read: ReadPass
 }
 /** One pass over the chats that changed, which is what finds promises. Counts only: no names, no text. */
-export type ReadPass = { state: 'idle' | 'reading' | 'done' | 'error'; extractor: 'claude-code' | 'heuristic' | null; total: number; done: number; failed: number; new: number; message: string | null }
+export type ReadPass = { state: 'idle' | 'reading' | 'done' | 'error'; extractor: 'claude-code' | 'heuristic' | null; total: number; done: number; failed: number; new: number; message: string | null
+  /** Each chat as it was read, by id: the app names it. Missing from a soloyolo older than read progress. */
+  chats?: ReadChat[]
+  /** Keys (keyOf) of the items this pass found. */
+  new_keys?: string[]
+  /** Stop was pressed: the pass ends after the chat it's reading. */
+  stopping?: boolean
+  /** The pass ended early on Stop. */
+  stopped?: boolean }
+export type ReadChat = { person_id: number; new: number; failed: boolean }
 
 /** The browser extension's sync, per network (spike/live.py). Times are epoch seconds, null until set. */
 export type LiveNetwork = { enabled: boolean | null; ok: number | null; summary: string | null; you: string | null; error: string | null; failed: number | null }

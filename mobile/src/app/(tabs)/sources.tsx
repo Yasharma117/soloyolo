@@ -1,11 +1,11 @@
-import { Button, ChipGroup, NavList, PageTitle, SectionCard, SectionLabel, SourceRow, Stack, StatRow, StatTile, Text, TopBar, Wash, formatCompact, useScrollChrome, useTheme, type IconName } from '@soloyolo/design-system'
+import { agoText, Avatar, NavList, PageTitle, SectionCard, SegmentedControl, SourceRow, Stack, StatRow, StatTile, Text, TopBar, Wash, formatCompact, useScrollChrome, useTheme, type IconName } from '@soloyolo/design-system'
 import { useRouter } from 'expo-router'
 import { Platform, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useConnection, useData, useMode } from '../../lib/api'
 import { useAppearance, type Appearance } from '../../lib/appearance'
-import { ago, type MergePair, type Status } from '../../lib/types'
+import type { MergePair, Status } from '../../lib/types'
 
 type Src = { icon: IconName; name: string; state: string; tone: 'on' | 'off' | 'hold'; note: string }
 
@@ -22,13 +22,13 @@ export default function Sources() {
   const has = Object.fromEntries((s?.networks ?? []).map((n) => [n.network, n]))
   const groups = (s?.groups ?? []).reduce((a, g) => a + g.lines, 0)
   const imported = (n: string, icon: IconName, name: string, how: string): Src => has[n]
-    ? { icon, name, state: `imported ${ago(has[n]!.last)} ago`, tone: 'on', note: `${has[n]!.messages.toLocaleString()} messages` }
+    ? { icon, name, state: `imported ${agoText(has[n]!.last)}`, tone: 'on', note: `${has[n]!.messages.toLocaleString()} messages` }
     : { icon, name, state: 'not imported', tone: 'off', note: how }
   const messages: Src[] = [
     has.whatsapp
-      ? { icon: 'logo-whatsapp', name: 'WhatsApp', state: `synced ${ago(has.whatsapp.last)} ago`, tone: 'on',
-          note: `${has.whatsapp.messages.toLocaleString()} messages${groups ? ` · groups read as evidence (${groups.toLocaleString()} lines)` : ''}` }
-      : { icon: 'logo-whatsapp', name: 'WhatsApp', state: 'not linked', tone: 'off', note: 'Link from your Mac: connectord link --phone 91…' },
+      ? { icon: 'logo-whatsapp', name: 'WhatsApp', state: `synced ${agoText(has.whatsapp.last)}`, tone: 'on',
+          note: `${has.whatsapp.messages.toLocaleString()} messages${groups ? ` · ${groups.toLocaleString()} lines from groups, read for context` : ''}` }
+      : { icon: 'logo-whatsapp', name: 'WhatsApp', state: 'not linked', tone: 'off', note: 'Link it from Set up' },
     imported('linkedin', 'logo-linkedin', 'LinkedIn', 'From your data export'),
     imported('instagram', 'logo-instagram', 'Instagram', 'From your data export (JSON)'),
     imported('x', 'logo-x', 'X', 'From your archive'),
@@ -37,12 +37,12 @@ export default function Sources() {
   ]
   const daily: Src[] = [
     { icon: 'paper-plane-outline', name: 'Telegram', state: s?.telegram ? 'paired' : 'not paired', tone: s?.telegram ? 'on' : 'off',
-      note: s?.telegram ? 'Today’s items at 07:30, with Done / Not needed / Still on' : 'Run: python -m spike telegram pair' },
-    { icon: 'reader-outline', name: 'Reading', state: s?.last_read ? `${ago(s.last_read)} ago` : 'never', tone: s?.last_read ? 'on' : 'off',
+      note: s?.telegram ? 'Today’s promises at 07:30, with Done, Not needed and Still on' : 'Pair it from Set up' },
+    { icon: 'reader-outline', name: 'Reading', state: s?.last_read ? agoText(s.last_read) : 'never', tone: s?.last_read ? 'on' : 'off',
       note: 'Claude reads the chats that changed, every 30 minutes' },
   ]
-  const group = (rows: Src[]) => (
-    <SectionCard>
+  const group = (title: string, rows: Src[]) => (
+    <SectionCard title={title}>
       {rows.map((r, i) => <SourceRow key={r.name} {...r} last={i === rows.length - 1} />)}
     </SectionCard>
   )
@@ -50,62 +50,59 @@ export default function Sources() {
     <View style={{ flex: 1, backgroundColor: t.color.background }}>
     <Animated.ScrollView showsVerticalScrollIndicator={false} onScroll={chrome.onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: t.layout.tabBarClearance }}>
       <Wash />
-      <PageTitle title="Sources" subtitle={mode === 'live' ? `Where soloyolo reads from. Connected to ${conn.url}.` : 'Where soloyolo reads from. Showing the demo: soloyolo on your computer isn’t reachable.'} />
-      {s ? (
-        <View style={{ marginTop: t.space.md }}>
-          <StatRow>
-            <StatTile label="Messages read" value={formatCompact(s.networks.reduce((a, n) => a + n.messages, 0))} />
-            <StatTile label="Sources on" value={String(s.networks.length)} hint={`of ${messages.length}`} />
-            <StatTile label="Last read" value={s.last_read ? `${ago(s.last_read)} ago` : 'never'} tone={s.last_read ? 'primary' : 'danger'} />
-          </StatRow>
+      {/* sections are spaced by the parent's gap; each card carries its own label on the rows' edge */}
+      <View style={{ gap: t.layout.sectionGap }}>
+        <View style={{ gap: t.space.md }}>
+          <PageTitle title="Sources" subtitle={mode === 'live' ? `Where soloyolo reads from. Connected to ${conn.url}.` : 'Where soloyolo reads from. Showing the demo: soloyolo on your computer isn’t reachable.'} />
+          {s ? (
+            <StatRow>
+              <StatTile label="Messages read" value={formatCompact(s.networks.reduce((a, n) => a + n.messages, 0))} />
+              <StatTile label="Sources on" value={String(s.networks.length)} hint={`of ${messages.length}`} />
+              <StatTile label="Last read" value={s.last_read ? agoText(s.last_read) : 'never'} tone={s.last_read ? 'primary' : 'danger'} />
+            </StatRow>
+          ) : null}
         </View>
-      ) : null}
-      <SectionLabel>Review</SectionLabel>
-      <SectionCard>
-        <NavList rows={[
-          { icon: 'people-outline', label: 'Same person?', description: 'Chats that look like one person', value: pairs?.length ? String(pairs.length) : undefined, onPress: () => router.push('/merges') },
-          { icon: 'sparkles', label: 'This week', description: 'What closed and what went quiet', onPress: () => router.push('/week') },
-          { icon: 'settings-outline', label: 'Set up', description: 'WhatsApp, Telegram and your exports', onPress: () => router.push('/welcome') },
-          ...(Platform.OS === 'web' ? [] : [{ icon: 'desktop-outline' as const, label: 'Your soloyolo', description: conn.paired ? conn.url : 'Connect this phone to your computer',
-              value: conn.lost ? 'Disconnected' : undefined, onPress: () => router.push('/pair') }]),
-        ]} />
-      </SectionCard>
-      <SectionLabel>Messages</SectionLabel>
-      {group(messages)}
-      <SectionLabel>Every morning</SectionLabel>
-      {group(daily)}
-      <SectionLabel>Appearance</SectionLabel>
-      <View style={{ paddingHorizontal: t.layout.gutter }}>
-        <ChipGroup<Appearance> label="Appearance" value={look.appearance} onChange={look.set}
-                               options={[{ value: 'system', label: 'Match phone' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
-      </View>
-      <SectionLabel>Privacy</SectionLabel>
-      <SectionCard>
-        <Stack pad="lg">
-          <Text variant="body" tone="secondary">
-            {s?.disclosures.length
-              ? `Text from your store has been sent to: ${s.disclosures.join(', ')}. Each send is logged before it happens.`
-              : 'No text from your store has left your Mac.'}
-          </Text>
-        </Stack>
-      </SectionCard>
-      {s?.muted.length ? (
-        <>
-          <SectionLabel>Muted</SectionLabel>
-          <Stack padX="lg" gap="xs">
-            {s.muted.map((m) => (
-              <Button key={m.id} label={`${m.name}: unmute or view`} variant="ghost" onPress={() => router.push({ pathname: '/person/[id]', params: { id: String(m.id) } })} />
-            ))}
+        <SectionCard title="Review">
+          <NavList rows={[
+            { icon: 'people-outline', label: 'Same person?', description: 'Chats that look like one person', value: pairs?.length ? String(pairs.length) : undefined, onPress: () => router.push('/merges') },
+            { icon: 'sparkles', label: 'This week', description: 'What closed and what went quiet', onPress: () => router.push('/week') },
+            { icon: 'settings-outline', label: 'Set up', description: 'WhatsApp, Telegram and your exports', onPress: () => router.push('/welcome') },
+            ...(Platform.OS === 'web' ? [] : [{ icon: 'desktop-outline' as const, label: 'Your soloyolo', description: conn.paired ? conn.url : 'Connect this phone to your computer',
+                value: conn.lost ? 'Disconnected' : undefined, onPress: () => router.push('/pair') }]),
+          ]} />
+        </SectionCard>
+        {group('Messages', messages)}
+        {group('Every morning', daily)}
+        <SectionCard title="Appearance">
+          <Stack pad="lg">
+            <SegmentedControl<Appearance> label="Appearance" value={look.appearance} onChange={look.set}
+                                          options={[{ value: 'system', label: 'Match phone' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
           </Stack>
-        </>
-      ) : null}
-      <SectionLabel>For builders</SectionLabel>
-      <Stack padX="lg" gap="sm" align="flex-start">
-        <Button label="Design system" icon="color-palette-outline" onPress={() => router.push('/design')} />
-        <Button label="Every screen" icon="albums-outline" onPress={() => router.push('/screens')} />
-      </Stack>
+        </SectionCard>
+        <SectionCard title="Privacy">
+          <Stack pad="lg">
+            <Text variant="body" tone="secondary">
+              {s?.disclosures.length
+                ? `Text from your store has been sent to: ${s.disclosures.join(', ')}. Each send is logged before it happens.`
+                : 'No text from your store has left your Mac.'}
+            </Text>
+          </Stack>
+        </SectionCard>
+        {s?.muted.length ? (
+          <SectionCard title="Muted">
+            <NavList rows={s.muted.map((m) => ({ key: String(m.id), lead: <Avatar name={m.name} size="sm" />, label: m.name, description: 'Open to unmute',
+                                                  onPress: () => router.push({ pathname: '/person/[id]', params: { id: String(m.id) } }) }))} />
+          </SectionCard>
+        ) : null}
+        <SectionCard title="For builders">
+          <NavList rows={[
+            { icon: 'color-palette-outline', label: 'Design system', onPress: () => router.push('/design') },
+            { icon: 'albums-outline', label: 'Every screen', onPress: () => router.push('/screens') },
+          ]} />
+        </SectionCard>
+      </View>
     </Animated.ScrollView>
-    <TopBar y={chrome.y} title="Sources" at={60} />
+    <TopBar y={chrome.y} title="Sources" at={t.space.md + t.type.title.lineHeight} /* where PageTitle's title ends */ />
     </View>
   )
 }

@@ -43,7 +43,10 @@ PHONE = re.compile(r"\d{8,15}")  # country code and number, digits only: 9198000
 READERS = ("claude-code", "heuristic")  # Claude through your Claude Code login, or regexes on this Mac
 READ_TOP = 15  # chats per pass, most active first: what the launchd job reads too (SOLOYOLO_TOP)
 READ_MIN = 4  # shorter threads are never read (`watch --min-messages`), so they don't count as waiting
-IDLE_READ = {"state": "idle", "extractor": None, "total": 0, "done": 0, "failed": 0, "new": 0, "message": None, "finished": None}
+IDLE_READ = {"state": "idle", "extractor": None, "total": 0, "done": 0, "failed": 0, "new": 0, "message": None, "finished": None,
+             # Each chat as it's read: {"person_id", "new", "failed"}, and the keys ("pid:msg:owner") of the items it found.
+             # Ids and counts only (the app names the chat from its own list); never a name, a message or an item's words.
+             "chats": [], "new_keys": [], "stopping": False, "stopped": False}
 NOT_BUILT = "connectord isn't installed yet. Run the install line from the README again, then try again."
 
 
@@ -216,7 +219,8 @@ class Setup:
             try:
                 return conn.execute(
                     "SELECT COUNT(*) FROM (SELECT m.person_id FROM message m LEFT JOIN extraction_run r ON r.person_id = m.person_id"
-                    " WHERE m.person_id NOT IN (SELECT person_id FROM attribute WHERE key = 'muted') GROUP BY m.person_id"
+                    " WHERE m.person_id NOT IN (SELECT person_id FROM attribute WHERE key = 'muted'"
+                    "  AND person_id NOT IN (SELECT person_id FROM attribute WHERE key = 'mute_keywords')) GROUP BY m.person_id"
                     " HAVING (r.last_message_id IS NULL OR MAX(m.id) > r.last_message_id) AND COUNT(*) >= ?)", (READ_MIN,)).fetchone()[0]
             finally:
                 conn.close()
@@ -239,29 +243,60 @@ class Setup:
                 lock.mkdir()
             except FileExistsError:
                 raise ValueError("soloyolo is already reading your chats. Try again in a few minutes.") from None
-            self.reading = {**IDLE_READ, "state": "reading", "extractor": extractor}
+            self.reading = {**IDLE_READ, "state": "reading", "extractor": extractor, "chats": [], "new_keys": []}
+            stop = self.data / ".extract.stop"
+            stop.unlink(missing_ok=True)
+            seen = self._open_keys()  # what was open before, so each chat's new items can be told apart
             try:
                 self.reader = subprocess.Popen(
                     # You asked to read now, so --quiet 0: chats still moving are read too.
                     [sys.executable, "-u", "-m", "spike", "--db", self.db, "watch", "--once", "--extractor", extractor, "--top", str(READ_TOP),
                      "--quiet", "0"],
-                    cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+                    cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
+                    env={**os.environ, "SOLOYOLO_STOP": str(stop)})
             except OSError:
                 lock.rmdir()
                 raise
-            threading.Thread(target=self._follow_read, args=(self.reader, lock), daemon=True).start()
+            threading.Thread(target=self._follow_read, args=(self.reader, lock, seen), daemon=True).start()
         return self.status()
 
-    def _follow_read(self, proc: subprocess.Popen, lock: Path) -> None:
-        """Count the pass's lines. They name people and promises ("new: Ivy: you owe: …"), so only numbers are kept."""
-        r, last = self.reading, ""
+    def stop_read(self) -> dict:
+        """Stop the pass after the chat it's reading now: that chat's result is kept, the rest wait for the next pass."""
+        with self.lock:
+            if self.reader and self.reader.poll() is None and self.reading["state"] == "reading":
+                (self.data / ".extract.stop").touch()
+                self.reading["stopping"] = True
+        return self.status()
+
+    def _open_keys(self, pid: int | None = None) -> set[str]:
+        try:
+            store = Store(self.db)
+            try:
+                return {f"{c['person_id']}:{c['source_message_id']}:{c['owner']}" for c in store.open_items()
+                        if pid is None or c["person_id"] == pid}
+            finally:
+                store.close()
+        except sqlite3.Error:
+            return set()
+
+    def _follow_read(self, proc: subprocess.Popen, lock: Path, seen: set[str] | None = None) -> None:
+        """Count the pass's lines. They name people and promises ("new: Ivy: you owe: …"), so only numbers are kept
+        from them. Each chat's new item keys come from the store, by the person id on its line."""
+        r, last, seen = self.reading, "", set(seen or ())
         try:
             for line in proc.stdout:  # type: ignore[union-attr]
                 if m := re.search(r"(\d+) chats changed; reading up to (\d+)", line):
                     r["total"] = min(int(m.group(1)), int(m.group(2)))
-                elif re.match(r"person \d+: ", line):
+                elif m := re.match(r"person (\d+): ", line):
+                    pid, failed = int(m.group(1)), "failed, kept previous" in line
+                    new = [] if failed else sorted(self._open_keys(pid) - seen)
+                    seen.update(new)
+                    r["chats"] = [*r["chats"], {"person_id": pid, "new": len(new), "failed": failed}]
+                    r["new_keys"] = [*r["new_keys"], *new]
                     r["done"] += 1
-                    r["failed"] += "failed, kept previous" in line
+                    r["failed"] += failed
+                elif line.startswith("stopped: "):
+                    r["stopped"] = True
                 elif line.startswith("  new: "):
                     r["new"] += 1
                 if line.strip():
@@ -269,7 +304,9 @@ class Setup:
             proc.wait()
         finally:
             shutil.rmtree(lock, ignore_errors=True)
+            (self.data / ".extract.stop").unlink(missing_ok=True)
         r["total"] = r["done"]  # the pass skips short and muted chats after counting
+        r["stopping"] = False
         if proc.returncode:
             # A pass that dies does so before reading anyone (no Claude login, a locked store): the last line is
             # the exception, not a chat. Anything else gets the plain message.
@@ -342,7 +379,7 @@ class Setup:
                 "telegram": {"state": self.tg["state"], "hint": self.tg["hint"], "message": self.tg["message"],
                              "ready": self.tg_ready(), "linked": self.tg_linked()},
                 "exports": self.exports(), "unread": self.unread(), "claude": shutil.which("claude") is not None,
-                "read": dict(self.reading)}
+                "read": {**self.reading, "chats": list(self.reading["chats"]), "new_keys": list(self.reading["new_keys"])}}
 
 
 _SETUPS: dict[str, Setup] = {}

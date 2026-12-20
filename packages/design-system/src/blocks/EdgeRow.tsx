@@ -24,7 +24,7 @@ export function EdgeRow({ from, to, kind, note, quote, ts, onPress, first }: {
   return (
     <Press accessibilityRole={onPress ? 'button' : undefined} onPress={onPress} disabled={!onPress} pressScale={1}
            pressedStyle={{ backgroundColor: t.color.surfaceRaised }}
-           style={{ gap: t.space.sm, paddingHorizontal: t.space.lg, paddingVertical: t.space.md,
+           style={{ gap: t.space.sm, paddingHorizontal: t.layout.groupPadding, paddingVertical: t.layout.rowPaddingY,
                     borderTopWidth: first ? 0 : t.stroke.hairline, borderTopColor: t.color.border }}>
       <Row gap="sm">
         <Avatar name={from} size="sm" />
@@ -32,13 +32,13 @@ export function EdgeRow({ from, to, kind, note, quote, ts, onPress, first }: {
         <Avatar name={to} size="sm" />
         {ts ? <Text variant="caption" tone="tertiary" style={{ marginLeft: 'auto' }}>{ago(ts)}</Text> : null}
       </Row>
-      <View style={{ gap: t.space.xxs }}>
+      <View style={{ gap: t.layout.tight }}>
         <Text variant="body">
           <Text variant="bodyStrong">{from}</Text> {EDGE_WORDS[kind] ?? kind.replace(/_/g, ' ')} <Text variant="bodyStrong">{to}</Text>
         </Text>
         {note ? <Text variant="small" tone="secondary">{note[0]!.toUpperCase() + note.slice(1)}</Text> : null}
       </View>
-      <Quote text={quote?.slice(0, 160)} />
+      <Quote text={quote} />
     </Press>
   )
 }

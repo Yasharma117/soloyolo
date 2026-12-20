@@ -8,6 +8,7 @@ import { refresh, useData, useMode } from '../../lib/api'
 import { failBody } from '../../lib/errors'
 import { sayInsight } from '../../lib/insight'
 import { useGapMotion, useMarks } from '../../lib/marks'
+import { Nudge } from '../../lib/nudge'
 import { keyOf, type Insight, type Item, type SetupStatus, type Status, type TodaySummary } from '../../lib/types'
 
 export default function Today() {
@@ -42,8 +43,11 @@ export default function Today() {
   const [kept, setKept] = useState<string[]>([])
   const today = (s.data?.today ?? []).filter((x) => !(deck.length && kept.includes(keyOf(x))))
   const [menu, setMenu] = useState<{ item: Item; at?: MenuAnchor; from?: FlyFrom } | null>(null) // the card a long-press lifted, where it is, and its avatar
+  const [nudge, setNudge] = useState<Item | null>(null) // the promise a message is being drafted for
   const n = s.data?.today.length ?? 0
   const open = (it: Item) => router.push({ pathname: '/person/[id]', params: { id: String(it.person_id), focus: String(it.source_message_id) } })
+  // the quote is that message in their chat (an item's source is always in its person's thread), so it opens the Timeline there
+  const jump = (it: Item) => router.push({ pathname: '/person/[id]', params: { id: String(it.person_id), focus: String(it.source_message_id), at: String(it.source_message_id) } })
   return (
     <View style={{ flex: 1, backgroundColor: t.color.background }}>
     <Animated.ScrollView showsVerticalScrollIndicator={false} onScroll={chrome.onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: t.layout.tabBarClearance }}
@@ -51,7 +55,7 @@ export default function Today() {
       <Wash />
       <TodayHeader count={s.data ? n : null} failed={!!s.error && !s.data} />
       {mode === 'demo' && (
-        <Row padX="xl" gap="xs" style={{ marginBottom: t.space.lg }}>
+        <Row gap="xs" style={{ paddingHorizontal: t.layout.gutter, marginBottom: t.space.lg }}>
           <Icon name="flask-outline" size="xs" tone="secondary" /><Chip label="Demo: made-up people" />
         </Row>
       )}
@@ -68,18 +72,18 @@ export default function Today() {
                   action={{ label: 'Read them', onPress: () => router.push('/welcome') }} />
         </View>
       ) : null}
-      {s.error ? <InlineError title="We couldn’t load today’s list." body={failBody(preview ? 'live' : mode)} onRetry={refresh} /> : null}
+      {s.error ? <InlineError title="Couldn’t load today’s list." body={failBody(preview ? 'live' : mode)} onRetry={refresh} /> : null}
       {s.loading && !s.data && !s.error ? <><CardSkeleton /><CardSkeleton /><CardSkeleton /></> : null}
       {today.map((it) => (
         <Animated.View key={keyOf(it)} {...gap}>
-          <PromiseCard item={it} onPress={() => open(it)} onDone={(from) => marks.done(it, from)} onDismiss={() => marks.dismiss(it)} onSettle={(from) => marks.done(it, from)} onLongPress={(at, from) => setMenu({ item: it, at, from })} />
+          <PromiseCard item={it} onPress={() => open(it)} onDone={(from) => marks.done(it, from)} onDismiss={() => marks.dismiss(it)} onSettle={(from) => marks.done(it, from)} onLongPress={(at, from) => setMenu({ item: it, at, from })} onQuotePress={() => jump(it)} />
         </Animated.View>
       ))}
       <Animated.View layout={gap.layout}>
       {s.data && !n ? (
         <EmptyState title="Nothing you said you’d do needs you today." body="Older things are assumed done, unless someone chases you about them." />
       ) : null}
-      {n ? <Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.space.xl }}>Swipe left when it’s done, right if it’s not needed. Hold a card for more.</Text> : null}
+      {n ? <Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.layout.gutter }}>Swipe left when it’s done, right if it’s not needed. Hold a card for more.</Text> : null}
       {deck.length && s.data ? (
         <>
           <SectionLabel>{`Still on? · ${deck.length}`}</SectionLabel>
@@ -103,10 +107,17 @@ export default function Today() {
                 preview={menu ? (menu.at ? <PromiseCard item={menu.item} /> : <View style={{ marginHorizontal: -t.layout.gutter }}><PromiseCard item={menu.item} /></View>) : null}
                 groups={menu ? [
                   [{ label: 'Mark done', icon: 'checkmark', onPress: () => marks.done(menu.item, menu.from) },
-                   { label: 'Snooze a day', icon: 'time-outline', onPress: () => marks.snooze(menu.item, 1) },
-                   { label: 'Open chat', icon: 'chatbubble-outline', onPress: () => open(menu.item) }],
+                   { label: 'Open chat', icon: 'chatbubble-outline', onPress: () => open(menu.item) },
+                   // the menu's layer goes first; a sheet opened in the same frame can fail to show on iOS
+                   { label: 'Draft a message', icon: 'paper-plane-outline', onPress: () => { const it = menu.item; setTimeout(() => setNudge(it), t.motion.base) } }],
+                  // the same lengths as the snooze sheet on a person's page
+                  [{ label: 'Snooze a day', icon: 'time-outline', onPress: () => marks.snooze(menu.item, 1) },
+                   { label: 'Snooze 3 days', icon: 'time-outline', onPress: () => marks.snooze(menu.item, 3) },
+                   { label: 'Snooze a week', icon: 'time-outline', onPress: () => marks.snooze(menu.item, 7) },
+                   { label: 'Snooze a month', icon: 'time-outline', onPress: () => marks.snooze(menu.item, 30) }],
                   [{ label: 'Not needed', icon: 'close', onPress: () => marks.dismiss(menu.item) }],
                 ] : []} />
+    <Nudge item={nudge} onClose={() => setNudge(null)} />
     </View>
   )
 }

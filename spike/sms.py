@@ -103,8 +103,8 @@ def load_backup(path: Path | str) -> tuple[list[Payment], int]:
 
 
 # --- matching money items -------------------------------------------------------------------
-_K = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?)\s?k\b", re.I)
-_BARE = re.compile(r"(?<![\w.:/-])(\d{2,7})(?![\w.:/-])")
+_K = re.compile(r"(?<![\w.$€£])(\d+(?:\.\d+)?)\s?k\b", re.I)
+_BARE = re.compile(r"(?<![\w.:/$€£₹-])(\d{2,7})(?![\w.:/-]|\s?(?:lakhs?|lacs?|crores?|cr)\b)")  # never a $ / € / £ figure: no conversion
 _MONEY_WORDS = re.compile(r"\b(pay|paid|money|monies|paise|paisa|rupees?|upi|transfer|bhej\w*|deposit|refund|"
                           r"reimburse|pay ?back|owe)\b|₹|\brs\b", re.I)
 WINDOW_DAYS = 45
@@ -112,11 +112,46 @@ WINDOW_DAYS = 45
 
 def amounts(text: str, bare: bool = False) -> set[float]:
     """Amounts written as ₹950, Rs 1,000, 2.7k; with bare=True also plain numbers (model-written actions)."""
-    found = {_money(m.group(1)) for m in _AMT.finditer(text)}
+    # "₹5 lakh" is 500000, not 5: a rupee figure with a size word is read whole, by money_amounts.
+    found = {_money(m.group(1)) for m in _AMT.finditer(text) if not _SIZED.match(text, m.end())}
+    found |= {a for c, a in money_amounts(text) if c == "INR"}
     found |= {round(float(m.group(1)) * 1000, 2) for m in _K.finditer(text)}
     if bare:
         found |= {float(m.group(1)) for m in _BARE.finditer(text)}
     return {a for a in found if a >= 10}
+
+
+# --- money in any currency, for tagging and ranking (never for matching rupee payments) -------------
+# "$40", "€1.2k", "£300", "USD 2M", "₹5 lakh", "Rs 1.5 cr", and bare "5 lakh" / "2 crore". A bare "5k" is
+# not money ("a 5k run"), nor is "2k25" (a year), "5L" (litres) or a phone number: those need a
+# currency in front. Amounts are read in their own currency and never converted.
+_CUR = r"(?:(?<![a-z])(?:rs\.?|inr|usd|eur|gbp|us\$)|₹|\$|€|£)"
+_SUFFIX = {"k": 1e3, "m": 1e6, "mn": 1e6, "l": 1e5, "lakh": 1e5, "lakhs": 1e5, "lac": 1e5, "lacs": 1e5,
+           "cr": 1e7, "crore": 1e7, "crores": 1e7}
+_NUM = r"(\d{1,3}(?:,\d{2,3})+|\d+)(?:\.(\d{1,2}))?"
+_CUR_AMT = re.compile(_CUR + r"\s?" + _NUM + r"(?:\s?(k|mn|m|lakhs?|lacs?|l|crores?|cr)\b)?(?!\w|\.\d)", re.I)
+_WORD_AMT = re.compile(r"(?<![\w.$€£₹])" + _NUM + r"\s?(lakhs?|lacs?|crores?)\b", re.I)
+_CODE = {"rs": "INR", "rs.": "INR", "inr": "INR", "₹": "INR", "usd": "USD", "us$": "USD", "$": "USD",
+         "eur": "EUR", "€": "EUR", "gbp": "GBP", "£": "GBP"}
+
+
+_SIZED = re.compile(r"\s?(?:k|mn|m|lakhs?|lacs?|l|crores?|cr)\b", re.I)
+
+
+def _scaled(whole: str, frac: str | None, suffix: str | None) -> float:
+    n = float(whole.replace(",", "") + (f".{frac}" if frac else ""))
+    return round(n * _SUFFIX.get((suffix or "").lower(), 1), 2)
+
+
+def money_amounts(text: str) -> list[tuple[str, float]]:
+    """(currency, amount) for every sum of money written in the text, in its own currency.
+    A bare number with a word for lakh or crore is rupees; a bare "5k" is not money at all."""
+    out = []
+    for m in _CUR_AMT.finditer(text):
+        cur = re.match(_CUR, m.group(0), re.I).group(0).lower()
+        out.append((_CODE.get(cur, "INR"), _scaled(m.group(1), m.group(2), m.group(3))))
+    out += [("INR", _scaled(m.group(1), m.group(2), m.group(3))) for m in _WORD_AMT.finditer(text)]
+    return [(c, a) for c, a in out if a > 0]
 
 
 def candidate_amounts(item: dict, nearby: list[str]) -> set[float]:
@@ -124,6 +159,9 @@ def candidate_amounts(item: dict, nearby: list[str]) -> set[float]:
     message that names money (nearby: nearest first, the asker's messages before the payer's), plus their
     sum when a few are listed ("2.7k for meds and 700 for the cab"). Never a union of everything around
     it: a neighbouring request for a different sum would match the wrong payment."""
+    stated = money_amounts(item["action"]) + money_amounts(item.get("source_text") or "")
+    if stated and all(c != "INR" for c, _ in stated):
+        return set()  # "$40": a rupee alert can't pay it, and a rupee sum in a nearby message isn't its amount
     own = (amounts(item["action"], bare=True) if _MONEY_WORDS.search(item["action"]) else set())
     own |= amounts(item.get("source_text") or "", bare=bool(_MONEY_WORDS.search(item.get("source_text") or "")))
     if own:
@@ -136,7 +174,9 @@ def candidate_amounts(item: dict, nearby: list[str]) -> set[float]:
 
 
 def is_money_item(item: dict) -> bool:
-    return bool(_MONEY_WORDS.search(item["action"]) or _MONEY_WORDS.search(item.get("source_text") or ""))
+    """Could a rupee payment close it. A "$40" item never matches a ₹40 alert; "5 lakh" can."""
+    texts = (item["action"], item.get("source_text") or "")
+    return any(_MONEY_WORDS.search(t) or any(c == "INR" for c, _ in money_amounts(t)) for t in texts)
 
 
 def short_date(ts: float) -> str:

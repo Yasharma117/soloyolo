@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field
 
 from .extract import CALL
 from .sms import short_date
+from .store import says_any
 
 WINDOW_DAYS = 45      # how long after an item a closing message can come
 MAX_EVIDENCE = 250    # lines sent per person; the most relevant win when there are more
@@ -73,10 +74,14 @@ def candidates(store, person_id: int, items: list[dict], now: float | None = Non
     until = min(now, max(i["source_ts"] for i in items) + WINDOW_DAYS * 86400)
     lines = []
     names = {p: n for p, n in store.conn.execute("SELECT id, display_name FROM person")}
+    muted, catch = store.muted(), store.mute_keywords()
     for r in store.conn.execute(
             "SELECT id, person_id, ts, from_me, text FROM message WHERE person_id != ? AND ts > ? AND ts <= ?"
             " ORDER BY ts", (person_id, since, until)) if other_chats else []:
         if r["text"] == CALL:
+            continue
+        # a muted chat is never sent, except its messages that say one of your words (spike/store.py)
+        if r["person_id"] in muted and not says_any(r["text"], catch.get(r["person_id"], [])):
             continue
         lines.append(dict(ts=r["ts"], chat=names.get(r["person_id"], "?"),
                           speaker="me" if r["from_me"] else names.get(r["person_id"], "them"),
@@ -142,9 +147,12 @@ def run(store, ex, only: int | None = None, now: float | None = None,
     for item in store.open_items(now):
         by_person.setdefault(item["person_id"], []).append(item)
     closed = []
+    muted, catch = store.muted(), store.mute_keywords()
     for pid, items in by_person.items():
         if only is not None and pid != only:
             continue
+        if pid in muted:  # a muted chat's items go only if they came from a message that says one of your words
+            items = [i for i in items if says_any(i.get("source_text"), catch.get(pid, []))]
         # Asked once, and your own answers stand: neither is sent again.
         items = [i for i in items if not i["suggestion"] and i["resolved_by"] != "you"]
         if not items:

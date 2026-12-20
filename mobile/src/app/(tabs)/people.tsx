@@ -38,28 +38,29 @@ export default function People() {
       ListHeaderComponent={
         <View>
           <Wash />
-          <PageTitle title="People" subtitle="Everyone you talk to, closest first, with what you owe each other." />
-          {error ? <View style={{ marginTop: t.space.md }}><InlineError title="We couldn’t load your people." body={failBody(preview ? 'live' : mode)} onRetry={refresh} /></View> : null}
+          <PageTitle title="People" subtitle="Everyone you talk to, with what you owe each other." />
+          {error ? <View style={{ marginTop: t.space.md }}><InlineError title="Couldn’t load your people." body={failBody(preview ? 'live' : mode)} onRetry={refresh} /></View> : null}
           <View style={{ paddingHorizontal: t.layout.gutter, marginTop: t.space.md }}><SearchField value={q} onChangeText={setQ} /></View>
-          {list.length || !data ? <SectionLabel>{term ? 'Matches' : 'Closest first'}</SectionLabel> : null}
+          {list.length || (!data && !error) ? <SectionLabel>{term ? 'Matches' : 'Closest first'}</SectionLabel> : null}
           {loading && !data && !error ? [0, 1, 2, 3, 4, 5].map((i) => <RowSkeleton key={i} />) : null}
         </View>
       }
       ListEmptyComponent={data && !error ? (
-        term
+        // no section label over an empty list, so the empty state keeps the section's distance from the search field
+        <View style={{ paddingTop: t.layout.sectionGap }}>{term
           ? <EmptyState title={`No one called “${term}”.`} body="Check the spelling, or try a first name or a nickname." />
           : allMuted
             ? <EmptyState title="Everyone here is muted." body="Muted people stay off this list. You can unmute them under Muted on the Sources tab." />
-            : <EmptyState title="No one here yet." body="People show up once soloyolo has read your chats." />
+            : <EmptyState title="No one here yet." body="People show up once soloyolo has read your chats." />}</View>
       ) : undefined}
-      renderItem={({ item: p }) => (
-        <PersonRow name={p.name} networks={p.networks} last={p.last}
+      renderItem={({ item: p, index }) => (
+        <PersonRow name={p.name} networks={p.networks} last={p.last} divider={index < list.length - 1}
                    youOwe={p.commitments.filter((x) => x.owner === 'me' && isOpen(x)).length}
                    theyOwe={p.commitments.filter((x) => x.owner === 'them' && isOpen(x)).length}
                    onPress={() => router.push({ pathname: '/person/[id]', params: { id: String(p.id) } })} />
       )}
     />
-    <TopBar y={chrome.y} title="People" at={60} />
+    <TopBar y={chrome.y} title="People" at={t.space.md + t.type.title.lineHeight} /* where PageTitle's title ends */ />
     </View>
   )
 }

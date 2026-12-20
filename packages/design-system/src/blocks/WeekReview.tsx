@@ -27,7 +27,7 @@ export function WeekReview({ range, done, settled, quiet }: { /** "3 to 9 Novemb
       <LinearGradient colors={[t.color.cardWarmFrom, t.color.cardWarmTo]} start={{ x: 0.9, y: 0.1 }} end={{ x: 0.1, y: 0.9 }} style={StyleSheet.absoluteFill} />
       <View style={{ padding: t.layout.cardPadding, gap: t.space.lg }}>
         <View style={{ gap: t.space.sm }}>
-          <Text variant="label" tone="tertiary" upper>{range}</Text>
+          <Text variant="label" tone="tertiary">{range}</Text>
           <Text variant="headline" accessibilityRole="header">{weekSentence(done + settled, quiet)}</Text>
         </View>
         <SplitBar parts={[{ label: 'Done by you', value: done, color: 'series1' }, { label: 'Settled without you', value: settled, color: 'series2' },

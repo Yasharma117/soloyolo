@@ -41,10 +41,12 @@ tags: [people]
 - assertVisible: "Rohan Mehta"
 
 # Scroll to the bottom of the list
+# centred: a row left under the floating tab bar takes the tap as People, which scrolls the list back to the top
 - scrollUntilVisible:
     element: "Kabir trek"
     direction: DOWN
     timeout: 10000
+    centerElement: true
 - takeScreenshot: 03_people_bottom
 - tapOn: "Kabir trek"
 - extendedWaitUntil:

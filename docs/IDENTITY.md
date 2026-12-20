@@ -13,7 +13,7 @@ from what was said. Code: `spike/identity.py`. Tests: `spike/test_identity.py`.
   *normalized*, so matching is an index lookup on `(key, value)`. `company` keeps the readable form and is
   compared through `normalize_company`.
 - **merge_suggestion(a, b, score, reasons, state, at, decided_at)**: one row per unordered pair (`a < b`,
-  a CHECK). `reasons` is a JSON list of short strings shown as-is ("name: spelling", "context: acmepay").
+  a CHECK). `reasons` is a JSON list of short codes ("name: spelling", "context: acmepay"), shown to people as sentences through `identity.plain_reason()`.
   `state` is `open | merged | rejected`. Rows are never deleted when you decide, so a "no" is remembered
   and the matcher won't ask again. When either person is merged later, the row moves to the survivor and
   a "no" outranks an open question. There's no id column because the pair is the identity.

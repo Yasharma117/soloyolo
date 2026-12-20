@@ -11,9 +11,10 @@ from pathlib import Path
 
 from . import (chatdb, closure, fixture, instagram_export, json_import, linkedin_export, linkedin_live, nudge, priority,
                reconcile, sms, whatsapp_export, x_export)
+from . import settled as repeats  # `settled` below is the quiet-chat test
 from .council import Council
 from .extract import ClaudeCodeExtractor, ClaudeExtractor, HeuristicExtractor, OpenModelExtractor, small_talk
-from .store import Store
+from .store import Store, says_any
 
 DEFAULT_DB = "soloyolo.db"
 
@@ -78,6 +79,8 @@ def extract(store: Store, kind: str, window: int, only: int | None = None, top: 
         stats.setdefault(k, 0)
     failed = 0
     people = {p["id"]: p for p in store.people()}
+    # A muted chat with words to catch is still read, but only its messages that say one (spike/store.py).
+    catch = store.mute_keywords()
     if only:
         ids = [only]
     else:
@@ -86,22 +89,34 @@ def extract(store: Store, kind: str, window: int, only: int | None = None, top: 
         else:
             ids = store.changed_ids() if changed else store.person_ids()
         muted = store.muted()  # never sent for extraction; `mute --undo` to read it again
-        ids = [i for i in ids if i in people and people[i]["count"] >= min_messages and i not in muted]
+        ids = [i for i in ids if i in people and people[i]["count"] >= min_messages and (i not in muted or i in catch)]
         if top:
             ids = sorted(ids, key=lambda i: -people[i]["score"])[:top]
     since = time.time() - days * 86400
+    stop = os.environ.get("SOLOYOLO_STOP")  # the app's Stop (spike/setup.py): this file means read no more chats
     for pid in ids:
+        if stop and os.path.exists(stop):
+            print("stopped: you asked to stop; the chats not read yet wait for the next pass")
+            break
         newest = store.newest_id(pid)  # what this read covers, even what it can't send (older than the window)
         takes_prior = _takes_prior(ex)
         # A model re-reading a chat sees what it found last time, so the list doesn't flicker
         # (spike/reconcile.py). The heuristic gives the same answer every time and just replaces.
-        prior = store.items(pid) if takes_prior else []
+        prior = store.items(pid, hand=False) if takes_prior else []  # items you added by hand are kept as they are
+        words = catch.get(pid)
+        held = []
+        if words:  # muted: what was found before in messages without a word stays stored, and isn't sent
+            stored = store.items(pid, hand=False)
+            held = [c for c in stored if not says_any(c.get("source_text"), words)]
+            prior = [c for c in prior if says_any(c.get("source_text"), words)]
         last = store.last_read(pid) if context is not None and takes_prior else None
         if last is not None:
             keep = [c["source_message_id"] for c in prior if c["status"] == "open"]
             thread = [dict(r) for r in store.thread_since(pid, last, context, limit=window, since=since, keep=keep)]
         else:
             thread = [dict(r) for r in store.thread(pid, limit=window, since=since)]
+        if words:  # never sent: a muted chat's messages that don't say one of your words
+            thread = [r for r in thread if says_any(r["text"], words)]
         if not thread:
             store.mark_read(pid, newest)  # all older than the window: nothing to read, and not "changed" again
             continue
@@ -123,6 +138,10 @@ def extract(store: Store, kind: str, window: int, only: int | None = None, top: 
             print(f"person {pid}: failed, kept previous results ({str(err)[:160]})", file=sys.stderr)
             continue
         m = reconcile.merge(prior, result, store.decided_by_you(pid))
+        if words:  # only items from messages with a word; the earlier ones held back are kept as they were
+            said = {r["id"] for r in thread} | {c["source_message_id"] for c in prior}
+            m.items = [c for c in m.items if c["source_message_id"] in said]
+            m.items += [{k: c.get(k) for k in reconcile.ROW} for c in held]
         for old, new in m.rekeys:
             store.rekey(pid, old, new)
         # The newest id at the start, not the newest sent: a message history sync stored with an old date (out
@@ -162,6 +181,8 @@ def watch(store: Store, a) -> int:
             print(f"[{stamp}] read {stats['read']} chats, {stats['messages']} messages, ~{stats['chars'] // 4} tokens"
                   f" of chat; {stats['small_talk']} only small talk; {stats['moving']} still moving")
             close_with_sms(store)
+            if getattr(a, "settled", False) or repeats.enabled():
+                close_with_settled(store)
             for c in store.open_items():
                 key = (c["person_id"], c["source_message_id"], c["owner"])
                 if key not in seen:
@@ -181,6 +202,12 @@ def watch(store: Store, a) -> int:
 def close_with_sms(store: Store) -> None:
     for item, pay in sms.match(store):
         print(f"closed: {item['name']}: {item['action']}  <- {sms.describe(pay)}")
+
+
+def close_with_settled(store: Store) -> None:
+    """Suggest only: an open item that repeats one this person closed lately (spike/settled.py)."""
+    for new, _old, said in repeats.run(store):
+        print(f"maybe answered: {new['name']}: {new['action']}  ({said})")
 
 
 def show(store: Store) -> None:
@@ -272,6 +299,9 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--person", type=int, help="only this person's items")
     c.add_argument("--other-chats", action="store_true",
                    help="also look in your other 1:1 chats (off by default: on real data its guesses were wrong)")
+    c.add_argument("--settled", action="store_true",
+                   help="also suggest closing an open item that repeats one this person closed in the last 14 days "
+                        "(offline word match, untuned; off by default)")
 
     e = sub.add_parser("extract", help="find promises and asks in each thread")
     e.add_argument("--extractor", choices=EXTRACTORS, default="heuristic",
@@ -302,6 +332,7 @@ def main(argv: list[str] | None = None) -> int:
                          "for context (default %(default)s)")
     wt.add_argument("--full", action="store_true", help="send the whole window every time, as before --context")
     wt.add_argument("--once", action="store_true", help="one pass, then exit")
+    wt.add_argument("--settled", action="store_true", help="after each pass, run close --settled (or set SOLOYOLO_SETTLED=1)")
 
     sub.add_parser("show", help="print people and what each side owes")
     sub.add_parser("today", help="the 1-3 things that matter now; quiet items are assumed done (spike/nudge.py)")
@@ -401,6 +432,8 @@ def main(argv: list[str] | None = None) -> int:
             close_with_sms(store)
         elif a.cmd == "close":
             close_with_sms(store)
+            if a.settled or repeats.enabled():
+                close_with_settled(store)
             if a.extractor:
                 for item, line, reason in closure.run(store, EXTRACTORS[a.extractor](), a.person,
                                                       other_chats=a.other_chats):

@@ -11,7 +11,7 @@ import * as connection from './connection'
 import { demo } from './demo'
 import { NotFound } from './errors'
 import type { ReasonKey } from './reasons'
-import type { Item, Mark, PhoneCode } from './types'
+import type { Item, Mark, Note, PhoneCode } from './types'
 
 const here = typeof window !== 'undefined' && window.location?.origin?.startsWith('http') ? window.location.origin : null
 const FALLBACK = (process.env.EXPO_PUBLIC_SOLOYOLO_URL ?? here ?? 'http://127.0.0.1:8765').replace(/\/$/, '')
@@ -135,16 +135,42 @@ export async function mark(c: Item, state: Mark, reason?: ReasonKey, days = 3): 
     if (reason) body.reason = reason
     await post('/api/mark', body)
   } else {
-    await demo.mark(c, reason === 'off_chat' ? 'done' : state)
+    await demo.mark(c, reason === 'off_chat' ? 'done' : state, days)
   }
   version++
   emit()
 }
 
-export async function mute(personId: number, on: boolean): Promise<void> {
+export class AlreadyTracked extends Error {}
+
+/** Track a message the reader missed, as a promise (or an ask). `owner`: who has to act. Throws AlreadyTracked when that
+ *  message already holds an item for that side. */
+export async function track(personId: number, messageId: number, owner: Item['owner'], action: string, kind: Item['kind'] = 'promise'): Promise<Item> {
   await ready
-  if (mode === 'live') await post('/api/mute', { person_id: personId, mute: on })
-  else await demo.mute(personId, on)
+  let item: Item
+  try {
+    item = mode === 'live'
+      ? await post<Item>('/api/item', { person_id: personId, source_message_id: messageId, owner, action, kind })
+      : await demo.track(personId, messageId, owner, action, kind)
+  } catch (e) {
+    throw (e as Error).message === 'already tracked' ? new AlreadyTracked() : e
+  }
+  version++
+  emit()
+  return item
+}
+
+/** Save your private note on a person; empty text clears it. Doesn't reload the screens: the note field holds the text. */
+export async function saveNote(personId: number, text: string, expiresAt: number | null = null): Promise<Note> {
+  await ready
+  if (mode !== 'live') return demo.note(personId, text, expiresAt)
+  return post<Note>('/api/note', { person_id: personId, text, ...(expiresAt ? { expires_at: expiresAt } : {}) })
+}
+
+export async function mute(personId: number, on: boolean, keywords?: string[]): Promise<void> {
+  await ready
+  if (mode === 'live') await post('/api/mute', keywords?.length ? { person_id: personId, mute: on, keywords } : { person_id: personId, mute: on })
+  else await demo.mute(personId, on, keywords)
   version++
   emit()
 }
@@ -156,6 +182,18 @@ export async function decideMerge(a: number, b: number, same: boolean): Promise<
   version++
   emit()
   return id
+}
+
+/** "Same person as...": join two people you picked yourself (not a suggested pair). Returns the merge's id, for
+ *  `undoMerge`, and the person both chats now belong to. */
+export async function mergeWith(a: number, b: number): Promise<{ logId: number; kept: number }> {
+  await ready
+  const out = mode === 'live'
+    ? await post<{ log_id: number; kept: number }>('/api/merge', { a, b, same: true, picked: true }).then((r) => ({ logId: r.log_id, kept: r.kept }))
+    : await demo.mergeWith(a, b)
+  version++
+  emit()
+  return out
 }
 
 export async function undoMerge(logId: number): Promise<void> {
@@ -193,6 +231,15 @@ export async function setupAct(what: 'whatsapp' | 'sync' | 'import' | 'read' | '
   await ready
   if (mode === 'live') await post(`/api/setup/${what}`, body)
   else demo.setup(what, body)
+  version++
+  emit()
+}
+
+/** Stop the read pass after the chat it's reading now. What it read so far stays. */
+export async function stopRead(): Promise<void> {
+  await ready
+  if (mode === 'live') await post('/api/read/stop', {})
+  else demo.stopRead()
   version++
   emit()
 }

@@ -27,7 +27,6 @@ export const useToast = () => useContext(Ctx)
 /** The orb in the toast's leading slot: the size that keeps the toast about as tall as a line of text. */
 const SLOT = 'sm' as const
 
-
 // It springs up into place, moving and growing but never fading in: on an Android with animations off a layout
 // animation can stop at its first frame, and a toast that starts transparent would never show. Leaving may fade.
 const arrive = (distance: number, settle: Theme['spring']['settle']) => (values: EntryAnimationsValues) => {
@@ -61,6 +60,7 @@ export function ToastProvider({ children, offset = layout.toastOffset }: { child
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const fallback = useRef<ReturnType<typeof setTimeout> | null>(null)
   const landed = useRef<number | null>(null)
+  const seq = useRef(0) // toast ids: two shows in one millisecond still get their own
   const land = useCallback((id: number, flew: boolean) => {
     if (landed.current === id) return // the flight and its fallback both report: only the first counts
     landed.current = id
@@ -71,7 +71,7 @@ export function ToastProvider({ children, offset = layout.toastOffset }: { child
   const show = useCallback((text: string, undo?: () => unknown, opts?: ShowOptions) => {
     if (timer.current) clearTimeout(timer.current)
     if (fallback.current) clearTimeout(fallback.current)
-    const id = Date.now()
+    const id = ++seq.current
     const from = opts?.from
     setToast({ text, undo, id, from })
     setSlotAt(null)
@@ -115,7 +115,11 @@ export function ToastProvider({ children, offset = layout.toastOffset }: { child
             </View>
           ) : label}
           {toast.undo && (
-            <Press accessibilityRole="button" hitSlop={10} onPress={() => { const u = toast.undo!; setToast(null); u() }}>
+            <Press accessibilityRole="button" hitSlop={t.space.md} onPress={() => {
+              // an Undo pressed before the avatar lands: no Success buzz after it from the landing's fallback
+              if (fallback.current) clearTimeout(fallback.current)
+              const u = toast.undo!; setToast(null); u()
+            }}>
               <Text variant="bodyStrong" style={{ color: t.color.accent }}>Undo</Text>
             </Press>
           )}

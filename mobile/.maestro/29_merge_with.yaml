@@ -1,0 +1,56 @@
+# "Same person as…" on a person's page: search for the other chat, look at both, back out once, then merge and Undo.
+appId: dev.soloyolo.app
+name: Same person as
+tags: [person, merges]
+---
+- runFlow: common/launch_demo.yaml
+- tapOn:
+    id: "tab-people"
+- tapOn: "Kabir Anand"
+- extendedWaitUntil:
+    visible: "Promises"
+    timeout: 10000
+- tapOn: "About"
+- scrollUntilVisible:
+    element: "Same person as.*"
+    direction: DOWN
+    timeout: 8000
+    centerElement: true
+- takeScreenshot: 29_menu_row
+- tapOn: "Same person as.*"
+- extendedWaitUntil:
+    visible: "Pick the other chat"
+    timeout: 8000
+- takeScreenshot: 29_picker
+- tapOn: "Search"
+- inputText: "kabir"
+- hideKeyboard
+- assertNotVisible: "Ma"
+- tapOn: "Kabir trek"
+- extendedWaitUntil:
+    visible: "Different people"
+    timeout: 5000
+- assertVisible: "Kabir Anand"
+- assertVisible: "Kabir trek"
+- takeScreenshot: 29_confirm
+# Different people goes back to the list; nothing is saved
+- tapOn: "Different people"
+- extendedWaitUntil:
+    visible: "Pick the other chat"
+    timeout: 5000
+- tapOn: "Kabir trek"
+- extendedWaitUntil:
+    visible: "Different people"
+    timeout: 5000
+- tapOn: "Same person"
+- extendedWaitUntil:   # lands on the person both chats now belong to
+    visible: "Promises"
+    timeout: 8000
+- assertVisible: "Kabir Anand"
+- takeScreenshot: 29_merged
+- runFlow:   # the toast's Undo, shown for 4.5 s; a slow emulator can miss it
+    when:
+      visible: "Undo"
+    commands:
+      - tapOn: "Undo"
+      - takeScreenshot: 29_undone

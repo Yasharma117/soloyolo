@@ -1,4 +1,4 @@
-import { ChipGroup, InlineError, PageTitle, PromiseRow, RowSkeleton, SectionLabel, Text, TopBar, Wash, statusOf, useScrollChrome, useTheme, type ChipOption } from '@soloyolo/design-system'
+import { ChipGroup, EmptyState, InlineError, PageTitle, PromiseRow, RowSkeleton, SectionLabel, Text, TopBar, Wash, statusOf, useScrollChrome, useTheme, type ChipOption } from '@soloyolo/design-system'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { View } from 'react-native'
@@ -41,11 +41,13 @@ export default function All() {
   const live = shown.filter((x) => x.live)
   const quiet = shown.filter((x) => !x.live)
   const open = (it: Item) => router.push({ pathname: '/person/[id]', params: { id: String(it.person_id), focus: String(it.source_message_id) } })
-  const row = (it: Item) => {
+  const row = (it: Item, i: number, group: Item[]) => {
     const st = statusOf(it)
     return (
       <Animated.View key={`${keyOf(it)}:${st}`} {...gap}>
-      <PromiseRow item={it} state={st} onPress={() => open(it)} onSettle={() => marks.done(it)}
+      <PromiseRow item={it} state={st} divider={i < group.length - 1} onPress={() => open(it)} onSettle={() => marks.done(it)}
+                  onShowSettled={it.suggestion_item ? () => router.push({ pathname: '/person/[id]', params: { id: String(it.person_id), focus: String(it.suggestion_item) } }) : undefined}
+                  onStillOpen={it.suggestion_item ? () => marks.keep(it) : undefined}
                   trailing={st === 'quiet' ? { label: 'Still on', icon: 'refresh', tone: 'later', onAction: () => marks.keep(it) }
                     : { label: 'Done', icon: 'checkmark', tone: 'success', onAction: () => marks.done(it) }}
                   leading={{ label: 'Not needed', icon: 'close', tone: 'neutralAction', onAction: () => marks.dismiss(it) }} />
@@ -56,18 +58,24 @@ export default function All() {
     <View style={{ flex: 1, backgroundColor: t.color.background }}>
     <Animated.ScrollView showsVerticalScrollIndicator={false} onScroll={chrome.onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: t.layout.tabBarClearance }}>
       <Wash />
-      <PageTitle title="All open" subtitle="Everything still open. Quiet ones are assumed done; swipe one left if it isn’t." />
-      {error ? <InlineError title="We couldn’t load your promises." body={failBody(preview ? 'live' : mode)} onRetry={refresh} /> : null}
+      <PageTitle title="All open" subtitle="Everything still open. Quiet ones are assumed done. Swipe one left if it isn’t." />
+      {error ? <View style={{ marginTop: t.space.md }}><InlineError title="Couldn’t load your promises." body={failBody(preview ? 'live' : mode)} onRetry={refresh} /></View> : null}
       {every.length ? <View style={{ marginTop: t.space.md }}><ChipGroup scroll label="Show" options={options} value={filter} onChange={setFilter} /></View> : null}
-      {loading && !data && !error ? <View style={{ paddingTop: t.space.lg }}>{[0, 1, 2, 3, 4].map((i) => <RowSkeleton key={i} />)}</View> : null}
-      {data ? <>
+      {loading && !data && !error ? <View style={{ paddingTop: t.layout.sectionGap }}>{[0, 1, 2, 3, 4].map((i) => <RowSkeleton key={i} />)}</View> : null}
+      {data && !every.length ? (
+        // no section labels over an empty list, so the empty state keeps a section's distance from the title
+        <View style={{ paddingTop: t.layout.sectionGap }}>
+          <EmptyState title="Nothing is open." body="Promises show up here once soloyolo finds them in your chats." />
+        </View>
+      ) : null}
+      {data && every.length ? <>
       <SectionLabel>{`On today · ${live.length}`}</SectionLabel>
-      {live.length ? live.map(row) : <Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.space.xl }}>Nothing.</Text>}
+      {live.length ? live.map(row) : <Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.layout.gutter }}>None of these are on today.</Text>}
       <Animated.View layout={gap.layout}><SectionLabel>{`Quiet · ${quiet.length}`}</SectionLabel></Animated.View>
-      {quiet.length ? quiet.map(row) : <Animated.View layout={gap.layout}><Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.space.xl }}>Nothing.</Text></Animated.View>}
+      {quiet.length ? quiet.map(row) : <Animated.View layout={gap.layout}><Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.layout.gutter }}>None of these have gone quiet.</Text></Animated.View>}
       </> : null}
     </Animated.ScrollView>
-    <TopBar y={chrome.y} title="All open" at={70} />
+    <TopBar y={chrome.y} title="All open" at={t.space.md + t.type.title.lineHeight} /* where PageTitle's title ends */ />
     </View>
   )
 }
