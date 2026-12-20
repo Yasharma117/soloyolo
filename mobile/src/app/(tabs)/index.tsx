@@ -37,12 +37,15 @@ export default function Today() {
   const [seen, setSeen] = useState<string[]>([])
   const deck = quiet.filter((x) => !x.suggestion && !seen.includes(keyOf(x)))
   const next = (it: Item) => setSeen((s) => [...s, keyOf(it)])
-  // "It's done" crosses the promise off on its card (CheckInCard `crossed`), then the next one steps up
-  const [crossing, setCrossing] = useState<string | null>(null)
+  // "It's done" crosses the promise off on its card (CheckInCard `crossed`), then the next one steps up. The card
+  // being crossed off stays in front while its line is drawn: once marked done it is no longer quiet, so the list
+  // drops it as soon as the data refreshes, and the deck would skip ahead mid-stroke.
+  const [crossing, setCrossing] = useState<Item | null>(null)
+  const front = crossing ?? deck[0]
   const crossOff = (it: Item) => {
     if (crossing) return
+    setCrossing(it)
     void marks.done(it)
-    setCrossing(keyOf(it))
   }
   const crossed = (it: Item) => { next(it); setCrossing(null) }
   // "Still on" makes a quiet promise live, so it joins Today's list above the deck. Shown there at once, it pushed the
@@ -95,12 +98,13 @@ export default function Today() {
           : <EmptyState title="Nothing you said you’d do needs you today." body="Older things are assumed done, unless someone chases you about them." />
       ) : null}
       {n ? <Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.space.xl }}>Swipe left when it’s done, right if it’s not needed. Hold a card for more.</Text> : null}
-      {deck.length && s.data ? (
+      {front && s.data ? (
         <>
-          <SectionLabel>{`Still on? · ${deck.length}`}</SectionLabel>
-          <CheckInCard item={deck[0]!} waiting={deck.length - 1} onSkip={() => next(deck[0]!)} crossed={crossing === keyOf(deck[0]!)} onCrossed={() => crossed(deck[0]!)}
-                       yes={{ label: 'Still on', onPress: () => { const it = deck[0]!; setKept((k) => [...k, keyOf(it)]); void marks.keep(it); next(it) } }}
-                       no={{ label: 'It’s done', onPress: () => crossOff(deck[0]!) }} />
+          <SectionLabel>{`Still on? · ${crossing && !deck.some((x) => keyOf(x) === keyOf(crossing)) ? deck.length + 1 : deck.length}`}</SectionLabel>
+          <CheckInCard item={front} waiting={deck.filter((x) => keyOf(x) !== keyOf(front)).length} onSkip={() => next(front)}
+                       crossed={!!crossing} onCrossed={() => crossed(front)}
+                       yes={{ label: 'Still on', onPress: () => { setKept((k) => [...k, keyOf(front)]); void marks.keep(front); next(front) } }}
+                       no={{ label: 'It’s done', onPress: () => crossOff(front) }} />
         </>
       ) : null}
       {insight && s.data ? <View style={{ marginTop: t.layout.sectionGap }}><InsightCard {...insight} /></View> : null}
