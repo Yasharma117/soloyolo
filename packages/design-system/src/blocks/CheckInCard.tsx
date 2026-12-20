@@ -46,10 +46,10 @@ export type CheckInAction = { label: string; onPress: () => void }
 export function CheckInCard({ item, waiting = 0, yes, no, onSkip, crossed, onCrossed }: {
   item: PromiseItem
   /** Just answered "It's done": a pen line crosses the question off, line by line, left to right, over
-   *  `motion.slow`, so you see it go as done rather than just vanish. Drawn as its own line, because Android draws no
+   *  `motion.crossOff`, so you see it go as done rather than just vanish. Drawn as its own line, because Android draws no
    *  strike-through on text here. With reduced motion the line is simply there. */
   crossed?: boolean
-  /** Called once the line is drawn and has held a beat (`motion.base`): the time to bring the next card. */
+  /** Called once the line is drawn and has held for `motion.slow`: the time to bring the next card. */
   onCrossed?: () => void
   /** How many more are behind this one: draws up to two cards in the stack. */
   waiting?: number
@@ -197,14 +197,14 @@ function Front({ children, style, enter, onSkip }: {
   )
 }
 
-/** The pen line crossing the question off: one stroke per line of text, drawn in reading order across `motion.slow`. */
+/** The pen line crossing the question off: one stroke per line of text, drawn in reading order across `motion.crossOff`. */
 function Strike({ lines, onDone }: { lines: TextLayoutLine[]; onDone?: () => void }) {
   const t = useTheme()
   const reduced = useReducedMotion()
   const total = lines.reduce((n, l) => n + l.width, 0)
   const done = useRef(onDone)
   useEffect(() => { done.current = onDone }, [onDone])
-  const beat = t.motion.base
+  const beat = t.motion.slow
   // after the last line is drawn, a beat to see it; with nothing to draw (or reduced motion), just the beat
   const finish = useCallback(() => { setTimeout(() => done.current?.(), beat) }, [beat])
   useEffect(() => { if (reduced || !total) finish() }, [reduced, total, finish])
@@ -212,8 +212,8 @@ function Strike({ lines, onDone }: { lines: TextLayoutLine[]; onDone?: () => voi
   return (
     <>
       {lines.map((l, i) => {
-        const at = total ? (start / total) * t.motion.slow : 0
-        const span = total ? (l.width / total) * t.motion.slow : 0
+        const at = total ? (start / total) * t.motion.crossOff : 0
+        const span = total ? (l.width / total) * t.motion.crossOff : 0
         start += l.width
         return <StrikeLine key={i} line={l} delay={at} duration={span} reduced={reduced} onDrawn={i === lines.length - 1 ? finish : undefined} />
       })}
