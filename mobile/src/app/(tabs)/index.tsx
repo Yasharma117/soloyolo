@@ -37,13 +37,13 @@ export default function Today() {
   const [seen, setSeen] = useState<string[]>([])
   const deck = quiet.filter((x) => !x.suggestion && !seen.includes(keyOf(x)))
   const next = (it: Item) => setSeen((s) => [...s, keyOf(it)])
-  // "It's done" crosses the promise off on its card for `motion.slow` before the next one steps up
+  // "It's done" crosses the promise off on its card (CheckInCard `crossed`), then the next one steps up
   const [crossing, setCrossing] = useState<string | null>(null)
   const crossOff = (it: Item) => {
     if (crossing) return
     void marks.done(it)
     setCrossing(keyOf(it))
-    setTimeout(() => { next(it); setCrossing(null) }, t.motion.slow)
+    setTimeout(() => { next(it); setCrossing(null) }, t.motion.slow + t.motion.base) // the line drawn, then a beat to see it
   }
   // "Still on" makes a quiet promise live, so it joins Today's list above the deck. Shown there at once, it pushed the
   // deck a card's height down mid-tap and the next tap landed on another card. It joins once the deck is through.
