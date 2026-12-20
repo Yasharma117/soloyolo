@@ -43,8 +43,8 @@ export default function Today() {
     if (crossing) return
     void marks.done(it)
     setCrossing(keyOf(it))
-    setTimeout(() => { next(it); setCrossing(null) }, t.motion.slow + t.motion.base) // the line drawn, then a beat to see it
   }
+  const crossed = (it: Item) => { next(it); setCrossing(null) }
   // "Still on" makes a quiet promise live, so it joins Today's list above the deck. Shown there at once, it pushed the
   // deck a card's height down mid-tap and the next tap landed on another card. It joins once the deck is through.
   const [kept, setKept] = useState<string[]>([])
@@ -98,7 +98,7 @@ export default function Today() {
       {deck.length && s.data ? (
         <>
           <SectionLabel>{`Still on? · ${deck.length}`}</SectionLabel>
-          <CheckInCard item={deck[0]!} waiting={deck.length - 1} onSkip={() => next(deck[0]!)} crossed={crossing === keyOf(deck[0]!)}
+          <CheckInCard item={deck[0]!} waiting={deck.length - 1} onSkip={() => next(deck[0]!)} crossed={crossing === keyOf(deck[0]!)} onCrossed={() => crossed(deck[0]!)}
                        yes={{ label: 'Still on', onPress: () => { const it = deck[0]!; setKept((k) => [...k, keyOf(it)]); void marks.keep(it); next(it) } }}
                        no={{ label: 'It’s done', onPress: () => crossOff(deck[0]!) }} />
         </>
