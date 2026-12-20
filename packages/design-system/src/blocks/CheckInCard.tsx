@@ -96,7 +96,6 @@ export function CheckInCard({ item, waiting = 0, yes, no, onSkip, crossed, onCro
             </Text>
             {crossed ? <Strike lines={strikeLines(lines)} onDone={onCrossed} /> : null}
           </View>
-          <Text variant="caption" tone="secondary">{`DEBUG ${JSON.stringify(lines.map((l) => [Math.round(l.x), Math.round(l.y), Math.round(l.width), l.text]))}`}</Text>
           {item.source_text ? (
             <Text variant="small" tone="tertiary" align="center" numberOfLines={2}>“{item.source_text}”</Text>
           ) : null}
