@@ -67,7 +67,6 @@ export function CheckInCard({ item, waiting = 0, yes, no, onSkip, crossed, onCro
   const peek = t.space.md // how far each card behind shows below the one in front, and how much narrower it is per side
   const reduced = useReducedMotion()
   const [lines, setLines] = useState<TextLayoutLine[]>([])
-  const [box, setBox] = useState({ width: 0, height: 0 })
   // "Is Arjun still going to send Arjun the link" says the name twice: the question already has it
   const action = item.owner === 'me' ? lower(item.action) : withoutName(lower(item.action), item.name)
   return (
@@ -90,13 +89,12 @@ export function CheckInCard({ item, waiting = 0, yes, no, onSkip, crossed, onCro
         </View>
         <View style={{ alignItems: 'center', gap: t.space.sm }}>
           <View>
-            <Text variant="heading" align="center" tone={crossed ? 'tertiary' : 'primary'} onTextLayout={(e) => setLines(e.nativeEvent.lines)}
-                  onLayout={(e) => setBox({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
+            <Text variant="heading" align="center" tone={crossed ? 'tertiary' : 'primary'} onTextLayout={(e) => setLines(e.nativeEvent.lines)}>
               {item.owner === 'me' ? 'Are you still going to ' : `Is ${first} still going to `}
               <Text variant="heading" tone={crossed ? 'success' : 'accent'}>{action}</Text>
               ?
             </Text>
-            {crossed ? <Strike lines={strikeLines(lines, box, t.type.heading.lineHeight)} onDone={onCrossed} /> : null}
+            {crossed ? <Strike lines={strikeLines(lines)} onDone={onCrossed} /> : null}
           </View>
           {item.source_text ? (
             <Text variant="small" tone="tertiary" align="center" numberOfLines={2}>“{item.source_text}”</Text>
@@ -202,19 +200,20 @@ function Front({ children, style, enter, onSkip }: {
 type Stroke = { x: number; y: number; width: number }
 
 /**
- * Where each stroke goes: one per line of the question. The count comes from the block's height, since on Android
- * `onTextLayout` can report fewer lines than are drawn (seen on the CI emulator). Where it reports them all, each
- * stroke takes its line's own width; otherwise strokes span the block, inset like centred text.
+ * Where each stroke goes: one per line of the question, from its leftmost to its rightmost glyph. On Android
+ * `onTextLayout` reports a line in pieces, one per styled run ("Are you still going to " and "send" apart), so the
+ * pieces that share a line are joined.
  */
-function strikeLines(lines: TextLayoutLine[], box: { width: number; height: number }, pitch: number): Stroke[] {
-  if (!box.width) return lines.map((l) => ({ x: l.x, y: l.y, width: l.width }))
-  const n = Math.max(1, Math.round(box.height / pitch))
-  const exact = lines.length === n
-  return Array.from({ length: n }, (_, i) => {
-    const l = exact ? lines[i]! : null
-    const width = l ? l.width : box.width * 0.86
-    return { x: l ? l.x : (box.width - width) / 2, y: i * pitch, width }
-  })
+function strikeLines(lines: TextLayoutLine[]): Stroke[] {
+  const rows = new Map<number, { x: number; end: number; y: number }>()
+  for (const l of lines) {
+    if (!l.width) continue
+    const key = Math.round(l.y)
+    const row = rows.get(key)
+    if (row) { row.x = Math.min(row.x, l.x); row.end = Math.max(row.end, l.x + l.width) }
+    else rows.set(key, { x: l.x, end: l.x + l.width, y: l.y })
+  }
+  return [...rows.values()].sort((p, q) => p.y - q.y).map((r) => ({ x: r.x, y: r.y, width: r.end - r.x }))
 }
 
 /** The pen line crossing the question off: one stroke per line of text, drawn in reading order across `motion.crossOff`. */
