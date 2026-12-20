@@ -226,7 +226,8 @@ export const shadow = {
 } as const
 
 /** Durations in ms. Nothing that answers a touch runs past `slow` (400); the named exceptions are idle loops on
- *  screens that are waiting and `cleared`, the one celebration (Today emptied by your own hand). */
+ *  screens that are waiting, `crossOff` (a pen line, read as it is drawn) and `cleared`, the one celebration
+ *  (Today emptied by your own hand). */
 export const motion = {
   press: 100, // a press going in
   fast: 160, // small things: a toast leaving, a chip, an icon swap
@@ -241,6 +242,7 @@ export const motion = {
   pulse: 1600, // one ring of the import stage that is working
   toast: 3000, // a toast with nothing to undo stays this long
   toastUndo: 5000, // a toast with Undo stays longer, so there is time to press it
+  crossOff: 600, // the pen line crossing a check-in off, across all its lines; then it holds for `slow`
   cleared: 1400, // Today emptied by your own hand: the warm bloom behind the greeting rises and settles
 } as const
 
