@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, View } from 'react-native'
+import { View } from 'react-native'
+import { Press } from '../../motion'
 import { useTheme } from '../../theme'
 import { Icon } from '../Icon/Icon'
 import { Text } from '../Text/Text'
@@ -23,33 +24,38 @@ export function OptionList<T extends string>({ options, value, onChange, label }
   options: Option<T>[]; value: T; onChange: (v: T) => void; label: string
 }) {
   const t = useTheme()
+  const radio = t.size.radio
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label}
-          style={{ backgroundColor: t.color.surface, borderRadius: t.radius.xl, borderWidth: StyleSheet.hairlineWidth, borderColor: t.color.border, overflow: 'hidden' }}>
+          style={{ backgroundColor: t.color.surface, borderRadius: t.radius.xl, borderWidth: t.stroke.hairline, borderColor: t.color.border, overflow: 'hidden' }}>
       {options.map((o, i) => {
         const on = o.value === value
         return (
-          <Pressable key={o.value} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: o.disabled }} disabled={o.disabled}
-                     onPress={() => onChange(o.value)}
-                     style={({ pressed }) => ({
-                       flexDirection: 'row', alignItems: 'flex-start', gap: t.space.md, paddingHorizontal: t.space.lg, paddingVertical: t.space.md,
-                       backgroundColor: pressed ? t.color.surfaceRaised : 'transparent', opacity: o.disabled ? 0.45 : 1,
-                       borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: t.color.border,
-                     })}>
-            <View style={{ width: 20, height: 20, borderRadius: 10, marginTop: 1, alignItems: 'center', justifyContent: 'center',
-                           backgroundColor: on ? t.color.inverse : 'transparent', borderWidth: on ? 0 : 1.5, borderColor: t.color.border }}>
-              {on ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: t.color.onInverse }} /> : null}
+          <Press key={o.value} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: o.disabled }} disabled={o.disabled}
+                 onPress={() => onChange(o.value)} pressScale={1} pressedStyle={{ backgroundColor: t.color.surfaceRaised }}
+                 style={{ flexDirection: 'row', alignItems: 'flex-start', gap: t.space.md, paddingHorizontal: t.space.lg, paddingVertical: t.layout.rowPaddingY,
+                          opacity: o.disabled ? t.opacity.disabled : 1, borderTopWidth: i ? t.stroke.hairline : 0, borderTopColor: t.color.border }}>
+            {/* the radio sits on the label's first line, centred on it */}
+            <View style={{ height: t.type.bodyStrong.lineHeight, justifyContent: 'center' }}>
+              <View style={{ width: radio, height: radio, borderRadius: t.radius.pill, alignItems: 'center', justifyContent: 'center',
+                             backgroundColor: on ? t.color.inverse : 'transparent', borderWidth: on ? 0 : t.stroke.thick, borderColor: t.color.border }}>
+                {on ? <View style={{ width: t.size.dot.md, height: t.size.dot.md, borderRadius: t.radius.pill, backgroundColor: t.color.onInverse }} /> : null}
+              </View>
             </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ flex: 1, gap: t.layout.tight }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.xs }}>
                 <Text variant="bodyStrong" style={{ flexShrink: 1 }}>{o.label}</Text>
                 {o.suggested ? <Icon name="sparkles" size="xs" tone="accent" /> : null}
               </View>
               {o.description ? <Text variant="small" tone="tertiary">{o.description}</Text> : null}
               {o.suggested ? <Text variant="small" tone="accent">{o.suggested}</Text> : null}
             </View>
-            {o.trailing ? <Text variant="small" tone="tertiary">{o.trailing}</Text> : null}
-          </Pressable>
+            {o.trailing ? (
+              <View style={{ height: t.type.bodyStrong.lineHeight, justifyContent: 'center' }}>
+                <Text variant="small" tone="tertiary">{o.trailing}</Text>
+              </View>
+            ) : null}
+          </Press>
         )
       })}
     </View>

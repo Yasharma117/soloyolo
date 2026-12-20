@@ -13,22 +13,29 @@ export type TextFieldProps = Pick<TextInputProps, 'value' | 'onChangeText' | 'pl
   error?: string
 }
 
-/** Type a few words or a note. Paper-white on the page, a firm edge while you type. Multiline grows to a note's size. */
+/**
+ * Type a few words or a note. Paper-white on the page, a firm edge while you type. Multiline grows to a note's size.
+ * The label, the typed text and the hint share one left edge.
+ */
 export function TextField({ label, hint, error, multiline, maxLength, value, ...rest }: TextFieldProps) {
   const t = useTheme()
   const [focused, setFocused] = useState(false)
   const edge = error ? t.color.danger : focused ? t.color.textPrimary : t.color.border
+  // Typed text is bodyLarge. A one-line input takes no line height, which shifts its text on iOS.
+  const { fontSize, fontWeight, letterSpacing, lineHeight } = t.type.bodyLarge
+  const inset = t.space.md
   return (
-    <View style={{ gap: t.space.xs + 2 }}>
-      <Text variant="small" tone="secondary" style={{ fontWeight: '600', paddingHorizontal: t.space.xs }}>{label}</Text>
+    <View style={{ gap: t.space.sm }}>
+      <Text variant="smallStrong" tone="secondary" style={{ paddingHorizontal: inset }}>{label}</Text>
       <TextInput value={value} multiline={multiline} maxLength={maxLength} accessibilityLabel={label}
                  placeholderTextColor={t.color.textTertiary} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
                  textAlignVertical={multiline ? 'top' : 'center'} {...rest}
-                 style={{ minHeight: multiline ? 104 : 48, paddingHorizontal: t.space.md + 2, paddingTop: multiline ? t.space.md : 0, paddingBottom: multiline ? t.space.md : 0,
-                          borderRadius: t.radius.lg, borderWidth: focused || error ? 1 : 0.5, borderColor: edge, backgroundColor: t.color.surface,
-                          color: t.color.textPrimary, fontSize: 16, lineHeight: multiline ? 22 : undefined }} />
+                 style={[{ minHeight: multiline ? 104 : t.size.control.md, paddingHorizontal: inset, paddingVertical: multiline ? t.space.md : 0,
+                           borderRadius: t.radius.lg, borderWidth: focused || error ? t.stroke.thin : t.stroke.hairline, borderColor: edge,
+                           backgroundColor: t.color.surface, color: t.color.textPrimary, fontSize, fontWeight, letterSpacing },
+                         multiline && { lineHeight }]} />
       {error || hint || (multiline && maxLength) ? (
-        <View style={{ flexDirection: 'row', gap: t.space.md, paddingHorizontal: t.space.xs }}>
+        <View style={{ flexDirection: 'row', gap: t.space.md, paddingHorizontal: inset }}>
           <Text variant="caption" tone={error ? 'danger' : 'tertiary'} style={{ flex: 1 }}>{error ?? hint ?? ''}</Text>
           {multiline && maxLength ? <Text variant="caption" tone="tertiary">{`${value?.length ?? 0}/${maxLength}`}</Text> : null}
         </View>

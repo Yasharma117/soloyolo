@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { View } from 'react-native'
+import { Press } from '../../motion'
 import { useTheme } from '../../theme'
 import { Text } from '../Text/Text'
 
@@ -11,6 +12,7 @@ export type ListRowProps = {
   children?: ReactNode
   onPress?: () => void
   highlighted?: boolean
+  /** The hairline under the row. Turn it off on the last row of a group that has its own edge. */
   divider?: boolean
 }
 
@@ -18,19 +20,20 @@ export type ListRowProps = {
 export function ListRow({ lead, title, subtitle, trailing, children, onPress, highlighted, divider = true }: ListRowProps) {
   const t = useTheme()
   return (
-    <Pressable onPress={onPress} disabled={!onPress}
-               style={({ pressed }) => ({
-                 flexDirection: 'row', alignItems: 'flex-start', gap: t.space.md, paddingHorizontal: t.space.xl, paddingVertical: t.space.md + 2,
-                 backgroundColor: highlighted ? t.color.accentSoft : pressed ? t.color.surfaceRaised : t.color.background,
-                 borderBottomWidth: divider ? StyleSheet.hairlineWidth : 0, borderBottomColor: t.color.border,
-               })}>
-      {lead ? <View style={{ paddingTop: 1 }}>{lead}</View> : null}
-      <View style={{ flex: 1, gap: 3 }}>
+    <Press onPress={onPress} disabled={!onPress} pressScale={1}
+           pressedStyle={highlighted ? undefined : { backgroundColor: t.color.surfaceRaised }}
+           style={{
+             flexDirection: 'row', alignItems: 'flex-start', gap: t.space.md, paddingHorizontal: t.layout.rowPaddingX, paddingVertical: t.layout.rowPaddingY,
+             backgroundColor: highlighted ? t.color.accentSoft : t.color.background,
+             borderBottomWidth: divider ? t.stroke.hairline : 0, borderBottomColor: t.color.border,
+           }}>
+      {lead}
+      <View style={{ flex: 1, gap: t.layout.tight }}>
         {typeof title === 'string' ? <Text variant="bodyStrong" numberOfLines={1}>{title}</Text> : title}
         {typeof subtitle === 'string' ? <Text variant="small" tone="tertiary">{subtitle}</Text> : subtitle}
         {children}
       </View>
       {trailing}
-    </Pressable>
+    </Press>
   )
 }

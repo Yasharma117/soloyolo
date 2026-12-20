@@ -14,10 +14,10 @@ export function PersonHeader({ name, network, subtitle, actions = [] }: { name: 
   const t = useTheme()
   return (
     <View>
-      <Row gap="lg" padX="xl" style={{ paddingTop: t.space.md + 2, paddingBottom: t.space.lg + 2 }}>
-        <View style={{ flex: 1, gap: t.space.xs + 2 }}>
+      <Row gap="lg" padX="xl" style={{ paddingTop: t.space.lg, paddingBottom: t.space.xl }}>
+        <View style={{ flex: 1, gap: t.layout.tight }}>
           <Text variant="title">{name}</Text>
-          <Row gap="xs">{network ? <NetworkIcon network={network} size="sm" /> : null}<Text variant="body" tone="secondary" style={{ fontSize: 14 }}>{subtitle}</Text></Row>
+          <Row gap="xs">{network ? <NetworkIcon network={network} size="sm" /> : null}<Text variant="body" tone="secondary">{subtitle}</Text></Row>
         </View>
         <Avatar name={name} size="xl" />
       </Row>

@@ -14,8 +14,9 @@ export const ICONS = [
 ] as const
 export type IconName = (typeof ICONS)[number]
 
-type Tone = 'primary' | 'secondary' | 'tertiary' | 'accent' | 'onColor' | 'inverse' | 'success' | 'danger' | 'info'
-const TONE = { primary: 'textPrimary', secondary: 'textSecondary', tertiary: 'textTertiary', accent: 'accentText', onColor: 'onColor', inverse: 'onInverse', success: 'successText', danger: 'dangerText', info: 'infoText' } as const
+type Tone = 'primary' | 'secondary' | 'tertiary' | 'accent' | 'onColor' | 'inverse' | 'onWarm' | 'success' | 'danger' | 'info'
+const TONE = { primary: 'textPrimary', secondary: 'textSecondary', tertiary: 'textTertiary', accent: 'accentText', onColor: 'onColor', inverse: 'onInverse',
+               onWarm: 'onWarm', success: 'successText', danger: 'dangerText', info: 'infoText' } as const
 
 export function Icon({ name, size = 'md', tone = 'secondary' }: { name: IconName; size?: keyof typeof iconSize; tone?: Tone }) {
   const t = useTheme()

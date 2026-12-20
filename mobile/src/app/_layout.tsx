@@ -3,6 +3,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type ErrorBoundaryProps 
 import { StatusBar } from 'expo-status-bar'
 import { ScrollView } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import { AppearanceProvider } from '../lib/appearance'
 import { DeviceFrame } from '../lib/device-frame'
 import { ReasonProvider } from '../lib/reasons'
@@ -50,14 +51,20 @@ export default function Root() {
   )
 }
 
-// If anything throws while rendering, show it instead of a blank screen, with a way to retry.
+// If anything throws while rendering, show it instead of a blank screen, with a way to retry. It replaces the
+// whole root, providers included, so it brings its own safe area and reads the device's theme.
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const t = useTheme()
   return (
-    <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 80, gap: 12 }}>
-      <Text variant="heading">soloyolo hit an error</Text>
-      <Text variant="small" selectable>{error.message}</Text>
-      <Text variant="caption" tone="tertiary" selectable>{(error.stack ?? '').slice(0, 1500)}</Text>
-      <Button label="Try again" variant="primary" onPress={retry} />
-    </ScrollView>
+    <SafeAreaProvider>
+      <SafeAreaView style={{ flex: 1, backgroundColor: t.color.background }}>
+        <ScrollView contentContainerStyle={{ padding: t.space.xxl, gap: t.space.md }}>
+          <Text variant="heading">soloyolo hit an error</Text>
+          <Text variant="small" selectable>{error.message}</Text>
+          <Text variant="caption" tone="tertiary" selectable>{(error.stack ?? '').slice(0, 1500)}</Text>
+          <Button label="Try again" variant="primary" onPress={retry} />
+        </ScrollView>
+      </SafeAreaView>
+    </SafeAreaProvider>
   )
 }

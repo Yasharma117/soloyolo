@@ -13,10 +13,10 @@ export function PersonRow({ name, networks = [], youOwe = 0, theyOwe = 0, last, 
     <ListRow
       lead={<Avatar name={name} size="lg" />}
       onPress={onPress}
-      title={<Row gap="xs"><Text variant="bodyStrong" numberOfLines={1} style={{ fontSize: 16, flexShrink: 1 }}>{name}</Text>{networks.slice(0, 2).map((n) => <NetworkIcon key={n} network={n} />)}</Row>}
+      title={<Row gap="xs"><Text variant="bodyStrong" numberOfLines={1} style={{ flexShrink: 1 }}>{name}</Text>{networks.slice(0, 2).map((n) => <NetworkIcon key={n} network={n} />)}</Row>}
       subtitle={
         <Text variant="small" tone="tertiary">
-          {youOwe ? <Text variant="small" tone="accent" style={{ fontWeight: '600' }}>you owe {youOwe}</Text> : null}
+          {youOwe ? <Text variant="smallStrong" tone="accent">you owe {youOwe}</Text> : null}
           {youOwe && theyOwe ? ' · ' : ''}{theyOwe ? `owes you ${theyOwe}` : ''}{!youOwe && !theyOwe ? 'nothing open' : ''}
         </Text>
       }

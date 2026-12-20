@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native'
+import { View } from 'react-native'
 import { BottomSheet } from '../components/BottomSheet/BottomSheet'
 import { Button } from '../components/Button/Button'
 import { NavList } from '../components/SectionCard/SectionCard'
@@ -27,7 +27,7 @@ export function ReasonSheet<K extends string>({ open, title, subtitle, reasons, 
   return (
     <BottomSheet open={open} onClose={onSkip} title={title} subtitle={subtitle}
                  footer={<Button label="Skip" variant="ghost" onPress={onSkip} />}>
-      <View style={{ backgroundColor: t.color.surface, borderRadius: t.radius.xl, borderWidth: StyleSheet.hairlineWidth,
+      <View style={{ backgroundColor: t.color.surface, borderRadius: t.radius.xl, borderWidth: t.stroke.hairline,
                      borderColor: t.color.border, overflow: 'hidden' }}>
         <NavList rows={reasons.map((r) => ({ icon: r.icon, label: r.label, onPress: () => onPick(r.key) }))} />
       </View>

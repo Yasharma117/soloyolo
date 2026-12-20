@@ -5,6 +5,8 @@
 //   palette  raw scales, named by hue and step. Never used directly by components.
 //   semantic what a color is FOR (background, text, the urgent accent), per theme.
 
+import { StyleSheet } from 'react-native'
+
 export const palette = {
   paper: { 0: '#ffffff', 50: '#f6f4ef', 100: '#ece9e2', 200: '#e6e2d9', 300: '#d9d4c8', 500: '#a8a399', 700: '#6b675e', 900: '#16150f' },
   night: { 0: '#0e0d0b', 50: '#1a1916', 100: '#26241f', 200: '#2c2a25', 300: '#24221d', 500: '#6a665d', 700: '#a19c91', 900: '#f2efe8' },
@@ -19,6 +21,7 @@ export const palette = {
   sky: { 100: '#e1effa', 400: '#7cb8f2', 500: '#2f7fd1', 700: '#1f5f9e', 900: '#122a3d' },
   leafSoft: { 100: '#e2f1e9', 900: '#11261c' },
   white: '#ffffff',
+  black: '#000000',
   shadow: '#2b2310',
 } as const
 
@@ -69,6 +72,7 @@ const light = {
   qrInk: palette.paper[900], // a QR code is dark on white in both themes, or cameras miss it
   qrPaper: palette.white,
   shadow: palette.shadow,
+  deviceInk: palette.black, // the web preview's phone frame: its bezel, island and camera hole
 }
 
 export type ColorTokens = { [K in keyof typeof light]: string }
@@ -120,6 +124,7 @@ const dark: ColorTokens = {
   qrInk: palette.paper[900],
   qrPaper: palette.white,
   shadow: '#000000',
+  deviceInk: palette.black,
 }
 
 export const colors = { light, dark }
@@ -130,10 +135,53 @@ export const orbs: readonly [string, string][] = [
   ['#8fe3a1', '#2fa8a0'], ['#ffc9a8', '#c879ff'], ['#9ad0ff', '#6a5acd'], ['#ffe08a', '#7fd17a'],
 ]
 
-/** 4-point grid. Use the names, not numbers, in components. */
-export const space = { none: 0, xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28, xxxl: 40 } as const
+/** 4-point grid, with 2 only for optical nudges (a hairline gap, text against an icon). Use the names, never
+ *  numbers, and never arithmetic on them (`space.md + 2` is how a layout drifts off the grid; scripts/check.mjs fails it).
+ *  Gaps between siblings come from the parent's `gap`, never from margins on the children. */
+export const space = { none: 0, xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32, huge: 40 } as const
 
-export const radius = { sm: 6, md: 10, lg: 14, xl: 18, card: 28, pill: 999 } as const
+/** Spacing with a job. Screens and blocks read these, so one change moves every screen the same way. */
+export const layout = {
+  gutter: space.xl, // a screen's left and right edge: titles, section labels, cards and row content share it
+  sectionGap: space.xxl, // between two sections of a screen
+  cardPadding: space.xl, // inside a card (Surface card, CheckInCard, InsightCard)
+  cardGap: space.md, // between cards in a list
+  rowPaddingX: space.xl, // list rows run to the edge; their content sits on the gutter
+  rowPaddingY: space.md, // a list row's top and bottom
+  stackGap: space.md, // between the parts inside a card
+  tight: space.xs, // a title and its subtitle
+  tabBarClearance: 128, // room at the end of a tab's scroller, so the last row clears the floating tab bar
+  toastOffset: 72, // a toast sits this far above the bottom inset, over the tab bar
+} as const
+
+/** Radius grows with the object. */
+export const radius = { xs: 2, sm: 6, md: 10, lg: 14, xl: 18, card: 28, pill: 999 } as const
+
+/** Line weights. A hairline separates; 1 draws an outline you should notice (dashed, focus); 2 is a rule with weight. */
+export const stroke = { hairline: StyleSheet.hairlineWidth, thin: 1, thick: 2 } as const
+
+/** Fixed sizes of parts, so a 36 here and a 36 there are the same 36. */
+export const size = {
+  touch: 44, // the smallest thing a finger has to hit (Apple HIG, Material 48dp with hitSlop)
+  control: { sm: 32, md: 44 }, // button heights
+  iconButton: 36,
+  avatar: { xs: 22, sm: 26, md: 34, lg: 40, xl: 76 },
+  topBar: 52, // the bar every screen's title and close button sit in
+  tabBar: 64, // the floating dock
+  tile: 64, // a source's icon tile (ImportProgress)
+  stepMark: 32, // the numbered circle of an onboarding step
+  marker: 24, // a timeline event's circle
+  statusMark: 88, // the big circle on a result screen
+  radio: 20,
+  toggle: { width: 50, height: 30, knob: 26 },
+  dot: { sm: 6, md: 8 }, // status and unread dots
+  badge: 18,
+  grabber: { width: 36, height: 4 },
+  progress: 4, // progress bars and step bars
+} as const
+
+/** Opacity with a meaning. Content never fades for decoration. */
+export const opacity = { disabled: 0.4, muted: 0.3, pressed: 0.85 } as const
 
 export const font = {
   /** The platform's own faces: nothing to download, native on every device. */
@@ -146,35 +194,81 @@ export const font = {
 
 export type TypeVariant = keyof typeof type
 
-/** Type scale: size / line height / weight. Hierarchy comes from size and weight, one step at a time. */
+/** Type scale: size / line height / weight. Hierarchy comes from size and weight, one step at a time. Screens never set
+ *  fontSize, lineHeight or fontWeight; a size that's missing is added here (scripts/check.mjs enforces it). */
 export const type = {
-  display: { fontSize: 50, lineHeight: 54, fontWeight: '500', letterSpacing: -1.2 }, // serif
-  title: { fontSize: 34, lineHeight: 39, fontWeight: '500', letterSpacing: -0.6 }, // serif
+  display: { fontSize: 50, lineHeight: 54, fontWeight: '500', letterSpacing: -1.2 }, // serif: the date on Today
+  title: { fontSize: 34, lineHeight: 39, fontWeight: '500', letterSpacing: -0.6 }, // serif: a screen's title
   headline: { fontSize: 28, lineHeight: 33, fontWeight: '400', letterSpacing: -0.4 }, // serif: the greeting
-  heading: { fontSize: 24, lineHeight: 30, fontWeight: '700', letterSpacing: -0.4 },
-  subheading: { fontSize: 17, lineHeight: 22, fontWeight: '600', letterSpacing: 0 },
+  heading: { fontSize: 24, lineHeight: 30, fontWeight: '700', letterSpacing: -0.4 }, // a person's name, a big number
+  headingSmall: { fontSize: 20, lineHeight: 26, fontWeight: '700', letterSpacing: -0.2 }, // sheet and dialog titles
+  subheading: { fontSize: 17, lineHeight: 22, fontWeight: '600', letterSpacing: 0 }, // a card's or row's title
+  bodyLarge: { fontSize: 17, lineHeight: 22, fontWeight: '400', letterSpacing: 0 }, // menu rows, big tap targets
   body: { fontSize: 15, lineHeight: 21, fontWeight: '400', letterSpacing: 0 },
   bodyStrong: { fontSize: 15, lineHeight: 21, fontWeight: '600', letterSpacing: 0 },
   small: { fontSize: 13, lineHeight: 18, fontWeight: '400', letterSpacing: 0 },
+  smallStrong: { fontSize: 13, lineHeight: 18, fontWeight: '600', letterSpacing: 0 }, // names over a card, chip labels
   caption: { fontSize: 12, lineHeight: 16, fontWeight: '500', letterSpacing: 0 },
+  captionStrong: { fontSize: 12, lineHeight: 16, fontWeight: '600', letterSpacing: 0 }, // chip labels, counts
   label: { fontSize: 11, lineHeight: 14, fontWeight: '600', letterSpacing: 1.2 }, // uppercase section labels
-  sentence: { fontSize: 22, lineHeight: 29, fontWeight: '400', letterSpacing: -0.2 }, // serif
-  sentenceSmall: { fontSize: 17, lineHeight: 22, fontWeight: '400', letterSpacing: -0.1 }, // serif
+  sentence: { fontSize: 22, lineHeight: 29, fontWeight: '400', letterSpacing: -0.2 }, // serif: a promise on a card
+  sentenceSmall: { fontSize: 17, lineHeight: 22, fontWeight: '400', letterSpacing: -0.1 }, // serif: a promise in a row
+  code: { fontSize: 30, lineHeight: 36, fontWeight: '700', letterSpacing: 4 }, // a pairing code read across to another screen
 } as const
 
 /** The variants set in the serif. Everything else is the platform sans. */
 export const serifVariants: readonly TypeVariant[] = ['display', 'title', 'headline', 'sentence', 'sentenceSmall']
 
-
+/** Elevation. Only things that float get a shadow: cards on the paper, the tab bar, menus, toasts. */
 export const shadow = {
   card: { shadowOpacity: 0.08, shadowRadius: 28, shadowOffset: { width: 0, height: 12 }, elevation: 3 }, // Atoms: deep and soft
   floating: { shadowOpacity: 0.12, shadowRadius: 20, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
 } as const
 
+/** Durations in ms. Nothing that answers a touch runs past `slow` (400); the two named exceptions are the Done flight
+ *  (`flight`, about 460 ms with its landing) and idle loops on screens that are waiting. */
 export const motion = {
-  fast: 160, // toasts, presses
-  base: 220, // cards leaving, tabs
+  press: 100, // a press going in
+  fast: 160, // small things: a toast leaving, a chip, an icon swap
+  base: 220, // cards leaving, tabs, a fade between two states
+  move: 250, // rows closing the gap a removed row left (Telegram Android ChatListItemAnimator)
+  flight: 310, // the avatar arcing into the Undo toast after Done
   slow: 400, // sheets
+  stagger: 40, // between items arriving one after another
+  loaderBeat: 450, // one hop of the waiting dots
+} as const
+
+/** Cubic-bezier curves, [x1, y1, x2, y2]. Use with Easing.bezier(...curve.out). */
+export const curve = {
+  out: [0.23, 1, 0.32, 1], // entrances: fast start, long settle (Android EASE_OUT_QUINT)
+  settle: [0.38, 0.7, 0.125, 1], // sheets and cards landing (iOS .spring as a curve)
+  move: [0.199, 0.011, 0.279, 0.91], // a list closing a gap (both Telegram clients)
+  focus: [0.4, 0, 0, 1], // in-place changes: a highlight, the loader dots
+  exit: [0.4, 0, 0.7, 0.2], // leaving: slow start, gone fast
+} as const
+
+/** Springs for Reanimated's withSpring. Physics springs always state mass: 1, because Reanimated defaults to 4.
+ *  The duration-based ones use Reanimated's perceptual duration, which runs about 1.5x longer in real time:
+ *  Telegram's 0.42 s menu is 280 here. Never port Telegram's overdamped mass 3 / 1000 / 500 spring: it crawls. */
+export const spring = {
+  settle: { mass: 1, stiffness: 555, damping: 47.1 }, // no bounce, about 280 ms: sheets, toasts, cards stepping forward
+  press: { mass: 1, stiffness: 440, damping: 42 }, // no bounce, about 320 ms: a press coming back out
+  pop: { mass: 1, stiffness: 440, damping: 24 }, // about 11% overshoot: a threshold crossed, a count arriving. Never on layout
+  menu: { dampingRatio: 0.78, duration: 280 }, // the hold menu opening
+  dismiss: { dampingRatio: 0.92, duration: 233 }, // a sheet flicked away, seeded with the finger's speed
+} as const
+
+/** Scales a press, a pop or a flight lands on. */
+export const scale = { pressed: 0.97, menuFrom: 0.95, dialogFrom: 0.95, toastFrom: 0.96, popFrom: 0.8, popPeak: 1.1, swipeIconFrom: 0.65, swipeIconPeak: 1.1 } as const
+
+/** Gesture thresholds in points (and points per second), shared so every swipe commits at the same place. */
+export const gesture = {
+  swipeCommit: 75, // a row swipe commits here, with one tick
+  deckCommit: 70, // the check-in deck skips a card here
+  deckVelocity: 500,
+  sheetVelocity: 300, // a flick faster than this closes a sheet
+  sheetFraction: 0.1, // or a drag past this much of its height
+  holdMs: 350, // a press becomes a hold
 } as const
 
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 24, xxl: 32 } as const
