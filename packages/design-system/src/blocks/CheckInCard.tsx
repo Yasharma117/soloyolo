@@ -41,8 +41,11 @@ export type CheckInAction = { label: string; onPress: () => void }
  * `gesture.deckCommit` or faster than `gesture.deckVelocity` (one tick at the line) and flies off; short of that it
  * springs back. Skip and both answers still work by tap. A vertical drag stays the screen's scroll.
  */
-export function CheckInCard({ item, waiting = 0, yes, no, onSkip }: {
+export function CheckInCard({ item, waiting = 0, yes, no, onSkip, crossed }: {
   item: PromiseItem
+  /** Just answered "It's done": the promise is crossed off in place for a beat before the next card steps up, so
+   *  you see it go as done rather than just vanish. */
+  crossed?: boolean
   /** How many more are behind this one: draws up to two cards in the stack. */
   waiting?: number
   /** The warm action: "Still on". */
@@ -81,7 +84,7 @@ export function CheckInCard({ item, waiting = 0, yes, no, onSkip }: {
         <View style={{ alignItems: 'center', gap: t.space.sm }}>
           <Text variant="heading" align="center">
             {item.owner === 'me' ? 'Are you still going to ' : `Is ${first} still going to `}
-            <Text variant="heading" tone="accent">{action}</Text>
+            <Text variant="heading" tone={crossed ? 'success' : 'accent'} style={crossed && { textDecorationLine: 'line-through' }}>{action}</Text>
             ?
           </Text>
           {item.source_text ? (

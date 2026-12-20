@@ -35,7 +35,7 @@ tags: [today]
     from: ".*Agreement ka scan bhej dena.*"
     direction: LEFT
 - extendedWaitUntil:   # toast, 4.5 s; a slow emulator can miss it
-    visible: "Marked done"
+    visible: "Kept|Done"
     timeout: 5000
     optional: true
 - takeScreenshot: 02_swipe_left_done
