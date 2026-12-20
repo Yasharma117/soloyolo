@@ -67,6 +67,7 @@ export function CheckInCard({ item, waiting = 0, yes, no, onSkip, crossed, onCro
   const peek = t.space.md // how far each card behind shows below the one in front, and how much narrower it is per side
   const reduced = useReducedMotion()
   const [lines, setLines] = useState<TextLayoutLine[]>([])
+  const [box, setBox] = useState({ width: 0, height: 0 })
   // "Is Arjun still going to send Arjun the link" says the name twice: the question already has it
   const action = item.owner === 'me' ? lower(item.action) : withoutName(lower(item.action), item.name)
   return (
@@ -88,13 +89,13 @@ export function CheckInCard({ item, waiting = 0, yes, no, onSkip, crossed, onCro
           ) : null}
         </View>
         <View style={{ alignItems: 'center', gap: t.space.sm }}>
-          <View>
+          <View onLayout={(e) => setBox({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
             <Text variant="heading" align="center" tone={crossed ? 'tertiary' : 'primary'} onTextLayout={(e) => setLines(e.nativeEvent.lines)}>
               {item.owner === 'me' ? 'Are you still going to ' : `Is ${first} still going to `}
               <Text variant="heading" tone={crossed ? 'success' : 'accent'}>{action}</Text>
               ?
             </Text>
-            {crossed ? <Strike lines={lines} onDone={onCrossed} /> : null}
+            {crossed ? <Strike lines={strikeLines(lines, box, t.type.heading.lineHeight)} onDone={onCrossed} /> : null}
           </View>
           {item.source_text ? (
             <Text variant="small" tone="tertiary" align="center" numberOfLines={2}>“{item.source_text}”</Text>
@@ -197,8 +198,26 @@ function Front({ children, style, enter, onSkip }: {
   )
 }
 
+type Stroke = { x: number; y: number; width: number }
+
+/**
+ * Where each stroke goes: one per line of the question. The count comes from the block's height, since on Android
+ * `onTextLayout` can report fewer lines than are drawn (seen on the CI emulator). Where it reports them all, each
+ * stroke takes its line's own width; otherwise strokes span the block, inset like centred text.
+ */
+function strikeLines(lines: TextLayoutLine[], box: { width: number; height: number }, pitch: number): Stroke[] {
+  const n = Math.max(1, Math.round(box.height / pitch))
+  if (!box.width) return []
+  const exact = lines.length === n
+  return Array.from({ length: n }, (_, i) => {
+    const l = exact ? lines[i]! : null
+    const width = l ? l.width : box.width * 0.86
+    return { x: l ? l.x : (box.width - width) / 2, y: i * pitch, width }
+  })
+}
+
 /** The pen line crossing the question off: one stroke per line of text, drawn in reading order across `motion.crossOff`. */
-function Strike({ lines, onDone }: { lines: TextLayoutLine[]; onDone?: () => void }) {
+function Strike({ lines, onDone }: { lines: Stroke[]; onDone?: () => void }) {
   const t = useTheme()
   const reduced = useReducedMotion()
   const total = lines.reduce((n, l) => n + l.width, 0)
@@ -221,7 +240,7 @@ function Strike({ lines, onDone }: { lines: TextLayoutLine[]; onDone?: () => voi
   )
 }
 
-function StrikeLine({ line, delay, duration, reduced, onDrawn }: { line: TextLayoutLine; delay: number; duration: number; reduced: boolean; onDrawn?: () => void }) {
+function StrikeLine({ line, delay, duration, reduced, onDrawn }: { line: Stroke; delay: number; duration: number; reduced: boolean; onDrawn?: () => void }) {
   const t = useTheme()
   const p = useSharedValue(reduced ? 1 : 0)
   useEffect(() => {
@@ -230,7 +249,7 @@ function StrikeLine({ line, delay, duration, reduced, onDrawn }: { line: TextLay
   }, [p, delay, duration, reduced, onDrawn])
   const draw = useAnimatedStyle(() => ({ width: line.width * p.value }))
   return (
-    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: line.x, top: line.y + line.height * 0.55,
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: line.x, top: line.y + t.type.heading.lineHeight * 0.55,
                                                   height: t.stroke.thick, borderRadius: t.radius.pill, backgroundColor: t.color.success }, draw]} />
   )
 }
