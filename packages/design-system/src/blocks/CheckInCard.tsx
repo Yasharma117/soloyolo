@@ -82,9 +82,10 @@ export function CheckInCard({ item, waiting = 0, yes, no, onSkip, crossed }: {
           ) : null}
         </View>
         <View style={{ alignItems: 'center', gap: t.space.sm }}>
-          <Text variant="heading" align="center">
+          {/* crossed off as a whole line: Android draws a strike on the outer text, not on a nested span alone */}
+          <Text variant="heading" align="center" tone={crossed ? 'tertiary' : 'primary'} style={crossed && { textDecorationLine: 'line-through' }}>
             {item.owner === 'me' ? 'Are you still going to ' : `Is ${first} still going to `}
-            <Text variant="heading" tone={crossed ? 'success' : 'accent'} style={crossed && { textDecorationLine: 'line-through' }}>{action}</Text>
+            <Text variant="heading" tone={crossed ? 'success' : 'accent'}>{action}</Text>
             ?
           </Text>
           {item.source_text ? (
