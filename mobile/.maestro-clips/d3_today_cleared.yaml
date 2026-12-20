@@ -1,0 +1,31 @@
+appId: dev.soloyolo.app
+name: 'Clip: today cleared'
+---
+- runFlow: common/launch_demo.yaml
+- startRecording: d3_today_cleared
+- runFlow: common/pause.yaml
+- swipe:
+    from: .*Agreement ka scan bhej dena.*
+    direction: LEFT
+    duration: 1200
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- swipe:
+    from: .*21 ki ticket kara dena.*
+    direction: LEFT
+    duration: 1200
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- swipe:
+    from: .*dig out Anand.*
+    direction: LEFT
+    duration: 1200
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- stopRecording

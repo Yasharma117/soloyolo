@@ -1,0 +1,16 @@
+appId: dev.soloyolo.app
+name: 'Clip: kept toast'
+---
+- runFlow: common/launch_demo.yaml
+- startRecording: d1_kept_toast
+- runFlow: common/pause.yaml
+- swipe:
+    from: .*Agreement ka scan bhej dena.*
+    direction: LEFT
+    duration: 1200
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- stopRecording

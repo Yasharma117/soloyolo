@@ -1,0 +1,34 @@
+appId: dev.soloyolo.app
+name: 'Clip: its done crossed off'
+---
+- runFlow: common/launch_demo.yaml
+- scrollUntilVisible:
+    element: Still on\? · .*
+    direction: DOWN
+    timeout: 10000
+    optional: true
+- scrollUntilVisible:
+    element: It.s done
+    direction: DOWN
+    timeout: 5000
+    centerElement: true
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- startRecording: d2_its_done_crossed_off
+- runFlow: common/pause.yaml
+- tapOn:
+    text: It.s done
+    optional: true
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- tapOn:
+    text: It.s done
+    optional: true
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- stopRecording

@@ -1,4 +1,5 @@
 name: Mobile E2E (Maestro, Android emulator)
+# claude/idea-clips only: this branch records one clip per idea instead of running the test flows. Not for merge.
 
 # Builds the Android app and walks every screen with the Maestro flows in mobile/.maestro on an emulator.
 # The app runs on its built-in demo data (no soloyolo server), so nothing else needs to be running.
@@ -92,14 +93,14 @@ jobs:
           profile: pixel_6
           cores: 4
           ram-size: 4096M
-          disable-animations: true
+          disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           # A busy emulator can pop "Pixel Launcher isn't responding" over the app and block every flow.
           # Hide Android's error dialogs on the CI emulator only (run.sh leaves a real phone's settings alone).
           script: |
             adb shell settings put global hide_error_dialogs 1
             sleep 20
-            bash mobile/.maestro/run.sh mobile/android/app/build/outputs/apk/release/app-release.apk
+            bash mobile/.maestro-clips/run.sh mobile/android/app/build/outputs/apk/release/app-release.apk
 
       - name: Summary
         if: always()
@@ -119,32 +120,18 @@ jobs:
 
       # The artifact can't always be opened where the failure is read, so print the hold flow's own record and
       # small copies of its screenshots into the log (base64 PNG, between markers) to read them from the log alone.
-      - name: Print the hold flow's record and screenshots
-        if: failure()
-        run: |
-          # read names with -print0: Maestro names folders after flows, and those have spaces
-          find maestro-out/debug -name 'commands-*' -print0 2>/dev/null | while IFS= read -r -d '' f; do
-            case "$f" in *[Hh]old*) ;; *) continue ;; esac
-            echo "=== $f"; python3 -c 'import json,sys; [print(c.get("command",{}).keys(), c.get("metadata",{}).get("status"), c.get("metadata",{}).get("error",{}) and c["metadata"]["error"].get("message")) for c in json.load(open(sys.argv[1]))]' "$f" || cat "$f" | head -c 4000
-          done
-          command -v convert >/dev/null || sudo apt-get install -y -qq imagemagick >/dev/null 2>&1 || true
-          find maestro-out/screenshots \( -name '18_after_hold*.png' -o -name '02_hold_tries*.png' \) -print0 2>/dev/null | sort -z | while IFS= read -r -d '' f; do
-            echo "=== IMG $(basename "$f")"
-            if command -v convert >/dev/null; then convert "$f" -resize 360x -colors 64 png:- | base64 -w0; else base64 -w0 "$f"; fi
-            echo; echo "=== END"
-          done
-
-      # The artifact can't always be downloaded where the run is reviewed, so every screenshot is also printed into the
-      # log as a small JPEG (base64 between markers). scripts/screens-from-log.py turns a saved log back into images.
-      - name: Print every screenshot into the log
+      # Artifacts can't be downloaded where the clips are reviewed, so each clip is printed into the log as a small MP4
+      # (base64 in 60000-character lines between markers).
+      - name: Print every clip into the log
         if: always()
         run: |
-          command -v convert >/dev/null || sudo apt-get install -y -qq imagemagick >/dev/null 2>&1 || true
-          command -v convert >/dev/null || exit 0
-          find maestro-out/screenshots -name '*.png' -print0 2>/dev/null | sort -z | while IFS= read -r -d '' f; do
-            echo "=== SHOT $(basename "$f" .png)"
-            convert "$f" -resize 432x -quality 72 jpg:- | base64 -w0
-            echo; echo "=== END"
+          command -v ffmpeg >/dev/null || sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1 || true
+          find maestro-out/videos -name '*.mp4' -print0 2>/dev/null | sort -z | while IFS= read -r -d '' f; do
+            n="$(basename "$f" .mp4)"
+            ffmpeg -nostdin -loglevel error -y -t 120 -i "$f" -vf "scale=400:-2,fps=30" -c:v libx264 -preset veryfast -crf 30 -pix_fmt yuv420p -an -movflags +faststart "/tmp/$n.small.mp4" || continue
+            echo "=== CLIP $n $(stat -c %s "/tmp/$n.small.mp4")"
+            base64 -w 60000 "/tmp/$n.small.mp4"
+            echo "=== END"
           done
 
       # upload-artifact refuses some characters in paths, and Maestro names folders after flows ("Still on? card")
