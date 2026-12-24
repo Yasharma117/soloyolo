@@ -11,9 +11,6 @@ import { useTheme } from '../theme'
 import { PromiseSentence } from './PromiseSentence'
 import { ago, type PromiseItem } from './types'
 
-/** Kept for screens written before the shared vocabulary: the same as Status. */
-export type PromiseState = Status
-
 /** A promise in a list. With `showPerson`, led by their avatar and name; without, by a state dot. */
 export function PromiseRow({ item, state, showPerson = true, highlighted, onPress, trailing, leading, onSettle }: {
   item: PromiseItem; state: Status; showPerson?: boolean; highlighted?: boolean; onPress?: () => void
@@ -24,7 +21,9 @@ export function PromiseRow({ item, state, showPerson = true, highlighted, onPres
   const t = useTheme()
   const swipe = useSwipeTap(onPress)
   const closed = state === 'done' || state === 'not needed' || state === 'later'
-  const dot = <View style={{ width: 8, height: 8, borderRadius: 4, marginTop: 7, backgroundColor: state === 'quiet' ? t.color.border : t.color[STATUS[state].color] }} />
+  // centred on the sentence's first line, which is where the row's words start when there's no name above them
+  const dot = <View style={{ width: t.size.dot.md, height: t.size.dot.md, borderRadius: t.radius.pill, marginTop: (t.type.sentenceSmall.lineHeight - t.size.dot.md) / 2,
+                             backgroundColor: state === 'quiet' ? t.color.border : t.color[STATUS[state].color] }} />
   return (
     <SwipeRow trailing={trailing} leading={leading} onDragStart={swipe.dragStart}>
       <ListRow lead={showPerson ? <Avatar name={item.name} size="md" /> : dot} onPress={swipe.tap} highlighted={highlighted}
@@ -34,9 +33,9 @@ export function PromiseRow({ item, state, showPerson = true, highlighted, onPres
           <StatusBadge status={state} />
           <Text variant="caption" tone="tertiary">said {ago(item.source_ts)} ago{item.due ? ` · due ${item.due}` : ''}</Text>
         </Row>
-        {state === 'today' ? <View style={{ marginTop: 4 }}><ReasonChips reasons={item.reasons} /></View> : null}
+        {state === 'today' ? <View style={{ paddingTop: t.space.xs }}><ReasonChips reasons={item.reasons} /></View> : null}
         {state === 'settled' && item.suggestion ? (
-          <View style={{ marginTop: 6 }}><ReviewStrip message={item.suggestion} actionLabel={onSettle ? 'Mark done' : undefined} onAction={onSettle} /></View>
+          <View style={{ paddingTop: t.space.xs }}><ReviewStrip message={item.suggestion} actionLabel={onSettle ? 'Mark done' : undefined} onAction={onSettle} /></View>
         ) : null}
       </ListRow>
     </SwipeRow>

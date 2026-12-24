@@ -152,6 +152,19 @@ jobs:
             echo; echo "=== END"
           done
 
+      # The artifact can't always be downloaded where the run is reviewed, so every screenshot is also printed into the
+      # log as a small JPEG (base64 between markers). scripts/screens-from-log.py turns a saved log back into images.
+      - name: Print every screenshot into the log
+        if: always()
+        run: |
+          command -v convert >/dev/null || sudo apt-get install -y -qq imagemagick >/dev/null 2>&1 || true
+          command -v convert >/dev/null || exit 0
+          find maestro-out/screenshots -name '*.png' -print0 2>/dev/null | sort -z | while IFS= read -r -d '' f; do
+            echo "=== SHOT $(basename "$f" .png)"
+            convert "$f" -resize 432x -quality 72 jpg:- | base64 -w0
+            echo; echo "=== END"
+          done
+
       # upload-artifact refuses some characters in paths, and Maestro names folders after flows ("Still on? card")
       - name: Make the output's file names uploadable
         if: always()

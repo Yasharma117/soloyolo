@@ -19,8 +19,10 @@ import secrets
 import shutil
 import socket
 import subprocess
+import tempfile
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import quote
 
@@ -28,7 +30,12 @@ CODE_TTL = 600
 MAX_TRIES = 5
 ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # 32 letters, none that read as another (0/O, 1/I)
 SEEN_EVERY = 60  # seconds: how often a device's last_seen is written back
-_LOCK = threading.Lock()
+_LOCK = threading.Lock()  # threads in this process; the file lock below covers other processes
+
+try:
+    import fcntl
+except ImportError:  # Windows: no flock; one process at a time is the best we can do there
+    fcntl = None
 
 
 def path(db: str | Path) -> Path:
@@ -49,14 +56,39 @@ def _load(db) -> dict:
     return data
 
 
+@contextmanager
+def _locked(db):
+    """Hold the paired-phones file for one read-change-write.
+
+    The server and `python -m spike phone --revoke` are separate processes, so a thread lock alone let the server
+    write back a copy it read before a revoke and bring the revoked phone back. flock on a file beside the JSON
+    makes every writer wait its turn, whichever process it is in.
+    """
+    with _LOCK:
+        if fcntl is None:
+            yield
+            return
+        p = path(db)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(p.with_suffix(".lock"), os.O_RDWR | os.O_CREAT, 0o600)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            yield
+        finally:
+            os.close(fd)  # closing releases the lock
+
+
 def _save(db, data: dict) -> None:
     p = path(db)
     p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix(".tmp")
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f:
-        json.dump(data, f)
-    os.replace(tmp, p)
+    fd, tmp = tempfile.mkstemp(prefix=p.name + ".", suffix=".tmp", dir=p.parent)  # mode 600, a name of its own
+    try:
+        with os.fdopen(fd, "w") as f:
+            json.dump(data, f)
+        os.replace(tmp, p)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
 
 
 def normalize(code: str) -> str:
@@ -66,7 +98,7 @@ def normalize(code: str) -> str:
 def new_code(db, now: float | None = None) -> str:
     """A fresh one-time code (the last one stops working), shown as ABCD-EFGH."""
     code = "".join(secrets.choice(ALPHABET) for _ in range(8))
-    with _LOCK:
+    with _locked(db):
         data = _load(db)
         data["code"] = {"hash": _hash(code), "expires": (now or time.time()) + CODE_TTL, "tries": 0}
         _save(db, data)
@@ -76,7 +108,7 @@ def new_code(db, now: float | None = None) -> str:
 def pair(db, code: str, name: str = "Phone", now: float | None = None) -> dict:
     """Trade the one-time code for a device token. Raises ValueError with what to do when it can't."""
     now = now or time.time()
-    with _LOCK:
+    with _locked(db):
         data = _load(db)
         pending = data["code"]
         if not pending or pending["expires"] < now:
@@ -105,7 +137,7 @@ def check(db, header: str | None, now: float | None = None) -> str | None:
         return None
     digest = _hash(given)
     now = now or time.time()
-    with _LOCK:
+    with _locked(db):
         data = _load(db)
         for d in data["devices"]:
             if hmac.compare_digest(d["hash"], digest):
@@ -122,7 +154,7 @@ def devices(db) -> list[dict]:
 
 def revoke(db, device_id: str) -> bool:
     """Forget a device ("all" forgets every one). True when something was revoked."""
-    with _LOCK:
+    with _locked(db):
         data = _load(db)
         keep = [] if device_id == "all" else [d for d in data["devices"] if d["id"] != device_id]
         if len(keep) == len(data["devices"]):
@@ -174,7 +206,7 @@ def guess_url(port: int) -> tuple[str | None, str]:
 
 def set_url(db, url: str | None) -> None:
     """Remember where the phone reaches this server, so `python -m spike phone` can show a code too."""
-    with _LOCK:
+    with _locked(db):
         data = _load(db)
         data["url"] = url
         _save(db, data)

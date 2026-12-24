@@ -1,8 +1,9 @@
-import { Pressable, StyleSheet, View } from 'react-native'
+import { View } from 'react-native'
 import { Avatar } from '../components/Avatar/Avatar'
 import { Icon } from '../components/Icon/Icon'
 import { Row } from '../components/Stack/Stack'
 import { Text } from '../components/Text/Text'
+import { Press } from '../motion'
 import { useTheme } from '../theme'
 import { Quote } from './PromiseCard'
 import { ago } from './types'
@@ -21,23 +22,23 @@ export function EdgeRow({ from, to, kind, note, quote, ts, onPress, first }: {
 }) {
   const t = useTheme()
   return (
-    <Pressable accessibilityRole={onPress ? 'button' : undefined} onPress={onPress} disabled={!onPress}
-               style={({ pressed }) => ({ gap: t.space.sm, paddingHorizontal: t.space.lg, paddingVertical: t.space.md + 1,
-                                          backgroundColor: pressed ? t.color.surfaceRaised : 'transparent',
-                                          borderTopWidth: first ? 0 : StyleSheet.hairlineWidth, borderTopColor: t.color.border })}>
+    <Press accessibilityRole={onPress ? 'button' : undefined} onPress={onPress} disabled={!onPress} pressScale={1}
+           pressedStyle={{ backgroundColor: t.color.surfaceRaised }}
+           style={{ gap: t.space.sm, paddingHorizontal: t.space.lg, paddingVertical: t.space.md,
+                    borderTopWidth: first ? 0 : t.stroke.hairline, borderTopColor: t.color.border }}>
       <Row gap="sm">
         <Avatar name={from} size="sm" />
         <Icon name="arrow-forward" size="sm" tone="tertiary" />
         <Avatar name={to} size="sm" />
         {ts ? <Text variant="caption" tone="tertiary" style={{ marginLeft: 'auto' }}>{ago(ts)}</Text> : null}
       </Row>
-      <View style={{ gap: 2 }}>
+      <View style={{ gap: t.space.xxs }}>
         <Text variant="body">
           <Text variant="bodyStrong">{from}</Text> {EDGE_WORDS[kind] ?? kind.replace(/_/g, ' ')} <Text variant="bodyStrong">{to}</Text>
         </Text>
         {note ? <Text variant="small" tone="secondary">{note[0]!.toUpperCase() + note.slice(1)}</Text> : null}
       </View>
       <Quote text={quote?.slice(0, 160)} />
-    </Pressable>
+    </Press>
   )
 }

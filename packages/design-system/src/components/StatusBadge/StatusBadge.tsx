@@ -18,6 +18,9 @@ export const STATUS = {
 
 export type Status = keyof typeof STATUS
 
+/** A fill colour that has a darker twin for text uses the twin for the word, so it reads on the paper. */
+const TEXT_TWIN: Partial<Record<keyof ColorTokens, keyof ColorTokens>> = { accent: 'accentText', success: 'successText', info: 'infoText' }
+
 /** Where an item stands, from the fields every item carries. Your own marks win, then a suggestion, then the nudge. */
 export function statusOf(i: { dismissed?: boolean; snoozed?: boolean; status?: string; live?: boolean; suggestion?: string | null }): Status {
   if (i.dismissed) return 'not needed'
@@ -32,9 +35,9 @@ export function StatusBadge({ status }: { status: Status }) {
   const t = useTheme()
   const s = STATUS[status]
   return (
-    <View accessibilityLabel={s.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: t.color[s.color] }} />
-      <Text variant="caption" style={{ color: t.color[s.color], fontWeight: '600' }}>{s.label}</Text>
+    <View accessibilityLabel={s.label} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.xs }}>
+      <View style={{ width: t.size.dot.sm, height: t.size.dot.sm, borderRadius: t.radius.pill, backgroundColor: t.color[s.color] }} />
+      <Text variant="caption" style={{ color: t.color[TEXT_TWIN[s.color] ?? s.color] }}>{s.label}</Text>
     </View>
   )
 }

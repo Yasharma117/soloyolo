@@ -1,0 +1,11 @@
+{
+ "fg": 0.0,
+ "fg-dark": 0.0,
+ "mono": 0.0,
+ "k": 0.7666,
+ "mark_extent_px": 288.0,
+ "safe_radius_px": 312.9,
+ "splash_k": 0.905,
+ "splash_outside_192dp": 0.0,
+ "splash_extent_px": 340.0
+}
