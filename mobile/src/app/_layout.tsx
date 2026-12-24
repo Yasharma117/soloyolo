@@ -1,10 +1,12 @@
-import { Button, LaunchWink, Text, ThemeProvider as DSTheme, ToastProvider, motion, useDesignFonts, useTheme } from '@soloyolo/design-system'
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router'
+import { Button, LaunchWink, Text, ThemeProvider as DSTheme, ToastProvider, motion, useDesignFonts, useTheme, useToast } from '@soloyolo/design-system'
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
+import { useEffect } from 'react'
 import { Platform, ScrollView } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
+import { sourceSettled, useSource } from '../lib/api'
 import { AppearanceProvider } from '../lib/appearance'
 import { DeviceFrame } from '../lib/device-frame'
 import { ReasonProvider } from '../lib/reasons'
@@ -14,13 +16,29 @@ import { ReasonProvider } from '../lib/reasons'
 // winks once and fades into the first screen. Android fades the native screen out; keep that short.
 SplashScreen.setOptions({ duration: motion.splashFade, fade: true })
 
+// The app opened on the demo and has just found your Mac: close whatever was open over the tabs, say so, and only
+// then let saves through (api.ts), so nothing asked for on the demo lands on the real data.
+function Handoff({ source }: { source: number }) {
+  const toast = useToast()
+  useEffect(() => {
+    sourceSettled(source)
+    if (source === 0) return
+    if (router.canDismiss()) router.dismissAll()
+    toast.show('Connected to your Mac')
+  }, [source]) // eslint-disable-line react-hooks/exhaustive-deps
+  return null
+}
+
 function Navigation() {
   const t = useTheme()
+  const source = useSource()
   const base = t.scheme === 'dark' ? DarkTheme : DefaultTheme
   return (
     <ThemeProvider value={{ ...base, colors: { ...base.colors, background: t.color.background, card: t.color.background, primary: t.color.accent, text: t.color.textPrimary } }}>
-      <ToastProvider>
+      {/* a new key draws every screen, sheet and toast again from scratch when the app finds the Mac after the demo */}
+      <ToastProvider key={source}>
         <ReasonProvider>
+          <Handoff source={source} />
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="person/[id]" options={{ presentation: 'modal' }} />

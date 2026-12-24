@@ -23,6 +23,7 @@ They run on the built-in demo (no soloyolo server needed), so the same names and
 | 16_person_swipe_done | On a person's page, swipe a promise done, then Undo brings it back |
 | 17_today_undo | On Today, swipe a card done, then the toast's Undo brings it back |
 | 18_today_hold | On Today, hold a card for its menu, then Snooze a day |
+| 19_slow_mac | Paired with a Mac slower than the 2.5 s launch check: opens on the demo, then switches to the real data on its own. Needs `server/slow_proxy.py` and a soloyolo server running (CI starts both); skips without them |
 
 ## In CI
 
