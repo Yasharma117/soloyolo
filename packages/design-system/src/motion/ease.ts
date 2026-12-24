@@ -8,4 +8,5 @@ export const ease = {
   move: Easing.bezier(...curve.move),
   focus: Easing.bezier(...curve.focus),
   exit: Easing.bezier(...curve.exit),
+  fold: Easing.bezier(...curve.fold),
 } as const

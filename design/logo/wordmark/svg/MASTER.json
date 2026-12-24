@@ -1,0 +1,14 @@
+{
+ "style": "mono",
+ "y_form": "cup",
+ "tracking": -0.02,
+ "ratio": 3.6005,
+ "ratio_underline": 3.6708,
+ "height_xh": 1.932,
+ "width_xh": 6.9561,
+ "ascender_xh": 1.46,
+ "descender_xh": 0.472,
+ "descender_underline_xh": 0.435,
+ "stroke_xh": 0.17,
+ "files": "svg/wordmark-mono-{ink,bone}.svg (+ -underline)"
+}
