@@ -35,7 +35,7 @@ tags: [today]
     from: ".*Agreement ka scan bhej dena.*"
     direction: LEFT
 - extendedWaitUntil:   # toast, 4.5 s; a slow emulator can miss it
-    visible: "Marked done"
+    visible: "Kept|Done"
     timeout: 5000
     optional: true
 - takeScreenshot: 02_swipe_left_done
@@ -108,11 +108,11 @@ tags: [today]
           from: ".*Agreement ka scan bhej dena.*"
           direction: LEFT
 - extendedWaitUntil:
-    visible: "Nothing you said you.d do needs you today\\."
+    visible: "Today is clear\\."   # emptied by hand, so the earned copy, not the calm one
     timeout: 8000
 - takeScreenshot: 02_today_empty
 
 # Pull to refresh doesn't break anything
 - swipe:
     direction: DOWN
-- assertVisible: "Nothing you said you.d do needs you today\\."
+- assertVisible: "Today is clear\\."
