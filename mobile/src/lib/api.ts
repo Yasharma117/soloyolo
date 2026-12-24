@@ -15,6 +15,16 @@ import type { Item, Mark, PhoneCode } from './types'
 
 const here = typeof window !== 'undefined' && window.location?.origin?.startsWith('http') ? window.location.origin : null
 const FALLBACK = (process.env.EXPO_PUBLIC_SOLOYOLO_URL ?? here ?? 'http://127.0.0.1:8765').replace(/\/$/, '')
+/** A hosted soloyolo (docs/DEPLOY.md) that the pair screen offers first, when a build sets one. */
+export const CLOUD_URL = process.env.EXPO_PUBLIC_SOLOYOLO_CLOUD_URL?.replace(/\/$/, '') || null
+
+/** A cloud server asks each person to agree to its text before it signs a phone in. */
+export type Consent = { version: string; text: string }
+export class ConsentNeeded extends Error {
+  constructor(readonly consent: Consent) {
+    super('Read and agree to this first.')
+  }
+}
 
 export type Mode = 'checking' | 'live' | 'demo'
 /** Where this app is pointed. `lost`: the server no longer knows this phone (revoked), so it has to pair again. */
@@ -64,18 +74,28 @@ async function start(): Promise<void> {
 }
 let ready = start()
 
-/** Trade a one-time code from your computer for a device token, then use that server from now on. */
-export async function pair(url: string, code: string): Promise<void> {
+/** Trade a one-time code (from your computer, or an invite from a cloud server) for a device token, then use that
+ * server from now on. A cloud server may first answer with its consent text: then call again with its version. */
+export async function pair(url: string, code: string, consent?: string): Promise<void> {
+  const cloud = url.startsWith('https://')
   let r: Response
   try {
     r = await fetchWithin(`${url}/api/phone/pair`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code, name: Platform.OS === 'ios' ? 'iPhone' : 'Android phone' }),
+      body: JSON.stringify({ code, name: Platform.OS === 'ios' ? 'iPhone' : 'Android phone', ...(consent ? { consent } : {}) }),
     }, 10000)
   } catch {
-    throw new Error(`Couldn’t reach soloyolo at ${url}. Check it’s running with --phone and this phone is on the same Tailscale or Wi-Fi.`)
+    throw new Error(cloud
+      ? `Couldn’t reach soloyolo at ${url}. Check the address and your internet connection.`
+      : `Couldn’t reach soloyolo at ${url}. Check it’s running with --phone and this phone is on the same Tailscale or Wi-Fi.`)
   }
-  if (!r.ok) throw new Error(r.status === 403 ? await r.text() : `soloyolo at ${url} answered ${r.status}. Is it started with --phone?`)
+  if (r.status === 412) {
+    const body = (await r.json().catch(() => null)) as { consent?: Consent } | null
+    if (body?.consent?.version && typeof body.consent.text === 'string') throw new ConsentNeeded(body.consent)
+  }
+  // 403 wrong code, 429 too many tries, 503 a cloud server not taking sign-ins yet: each says why in plain text.
+  if (!r.ok) throw new Error([403, 429, 503].includes(r.status) ? await r.text()
+    : cloud ? `soloyolo at ${url} answered ${r.status}.` : `soloyolo at ${url} answered ${r.status}. Is it started with --phone?`)
   const out = (await r.json()) as { token: string }
   await connection.save({ url, token: out.token })
   token = out.token
@@ -195,6 +215,16 @@ export async function setupAct(what: 'whatsapp' | 'sync' | 'import' | 'read' | '
   else demo.setup(what, body)
   version++
   emit()
+}
+
+/** The kill switch: soloyolo logs this device out of WhatsApp or Telegram and wipes its keys on the server. told is
+ * false when the network couldn't be reached to log out (the keys are wiped anyway); note says where to check. */
+export async function unlinkNetwork(network: 'whatsapp' | 'telegram'): Promise<{ told: boolean; note: string }> {
+  await ready
+  const r = mode === 'live' ? await post<{ told: boolean; note: string }>('/api/setup/unlink', { network }) : demo.unlink(network)
+  version++
+  emit()
+  return r
 }
 
 export function refresh(): void {
