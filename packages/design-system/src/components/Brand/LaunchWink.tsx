@@ -20,9 +20,10 @@ export const LAUNCH_MARK_SIZE = size.launchMark
 /**
  * What follows the native launch screen: the same mark, which winks once (the check drops flat onto the lid line and
  * folds back up, about half a second), then fades into the app. With Reduce Motion on it only fades.
- * `onShown` runs once it is on screen: hide the native splash there, so nothing flashes between the two.
+ * It is the app's first frame, so the native screen (expo-splash-screen) hides itself as this appears. The wink waits
+ * two frames and that screen's fade (motion.splashFade), so it plays where it can be seen, on a slow phone too.
  */
-export function LaunchWink({ onShown }: { onShown?: () => void }) {
+export function LaunchWink() {
   const t = useTheme()
   const reduced = useReducedMotion()
   const [gone, setGone] = useState(false)
@@ -30,18 +31,23 @@ export function LaunchWink({ onShown }: { onShown?: () => void }) {
   const fade = useSharedValue(1)
 
   useEffect(() => {
-    const finish = () => { console.log(`[wink-clip] overlay gone reduced=${String(reduced)}`); setGone(true) } // clips branch only
+    let frame = 0
+    let id: ReturnType<typeof setTimeout> | undefined
+    const finish = () => setGone(true)
     const out = () => { fade.value = withTiming(0, { duration: t.motion.base, easing: ease.exit }, (ok) => { if (ok) scheduleOnRN(finish) }) }
-    if (reduced) out()
-    else {
-      flat.value = withDelay(t.motion.launchBeat, withSequence(
-        withTiming(1, { duration: t.motion.blink, easing: Easing.in(Easing.quad) }),
-        withTiming(0, { duration: t.motion.fold, easing: ease.fold }, (ok) => { if (ok) scheduleOnRN(out) }),
-      ))
+    const start = () => {
+      if (reduced) out()
+      else {
+        flat.value = withDelay(t.motion.splashFade + t.motion.launchBeat, withSequence(
+          withTiming(1, { duration: t.motion.blink, easing: Easing.in(Easing.quad) }),
+          withTiming(0, { duration: t.motion.fold, easing: ease.fold }, (ok) => { if (ok) scheduleOnRN(out) }),
+        ))
+      }
+      // if an animation is ever cut short, the overlay still goes away
+      id = setTimeout(finish, t.motion.splashFade + t.motion.launchBeat + t.motion.blink + t.motion.fold + t.motion.slow * 3)
     }
-    // if an animation is ever cut short, the overlay still goes away
-    const id = setTimeout(finish, t.motion.launchBeat + t.motion.blink + t.motion.fold + t.motion.slow * 3)
-    return () => clearTimeout(id)
+    frame = requestAnimationFrame(() => { frame = requestAnimationFrame(start) }) // drawn, and the native screen told
+    return () => { cancelAnimationFrame(frame); if (id) clearTimeout(id) }
   }, [])
 
   const checkProps = useAnimatedProps(() => {
@@ -58,7 +64,7 @@ export function LaunchWink({ onShown }: { onShown?: () => void }) {
 
   if (gone) return null
   return (
-    <Animated.View pointerEvents="none" onLayout={onShown} accessible={false} importantForAccessibility="no-hide-descendants"
+    <Animated.View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants"
                    style={[StyleSheet.absoluteFill, { backgroundColor: t.color.background, alignItems: 'center', justifyContent: 'center' }, veil]}>
       <Svg width={LAUNCH_MARK_SIZE} height={LAUNCH_MARK_SIZE} viewBox="0 0 1024 1024">
         <SmileGradient id="launch-smile" />

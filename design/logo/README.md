@@ -4,8 +4,9 @@
 - `mobile/assets/icon.png`, `icon-dark.png`, `icon-tinted.png`: the iOS icon in light, dark and tinted (from `wink/png/`).
 - `mobile/assets/android-icon-*.png`: the Android adaptive icon (cream background, foreground, themed monochrome).
 - `mobile/assets/splash-icon*.png`: the launch screen mark, drawn at 240 pt on paper (night in dark mode) by expo-splash-screen.
-- `LaunchWink` in the design system: after the launch screen, the app draws the same mark, which winks once (the check drops
-  flat onto the lid line and folds back up) and fades into the first screen. Reduce Motion skips the wink.
+- `LaunchWink` in the design system: the app's first frame is the same mark in the same place, so the native launch screen
+  hands over invisibly. Once it has gone, the mark winks once (the check drops flat onto the lid line and folds back up)
+  and fades into the first screen. Reduce Motion skips the wink.
 - `Mark` and `Lockup` in the design system draw the mark and the mark-plus-wordmark from the same paths (`components/Brand/paths.ts`).
 
 The other five concepts are kept in `archive/` as they were. Below is how the six compared.
