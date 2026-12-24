@@ -250,7 +250,8 @@ export const motion = {
   pulse: 1600, // one ring of the import stage that is working
   toast: 3000, // a toast with nothing to undo stays this long
   toastUndo: 5000, // a toast with Undo stays longer, so there is time to press it
-  launchBeat: 120, // at launch, the mark rests this long before it winks
+  splashFade: 160, // the native launch screen fading into the app's first frame (Android; iOS cuts)
+  launchBeat: 120, // at launch, once the native screen has gone, the mark rests this long before it winks
   blink: 100, // the wink closing: the check drops flat onto the lid line
   fold: 250, // and folding back up into the check
 } as const
