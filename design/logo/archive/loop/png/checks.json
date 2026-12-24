@@ -1,0 +1,189 @@
+{
+ "sun_contrast": {
+  "amber": 1.63,
+  "cream": 2.24,
+  "night": 10.54,
+  "moat_to_tip_px": 26,
+  "moat_in_strokes": 0.31
+ },
+ "splash_fit_1024": 300,
+ "splash_r_at_1152": 337.5,
+ "safe_zone_out_share": {
+  "fg": 0.0,
+  "mono": 0.0
+ },
+ "android_fit_radius": 288,
+ "lottie_end_vs_static_mean_abs_diff": {
+  "reveal": 0.019,
+  "reveal-dark": 0.019,
+  "reveal-amber": 0.014,
+  "splash": 0.014
+ },
+ "geometry": {
+  "master": {
+   "gap_in_px": 40.0,
+   "gap_out_px": 40.0,
+   "cut_from_crossing_px": [
+    90.67071536437197,
+    95.41688557148973
+   ],
+   "R": 167.82,
+   "box": [
+    660.0,
+    500.9
+   ],
+   "bbox_centre": [
+    523.2,
+    525.7
+   ],
+   "centroid": [
+    500.8,
+    498.3
+   ],
+   "crossing_angle": 80,
+   "ring_kept_deg": 280,
+   "knot_depth_px": 51.3
+  },
+  "small": {
+   "gap_in_px": 52.0,
+   "gap_out_px": 52.0,
+   "cut_from_crossing_px": [
+    107.62284907747471,
+    114.46316414046578
+   ],
+   "R": 165.31,
+   "box": [
+    660.0,
+    532.9
+   ],
+   "bbox_centre": [
+    522.7,
+    530.4
+   ],
+   "centroid": [
+    501.3,
+    493.6
+   ],
+   "crossing_angle": 80,
+   "ring_kept_deg": 280,
+   "knot_depth_px": 50.5
+  },
+  "micro": {
+   "gap_in_px": 60.0,
+   "gap_out_px": 60.0,
+   "cut_from_crossing_px": [
+    115.74626197240377,
+    123.21435110846778
+   ],
+   "R": 165.31,
+   "box": [
+    660.0,
+    548.3
+   ],
+   "bbox_centre": [
+    522.0,
+    532.9
+   ],
+   "centroid": [
+    502.0,
+    491.1
+   ],
+   "crossing_angle": 80,
+   "ring_kept_deg": 280,
+   "knot_depth_px": 50.5
+  }
+ },
+ "measure_light_amber": {
+  "master": {
+   "cover": 0.1178,
+   "box": [
+    660,
+    501
+   ],
+   "bbox_centre": [
+    522.5,
+    525.0
+   ],
+   "ink_centroid": [
+    495.1,
+    494.0
+   ],
+   "optical_centre": [
+    508.8,
+    509.5
+   ],
+   "optical_offset_px": 4.1
+  },
+  "small": {
+   "cover": 0.1258,
+   "box": [
+    660,
+    533
+   ],
+   "bbox_centre": [
+    522.5,
+    530.0
+   ],
+   "ink_centroid": [
+    494.1,
+    489.5
+   ],
+   "optical_centre": [
+    508.3,
+    509.7
+   ],
+   "optical_offset_px": 4.4
+  },
+  "micro": {
+   "cover": 0.1257,
+   "box": [
+    660,
+    548
+   ],
+   "bbox_centre": [
+    521.5,
+    532.5
+   ],
+   "ink_centroid": [
+    494.0,
+    486.9
+   ],
+   "optical_centre": [
+    507.8,
+    509.7
+   ],
+   "optical_offset_px": 4.8
+  }
+ },
+ "stroke_px_at_1x": {
+  "29": 2.61,
+  "40": 3.59,
+  "58": 4.76,
+  "60": 4.92,
+  "80": 6.56,
+  "87": 7.14,
+  "120": 9.84
+ },
+ "reveal_fronts": {
+  "sT2": 1339.0,
+  "sP2": 1479.8,
+  "a": 287.3,
+  "b": 473.4,
+  "s0": 211.3,
+  "L": 1597.2,
+  "f_cover": 67.0
+ },
+ "lockups": {
+  "status": "ok",
+  "files": [
+   "lockup-horizontal-cream",
+   "lockup-stacked-cream",
+   "lockup-horizontal-night",
+   "lockup-stacked-night"
+  ],
+  "rule": "cream page: amber tile, horizontal tile 2.0 x-height gap 0.8, stacked tile 3.4 gap 1.0; night page: tileless bone mark, stroke = letter stroke, gaps from the ink; clear space 1 x-height",
+  "icon_stroke_vs_letter_on_tile": 0.164,
+  "letter_stroke_xh": 0.17
+ },
+ "default_light": "light-amber"
+}

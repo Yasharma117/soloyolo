@@ -38,6 +38,9 @@ const light = {
   series3: palette.atoms.orchid,
   underlineFrom: palette.atoms.sun, // the gradient line under the parts of a promise
   underlineTo: palette.atoms.lilac,
+  markInk: palette.paper[900], // the Wink mark: its eyes, and its smile in the promise gradient, as on the app icon
+  markFrom: palette.atoms.tangerine,
+  markTo: palette.atoms.orchid,
   insightFrom: palette.atoms.indigo, // the insight headline
   insightTo: palette.atoms.violet,
   cardWarmFrom: palette.atoms.creamA, // the insight card
@@ -90,6 +93,9 @@ const dark: ColorTokens = {
   series3: palette.atoms.orchid,
   underlineFrom: palette.atoms.sun,
   underlineTo: palette.atoms.lilac,
+  markInk: palette.paper[50], // bone on night, as on the dark app icon
+  markFrom: palette.atoms.sun,
+  markTo: palette.atoms.lilac,
   insightFrom: palette.violet[400],
   insightTo: palette.atoms.lilac,
   cardWarmFrom: palette.night[100],
@@ -178,6 +184,8 @@ export const size = {
   badge: 18,
   grabber: { width: 36, height: 4 },
   progress: 4, // progress bars and step bars
+  lockup: 40, // the soloyolo lockup (mark and wordmark) at the top of the first screen
+  launchMark: 240, // the mark on the launch screen: app.json's expo-splash-screen imageWidth must match
 } as const
 
 /** Opacity with a meaning. Content never fades for decoration. */
@@ -242,6 +250,10 @@ export const motion = {
   pulse: 1600, // one ring of the import stage that is working
   toast: 3000, // a toast with nothing to undo stays this long
   toastUndo: 5000, // a toast with Undo stays longer, so there is time to press it
+  splashFade: 160, // the native launch screen fading into the app's first frame (Android; iOS cuts)
+  launchBeat: 120, // at launch, once the native screen has gone, the mark rests this long before it winks
+  blink: 100, // the wink closing: the check drops flat onto the lid line
+  fold: 250, // and folding back up into the check
 } as const
 
 /** Cubic-bezier curves, [x1, y1, x2, y2]. Use with Easing.bezier(...curve.out). */
@@ -251,6 +263,7 @@ export const curve = {
   move: [0.199, 0.011, 0.279, 0.91], // a list closing a gap (both Telegram clients)
   focus: [0.4, 0, 0, 1], // in-place changes: a highlight, the loader dots
   exit: [0.4, 0, 0.7, 0.2], // leaving: slow start, gone fast
+  fold: [0.45, 0, 0.2, 1], // the wink's check folding up: eases in and lands softly, so the turn reads
 } as const
 
 /** Springs for Reanimated's withSpring. Physics springs always state mass: 1, because Reanimated defaults to 4.

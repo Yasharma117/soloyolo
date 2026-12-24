@@ -1,7 +1,7 @@
 // The design system's catalog: every token, component and block, live, in either theme.
 // Like a Storybook that runs on the phone. Open it from Sources → Design system.
 import {
-  ActionMenu, QRCode, SegmentedControl, TextField, Toggle, EdgeRow, ImportProgress, MergeSuggestion, OnboardingStep, WeekReview,
+  ActionMenu, Lockup, Mark, QRCode, SegmentedControl, TextField, Toggle, EdgeRow, ImportProgress, MergeSuggestion, OnboardingStep, WeekReview,
   AVATAR_SIZE, Avatar, Badge, Banner, BottomSheet, ChipGroup, ConfirmDialog, InlineError, NetworkIcon, OptionList, ReasonSheet, ReviewStrip, STATUS, StatRow, StatTile, StatusBadge, type Status, CountUp, FadeIn, KeyValueList, Loader, NavList, SectionCard, Stagger, StatusScreen, StepHeader,
   formatCompact, formatDate, formatINR, formatRelative, Button, Chip, Divider, EmptyState, Facepile, Icon, IconButton, ListRow, PageTitle, PersonHeader,
   PersonRow, PromiseCard, PromiseRow, QuietPile, ReasonChips, Row, SearchField, SectionLabel, Skeleton, SourceRow, Stack, Surface, Tabs,
@@ -76,6 +76,12 @@ function Catalog() {
   const swatches = Object.keys(colors.light) as (keyof typeof colors.light)[]
   return (
     <View style={{ backgroundColor: t.color.background }}>
+      <Section title="Mark" note="Wink: an o, a check and the promise underline as a smile. The app icon, the launch screen and the lockup all draw it from the same paths.">
+        <Row gap="lg" padX="xl" wrap>
+          <Mark size={t.size.statusMark} />
+          <Lockup height={t.size.lockup} />
+        </Row>
+      </Section>
       <Section title="Color" note="Semantic tokens: name what a color is for. Components never use raw hex.">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.md, paddingHorizontal: t.space.xl }}>
           {swatches.map((k) => (
