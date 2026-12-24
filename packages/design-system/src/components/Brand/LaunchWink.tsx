@@ -33,9 +33,10 @@ export function LaunchWink() {
   useEffect(() => {
     let frame = 0
     let id: ReturnType<typeof setTimeout> | undefined
-    const finish = () => setGone(true)
+    const finish = () => { console.log('[wink-clip] gone'); setGone(true) } // clips branch only
     const out = () => { fade.value = withTiming(0, { duration: t.motion.base, easing: ease.exit }, (ok) => { if (ok) scheduleOnRN(finish) }) }
     const start = () => {
+      console.log(`[wink-clip] start reduced=${String(reduced)}`) // clips branch only
       if (reduced) out()
       else {
         flat.value = withDelay(t.motion.splashFade + t.motion.launchBeat, withSequence(
