@@ -1,12 +1,19 @@
-import { Button, Text, ThemeProvider as DSTheme, ToastProvider, useDesignFonts, useTheme } from '@soloyolo/design-system'
+import { Button, LaunchWink, Text, ThemeProvider as DSTheme, ToastProvider, useDesignFonts, useTheme } from '@soloyolo/design-system'
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router'
+import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
-import { ScrollView } from 'react-native'
+import { Platform, ScrollView } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import { AppearanceProvider } from '../lib/appearance'
 import { DeviceFrame } from '../lib/device-frame'
 import { ReasonProvider } from '../lib/reasons'
+
+// Keep the native launch screen (the Wink mark on paper, app.json) up while the fonts load, then hand over to the
+// same mark drawn by the app, which winks once and fades into the first screen. If anything stalls, never strand it.
+void SplashScreen.preventAutoHideAsync().catch(() => {})
+const hideSplash = () => { void SplashScreen.hideAsync().catch(() => {}) }
+setTimeout(hideSplash, 6000)
 
 function Navigation() {
   const t = useTheme()
@@ -43,6 +50,7 @@ export default function Root() {
           <DeviceFrame>
             <GestureHandlerRootView style={{ flex: 1 }}>
               <Navigation />
+              {Platform.OS === 'web' ? null : <LaunchWink onShown={hideSplash} />}
             </GestureHandlerRootView>
           </DeviceFrame>
         </DSTheme>

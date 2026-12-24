@@ -1,18 +1,25 @@
-# soloyolo logo concepts
+# soloyolo logo
 
-Six original app-icon concepts for soloyolo, each taken through three rounds of refinement and cold review, plus a monoline wordmark.
-Nothing here is wired into the app: `mobile/app.json` and `mobile/assets/` are untouched. This folder is for choosing a direction.
+**Wink is soloyolo's icon** (picked Dec 24, 2026). It is wired into the app on this branch:
+- `mobile/assets/icon.png`, `icon-dark.png`, `icon-tinted.png`: the iOS icon in light, dark and tinted (from `wink/png/`).
+- `mobile/assets/android-icon-*.png`: the Android adaptive icon (cream background, foreground, themed monochrome).
+- `mobile/assets/splash-icon*.png`: the launch screen mark, drawn at 240 pt on paper (night in dark mode) by expo-splash-screen.
+- `LaunchWink` in the design system: after the launch screen, the app draws the same mark, which winks once (the check drops
+  flat onto the lid line and folds back up) and fades into the first screen. Reduce Motion skips the wink.
+- `Mark` and `Lockup` in the design system draw the mark and the mark-plus-wordmark from the same paths (`components/Brand/paths.ts`).
+
+The other five concepts are kept in `archive/` as they were. Below is how the six compared.
 
 | Concept | Idea | Default light ground |
 |---|---|---|
 | [wink](wink/) | The o of the name, a check for "got it", and the promise underline as the mouth. | cream (amber also ships) |
-| [cheer](cheer/) | A Y for yolo: one person, arms up, and the arms are a tick. | cream (amber also ships) |
-| [pulled](pulled/) | A round bubble (the o) with one promise pulled out through its side. | amber |
-| [loop](loop/) | One thread round an o, like a string on your finger, throwing a small sun. | amber |
-| [underlined](underlined/) | You (an orb) resting on your promise underline, which gives under your weight. | cream |
-| [one](one/) | A few messages as dots, and the one that is yours grown into the sun, underlined. | cream |
+| [cheer](archive/cheer/) | A Y for yolo: one person, arms up, and the arms are a tick. | cream (amber also ships) |
+| [pulled](archive/pulled/) | A round bubble (the o) with one promise pulled out through its side. | amber |
+| [loop](archive/loop/) | One thread round an o, like a string on your finger, throwing a small sun. | amber |
+| [underlined](archive/underlined/) | You (an orb) resting on your promise underline, which gives under your weight. | cream |
+| [one](archive/one/) | A few messages as dots, and the one that is yours grown into the sun, underlined. | cream |
 
-Recommendation: **wink**, runner-up **cheer**. Both cold reviewers ranked wink first in rounds 2 and 3.
+Both cold reviews ranked wink first and cheer second.
 
 ## What each concept folder holds
 - `sheet.png`: the whole concept on one page; `hero.png`: default and dark icon with the lockup.
