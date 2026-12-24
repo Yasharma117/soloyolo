@@ -1,8 +1,9 @@
-// First run: the three things that make soloyolo work, in order. WhatsApp links from here (your number, then the
-// code WhatsApp gives, typed on your phone) and exports found in Downloads are read from here (spike/setup.py);
-// Your own Telegram chats link here (code, then password if set). Reading the chats for promises starts here too, and says when it sends text to Claude. Telegram is still paired on the Mac. With a soloyolo too old for /api/setup, each step shows what to run instead.
-// ?state=new previews it with nothing set up.
-import { Banner, Button, ConfirmDialog, InlineError, QRCode, Loader, NavList, Row, Stack, Text, NetworkIcon, OnboardingStep, PairingCode, Screen, SectionCard, StepHeader, TextField, formatCount, formatRelative, plural, useTheme, useToast, type StepState } from '@soloyolo/design-system'
+// First run: the three things that make soloyolo work, in order, and what else is set up from here. WhatsApp links
+// here (your number, then the code WhatsApp gives, typed on your phone). Your own Telegram chats link here too (a code,
+// then the password if one is set); the morning message is still paired on the Mac. Exports found in Downloads are read
+// from here (spike/setup.py), and so is reading the chats for promises, which says when it sends text to Claude.
+// With a soloyolo too old for /api/setup, each step shows what to run instead. ?state=new previews it with nothing set up.
+import { Banner, Button, ConfirmDialog, InlineError, QRCode, Loader, NavList, Row, Stack, Text, NetworkIcon, OnboardingStep, PairingCode, Screen, SectionCard, StepHeader, Surface, TextField, formatCount, formatRelative, plural, useTheme, useToast, type StepState } from '@soloyolo/design-system'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Platform, View } from 'react-native'
@@ -80,7 +81,7 @@ export default function Welcome() {
       </Screen.Header>
       <Screen.Body>
         {wa?.linked && !wa.syncing && wa.state !== 'starting' ? (
-          <View style={{ paddingHorizontal: t.space.lg }}>
+          <View style={{ paddingHorizontal: t.layout.gutter }}>
             <Banner tone="warning" title="WhatsApp isn’t syncing" body="It’s linked, but nothing is reading new messages right now."
                     action={{ label: 'Start syncing', onPress: () => act('sync') }} />
           </View>
@@ -180,10 +181,10 @@ export default function Welcome() {
                 </Text>
                 {token ? (
                   <>
-                    <View style={{ backgroundColor: t.color.surfaceRaised, borderRadius: t.radius.md, paddingHorizontal: t.space.md, paddingVertical: t.space.sm + 2, gap: 2 }}>
-                      <Text variant="label" tone="tertiary" upper>Pairing token</Text>
-                      <Text variant="small" selectable style={{ fontWeight: '600' }}>{token}</Text>
-                    </View>
+                    <Surface variant="raised" radius="lg" padded={false} style={{ padding: t.space.md, gap: t.space.xxs }}>
+                      <Text variant="label" tone="tertiary">Pairing token</Text>
+                      <Text variant="smallStrong" selectable>{token}</Text>
+                    </Surface>
                     <Text variant="small" tone="tertiary">In Chrome, load the extension folder from chrome://extensions, paste this token in its options, then Save and Sync now. This card updates after the first sync.</Text>
                     <Button label="Check again" onPress={refresh} />
                   </>
@@ -202,7 +203,7 @@ export default function Welcome() {
               {!phones.on ? (
                 <>
                   <Text variant="body" tone="secondary">Use soloyolo on your phone. Stop soloyolo on this computer and start it again with this, then come back here.</Text>
-                  <Text variant="small" selectable style={{ fontWeight: '600' }}>python -m spike serve --phone</Text>
+                  <Text variant="smallStrong" selectable>python -m spike serve --phone</Text>
                   <Text variant="small" tone="tertiary">Tailscale keeps the connection private and works away from home. docs/PHONE.md has the steps.</Text>
                 </>
               ) : !phones.url ? (

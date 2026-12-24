@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native'
+import { View } from 'react-native'
 import { useTheme } from '../../theme'
 import { Button } from '../Button/Button'
 import { Icon } from '../Icon/Icon'
@@ -11,12 +11,14 @@ import { Text } from '../Text/Text'
 export function InlineError({ title, body, onRetry, retryLabel = 'Try again' }: { title: string; body: string; onRetry?: () => void; retryLabel?: string }) {
   const t = useTheme()
   return (
-    <View accessibilityRole="alert" style={{ marginHorizontal: t.space.lg, alignItems: 'center', gap: t.space.sm, paddingVertical: t.space.xl, paddingHorizontal: t.space.lg,
-                                             backgroundColor: t.color.surface, borderRadius: t.radius.xl, borderWidth: StyleSheet.hairlineWidth, borderColor: t.color.border }}>
+    <View accessibilityRole="alert" style={{ marginHorizontal: t.layout.gutter, alignItems: 'center', gap: t.space.md, padding: t.layout.cardPadding,
+                                             backgroundColor: t.color.surface, borderRadius: t.radius.xl, borderWidth: t.stroke.hairline, borderColor: t.color.border }}>
       <Icon name="alert-circle" size="lg" tone="danger" />
-      <Text variant="bodyStrong" align="center">{title}</Text>
-      <Text variant="small" tone="tertiary" align="center">{body}</Text>
-      {onRetry ? <View style={{ marginTop: t.space.xs }}><Button label={retryLabel} icon="refresh" size="sm" onPress={onRetry} /></View> : null}
+      <View style={{ gap: t.layout.tight }}>
+        <Text variant="bodyStrong" align="center">{title}</Text>
+        <Text variant="small" tone="secondary" align="center">{body}</Text>
+      </View>
+      {onRetry ? <Button label={retryLabel} icon="refresh" size="sm" onPress={onRetry} /> : null}
     </View>
   )
 }

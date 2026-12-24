@@ -78,13 +78,13 @@ export default function Pair() {
           </SectionCard>
         ) : null}
         {busy && params.url ? (
-          <View style={{ paddingHorizontal: t.space.lg }}><Loader label={`Connecting to ${normalizeUrl(params.url) ?? params.url}...`} /></View>
+          <View style={{ paddingHorizontal: t.layout.gutter }}><Loader label={`Connecting to ${normalizeUrl(params.url) ?? params.url}...`} /></View>
         ) : null}
         <SectionCard title="Scan the code">
           <Stack pad="lg" gap="xs">
             {STEPS.map((s, i) => (
               <Row key={s} gap="sm" align="flex-start">
-                <Text variant="small" tone="tertiary" style={{ width: 16, fontWeight: '600' }}>{i + 1}</Text>
+                <Text variant="smallStrong" tone="tertiary" style={{ width: t.space.lg }}>{i + 1}</Text>
                 <Text variant="small" tone="secondary" style={{ flex: 1 }}>{s}</Text>
               </Row>
             ))}

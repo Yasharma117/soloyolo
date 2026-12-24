@@ -31,7 +31,7 @@ export default function People() {
     <View style={{ flex: 1, backgroundColor: t.color.background }}>
     <Animated.FlatList
       showsVerticalScrollIndicator={false} onScroll={chrome.onScroll} scrollEventThrottle={16}
-      contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 130 }}
+      contentContainerStyle={{ paddingTop: insets.top, paddingBottom: t.layout.tabBarClearance }}
       data={list}
       keyExtractor={(p) => String(p.id)}
       keyboardDismissMode="on-drag"
@@ -40,7 +40,7 @@ export default function People() {
           <Wash />
           <PageTitle title="People" subtitle="Everyone you talk to, closest first, with what you owe each other." />
           {error ? <View style={{ marginTop: t.space.md }}><InlineError title="We couldn’t load your people." body={failBody(preview ? 'live' : mode)} onRetry={refresh} /></View> : null}
-          <View style={{ paddingHorizontal: t.space.lg, marginTop: t.space.md + 2 }}><SearchField value={q} onChangeText={setQ} /></View>
+          <View style={{ paddingHorizontal: t.layout.gutter, marginTop: t.space.md }}><SearchField value={q} onChangeText={setQ} /></View>
           {list.length || !data ? <SectionLabel>{term ? 'Matches' : 'Closest first'}</SectionLabel> : null}
           {loading && !data && !error ? [0, 1, 2, 3, 4, 5].map((i) => <RowSkeleton key={i} />) : null}
         </View>

@@ -75,14 +75,14 @@ export function TopBar({ y, title, at = 56, leading, trailing }: { y: SharedValu
         {/* Android: expo-blur draws no blur there, so the near-clear tint let the page show through; a solid fill instead */}
         {glass ? <BlurView intensity={40} tint={t.scheme === 'dark' ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
         <View style={[StyleSheet.absoluteFill, { backgroundColor: glass ? t.color.surfaceFloating : t.color.surfaceFloatingOpaque,
-                                                 borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.color.border }]} />
+                                                 borderBottomWidth: t.stroke.hairline, borderBottomColor: t.color.border }]} />
       </Animated.View>
-      <View pointerEvents="box-none" style={{ height: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: t.space.lg, gap: t.space.md }}>
-        <View style={{ minWidth: 36 }}>{leading}</View>
+      <View pointerEvents="box-none" style={{ height: t.size.topBar, flexDirection: 'row', alignItems: 'center', paddingHorizontal: t.layout.gutter, gap: t.space.md }}>
+        <View style={{ minWidth: t.size.iconButton }}>{leading}</View>
         <Animated.View pointerEvents="none" style={[{ flex: 1, alignItems: 'center' }, name]}>
           {title ? <Text variant="bodyStrong" numberOfLines={1}>{title}</Text> : null}
         </Animated.View>
-        <View style={{ minWidth: 36, alignItems: 'flex-end' }}>{trailing}</View>
+        <View style={{ minWidth: t.size.iconButton, alignItems: 'flex-end' }}>{trailing}</View>
       </View>
     </View>
   )

@@ -1,18 +1,17 @@
 import { LinearGradient } from 'expo-linear-gradient'
-import { View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { Text } from '../components/Text/Text'
 import { useTheme } from '../theme'
-import { leadNames, withoutName } from './PromiseSentence'
+import { sayAction } from './PromiseSentence'
 import type { PromiseItem } from './types'
 
-const lower = (s: string) => (s.length > 1 && s[1] === s[1]!.toLowerCase() ? s[0]!.toLowerCase() + s.slice(1) : s)
-
+/** The part's number on a warm badge: 01, 02, 03. */
 function Orb({ n }: { n: number }) {
   const t = useTheme()
   return (
-    <View style={{ width: 20, height: 20, borderRadius: 10, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', marginRight: 5 }}>
-      <LinearGradient colors={[t.color.warmFrom, t.color.warmTo]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-      <Text variant="caption" style={{ color: t.color.onWarm, fontWeight: '700', fontSize: 10 }}>{`0${n}`}</Text>
+    <View style={{ width: t.size.badge, height: t.size.badge, borderRadius: t.radius.pill, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+      <LinearGradient colors={[t.color.warmFrom, t.color.warmTo]} style={StyleSheet.absoluteFill} />
+      <Text variant="caption" style={{ color: t.color.onWarm }}>{`0${n}`}</Text>
     </View>
   )
 }
@@ -21,13 +20,14 @@ function Orb({ n }: { n: number }) {
 function Part({ n, words, after }: { n: number; words: string; after?: string }) {
   const t = useTheme()
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', maxWidth: '100%' }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.xs, maxWidth: '100%' }}>
       <Orb n={n} />
       <View style={{ flexShrink: 1 }}>
         {/* punctuation sits inside the words, so a wrap never strands or floats a comma */}
         <Text variant="sentence">{words}{after ? <Text variant="sentence" tone="tertiary">{after}</Text> : null}</Text>
+        {/* pulled up into the line's leading so the rule sits under the words, not under the line box */}
         <LinearGradient colors={[t.color.underlineFrom, t.color.underlineTo]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
-                        style={{ height: 1.5, marginTop: -3, borderRadius: 1 }} />
+                        style={{ height: t.stroke.thick, marginTop: -t.space.xxs, borderRadius: t.radius.pill }} />
       </View>
     </View>
   )
@@ -44,13 +44,13 @@ export function PromiseParts({ item }: { item: PromiseItem }) {
   const t = useTheme()
   const first = item.name.split(' ')[0]!
   // "Arjun asked you to send Arjun the link": where the sentence already names them, the action says "them"
-  const action = leadNames(item) ? withoutName(lower(item.action), item.name) : lower(item.action)
+  const action = sayAction(item)
   const by = <Part n={2} words={item.due ? `by ${item.due}` : 'no date said'} />
   const who = <Part n={3} words={first} />
   // "send Rohan the scan ... for Rohan" says it twice: when the action names them, 03 is already in 01
   const named = action.toLowerCase().includes(first.toLowerCase())
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: t.space.sm }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: t.space.xs, rowGap: t.space.sm }}>
       {item.owner === 'me'
         ? item.kind === 'ask'
           ? <>{who}<Gap words="asked you to" /><Part n={1} words={action} after="," />{by}</>

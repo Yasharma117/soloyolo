@@ -23,26 +23,27 @@ export function OnboardingStep({ n, icon, title, body, state, how, doneNote, act
 }) {
   const t = useTheme()
   const now = state === 'now'
+  const later = state === 'later'
   const mark = state === 'done' ? t.color.success : now ? t.color.inverse : 'transparent'
   return (
-    <View style={{ marginHorizontal: t.space.lg }}>
-      <Surface variant={now ? 'card' : 'outline'} style={{ gap: t.space.md, opacity: state === 'later' ? 0.6 : 1 }}>
+    <View style={{ marginHorizontal: t.layout.gutter }}>
+      <Surface variant={now ? 'card' : 'outline'} style={{ gap: t.layout.stackGap }}>
         <Row gap="md">
           <View accessibilityLabel={state === 'done' ? 'Done' : `Step ${n}`}
-                style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: mark,
-                         borderWidth: state === 'later' ? 1 : 0, borderColor: t.color.border }}>
+                style={{ width: t.size.stepMark, height: t.size.stepMark, borderRadius: t.radius.pill, alignItems: 'center', justifyContent: 'center',
+                         backgroundColor: mark, borderWidth: later ? t.stroke.thin : 0, borderColor: t.color.border }}>
             {state === 'done' ? <Icon name="checkmark" size="md" tone="onColor" />
-              : <Text variant="small" tone={now ? 'inverse' : 'tertiary'} style={{ fontWeight: '700' }}>{n}</Text>}
+              : <Text variant="smallStrong" tone={now ? 'inverse' : 'tertiary'}>{n}</Text>}
           </View>
-          <Text variant="sentenceSmall" style={{ flex: 1, fontSize: now ? 20 : 17, lineHeight: now ? 26 : 22 }}>{title}</Text>
+          <Text variant={now ? 'sentence' : 'sentenceSmall'} tone={later ? 'secondary' : 'primary'} style={{ flex: 1 }}>{title}</Text>
           <Icon name={icon} size="lg" tone={state === 'done' ? 'success' : 'tertiary'} />
         </Row>
-        {state === 'done' && doneNote ? <Text variant="small" tone="success" style={{ fontWeight: '600' }}>{doneNote}</Text> : null}
-        {state !== 'done' ? <Text variant={now ? 'body' : 'small'} tone="secondary" numberOfLines={now ? undefined : 2}>{body}</Text> : null}
+        {state === 'done' && doneNote ? <Text variant="smallStrong" tone="success">{doneNote}</Text> : null}
+        {state !== 'done' ? <Text variant={now ? 'body' : 'small'} tone={later ? 'tertiary' : 'secondary'} numberOfLines={now ? undefined : 2}>{body}</Text> : null}
         {now && how ? (
-          <View style={{ backgroundColor: t.color.surfaceRaised, borderRadius: t.radius.md, paddingHorizontal: t.space.md, paddingVertical: t.space.sm + 2, gap: 2 }}>
-            <Text variant="label" tone="tertiary" upper>On your Mac</Text>
-            <Text variant="small" selectable style={{ fontWeight: '600' }}>{how}</Text>
+          <View style={{ backgroundColor: t.color.surfaceRaised, borderRadius: t.radius.md, padding: t.space.md, gap: t.space.xxs }}>
+            <Text variant="label" tone="tertiary">On your Mac</Text>
+            <Text variant="smallStrong" selectable>{how}</Text>
           </View>
         ) : null}
         {now ? children : null}
@@ -61,12 +62,12 @@ export function PairingCode({ code, steps }: { code: string; steps: string[] }) 
   return (
     <View style={{ gap: t.space.md }}>
       <View style={{ alignItems: 'center', paddingVertical: t.space.lg, borderRadius: t.radius.lg, backgroundColor: t.color.accentSoft }}>
-        <Text variant="heading" selectable accessibilityLabel={code.split('').join(' ')} style={{ fontSize: 30, lineHeight: 36, letterSpacing: 4 }}>{code}</Text>
+        <Text variant="code" selectable accessibilityLabel={code.split('').join(' ')}>{code}</Text>
       </View>
       <View style={{ gap: t.space.xs }}>
         {steps.map((s, i) => (
           <Row key={s} gap="sm" align="flex-start">
-            <Text variant="small" tone="tertiary" style={{ width: 16, fontWeight: '600' }}>{i + 1}</Text>
+            <Text variant="smallStrong" tone="tertiary" style={{ width: t.space.lg }}>{i + 1}</Text>
             <Text variant="small" tone="secondary" style={{ flex: 1 }}>{s}</Text>
           </Row>
         ))}

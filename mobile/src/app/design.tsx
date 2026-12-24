@@ -9,9 +9,9 @@ import {
 } from '@soloyolo/design-system'
 import { useRouter } from 'expo-router'
 import { useState, type ReactNode } from 'react'
-import { REASONS } from '../lib/reasons'
 import { ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { REASONS } from '../lib/reasons'
 
 const now = Date.now() / 1000
 const SAMPLE: PromiseItem = {
@@ -34,15 +34,30 @@ function Section({ title, note, children }: { title: string; note?: string; chil
   )
 }
 
-function Specimen({ name, children }: { name: string; children: ReactNode }) {
+/** One named example. `bleed` lets a full-width block run edge to edge (it brings its own margins); the name
+ *  stays on the catalog's column either way. */
+function Specimen({ name, bleed, children }: { name: string; bleed?: boolean; children: ReactNode }) {
   const t = useTheme()
   return (
-    <View style={{ paddingHorizontal: t.space.xl, marginBottom: t.space.lg, gap: t.space.sm }}>
-      <Text variant="label" tone="tertiary">{name}</Text>
+    <View style={{ paddingHorizontal: bleed ? 0 : t.space.xl, marginBottom: t.space.lg, gap: t.space.sm }}>
+      <Text variant="label" tone="tertiary" style={bleed ? { paddingHorizontal: t.space.xl } : undefined}>{name}</Text>
       {children}
     </View>
   )
 }
+
+/** A token group as name and value rows. */
+function TokenList({ title, tokens, unit = '' }: { title: string; tokens: Record<string, number>; unit?: string }) {
+  return (
+    <SectionCard title={title}>
+      <KeyValueList items={Object.entries(tokens).map(([k, v]) => ({ label: k, value: `${Number(v.toFixed(2))}${unit}` }))} />
+    </SectionCard>
+  )
+}
+
+/** size has nested steps (control.sm, dot.md); flattened to one row each. */
+const flat = (o: Record<string, number | Record<string, number>>): Record<string, number> =>
+  Object.fromEntries(Object.entries(o).flatMap(([k, v]) => (typeof v === 'number' ? [[k, v]] : Object.entries(v).map(([s, n]) => [`${k}.${s}`, n]))))
 
 function Catalog() {
   const t = useTheme()
@@ -64,8 +79,8 @@ function Catalog() {
       <Section title="Color" note="Semantic tokens: name what a color is for. Components never use raw hex.">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.md, paddingHorizontal: t.space.xl }}>
           {swatches.map((k) => (
-            <View key={k} style={{ width: 96, gap: 4 }}>
-              <View style={{ height: 44, borderRadius: t.radius.md, backgroundColor: t.color[k], borderWidth: 0.5, borderColor: t.color.border }} />
+            <View key={k} style={{ width: 96, gap: t.space.xs }}>
+              <View style={{ height: t.size.control.md, borderRadius: t.radius.md, backgroundColor: t.color[k], borderWidth: t.stroke.hairline, borderColor: t.color.border }} />
               <Text variant="caption" numberOfLines={1}>{k}</Text>
               <Text variant="caption" tone="tertiary" numberOfLines={1}>{t.color[k]}</Text>
             </View>
@@ -74,7 +89,7 @@ function Catalog() {
       </Section>
       <Section title="Type" note="The platform sans for UI; Newsreader for titles, the greeting and promise sentences. Hierarchy from size and weight.">
         {(Object.keys(type) as TypeVariant[]).map((v) => (
-          <Specimen key={v} name={`${v} · ${type[v].fontSize}/${type[v].lineHeight}`}>
+          <Specimen key={v} name={`${v} · ${type[v].fontSize}/${type[v].lineHeight} · ${type[v].fontWeight}`}>
             <Text variant={v} numberOfLines={1}>{v === 'display' ? '9' : v.startsWith('sentence') ? 'You said you’d send the scan' : 'Good morning, three things'}</Text>
           </Specimen>
         ))}
@@ -82,17 +97,24 @@ function Catalog() {
       <Section title="Space and radius" note="A 4-point grid. Radius grows with the size of the object.">
         <Stack gap="sm" padX="xl">
           {(Object.keys(space) as (keyof typeof space)[]).filter((k) => space[k] > 0).map((k) => (
-            <Row key={k} gap="md"><View style={{ width: space[k], height: 12, backgroundColor: t.color.accent, borderRadius: 2 }} /><Text variant="caption">{k} · {space[k]}</Text></Row>
+            <Row key={k} gap="md"><View style={{ width: space[k], height: t.space.md, backgroundColor: t.color.accent, borderRadius: t.radius.xs }} /><Text variant="caption">{k} · {space[k]}</Text></Row>
           ))}
         </Stack>
         <Row gap="md" wrap padX="xl" style={{ marginTop: t.space.lg }}>
           {(Object.keys(radius) as (keyof typeof radius)[]).map((k) => (
-            <View key={k} style={{ alignItems: 'center', gap: 4 }}>
-              <View style={{ width: 56, height: 56, borderRadius: Math.min(radius[k], 28), backgroundColor: t.color.surface, borderWidth: 1, borderColor: t.color.border }} />
+            <View key={k} style={{ alignItems: 'center', gap: t.space.xs }}>
+              <View style={{ width: 56, height: 56, borderRadius: Math.min(radius[k], 28), backgroundColor: t.color.surface, borderWidth: t.stroke.thin, borderColor: t.color.border }} />
               <Text variant="caption">{k}</Text>
             </View>
           ))}
         </Row>
+      </Section>
+      <Section title="Spacing, stroke and size" note="Spacing with a job, line weights and the fixed sizes of parts. Screens read these by name, so one change moves every screen.">
+        <Stack gap="lg">
+          <TokenList title="layout" tokens={t.layout} />
+          <TokenList title="stroke" tokens={t.stroke} />
+          <TokenList title="size" tokens={flat(t.size)} />
+        </Stack>
       </Section>
       <Section title="Components">
         <Specimen name="Button: primary · secondary · ghost · danger">
@@ -107,13 +129,13 @@ function Catalog() {
         </Specimen>
         <Specimen name="Icon"><Row gap="md" wrap>{(['sunny', 'people', 'albums', 'git-network', 'checkmark', 'close', 'refresh', 'logo-whatsapp', 'logo-linkedin', 'logo-instagram', 'logo-x'] as const).map((n) => <Icon key={n} name={n} size="lg" tone="primary" />)}</Row></Specimen>
         <Specimen name="SearchField"><SearchField value={q} onChangeText={setQ} /></Specimen>
-        <Specimen name="Tabs"><View style={{ marginHorizontal: -t.space.xl }}><Tabs value={tab} onChange={setTab} items={[{ key: 'a', label: 'Promises' }, { key: 'b', label: 'Timeline' }]} /></View></Specimen>
+        <Specimen name="Tabs" bleed><Tabs value={tab} onChange={setTab} items={[{ key: 'a', label: 'Promises' }, { key: 'b', label: 'Timeline' }]} /></Specimen>
         <Specimen name="SegmentedControl"><SegmentedControl label="Show" value={range} onChange={setRange} options={[{ value: 'today', label: 'Today' }, { value: 'week', label: 'This week' }]} /></Specimen>
-        <Specimen name="Toggle, in a NavRow">
-          <View style={{ marginHorizontal: -t.space.lg }}><SectionCard>
+        <Specimen name="Toggle, in a NavRow" bleed>
+          <SectionCard>
             <NavList rows={[{ label: 'Morning message', description: 'Today’s things on Telegram at 07:30', trailing: <Toggle label="Morning message" value={on} onChange={setOn} /> },
                             { label: 'Count LinkedIn', trailing: <Toggle label="Count LinkedIn" value={false} onChange={() => {}} disabled /> }]} />
-          </SectionCard></View>
+          </SectionCard>
         </Specimen>
         <Specimen name="TextField">
           <TextField label="Note" multiline maxLength={200} value={note} onChangeText={setNote} placeholder="Met at Kabir’s, works at Razorpay" hint="Only you see notes." />
@@ -124,7 +146,7 @@ function Catalog() {
         </Specimen>
         <Specimen name="ActionMenu (long-press a card)">
           <Row><Button label="Open menu" onPress={() => setMenu(true)} /></Row>
-          <ActionMenu open={menu} onClose={() => setMenu(false)} preview={<View style={{ marginHorizontal: -t.space.lg }}><PromiseCard item={SAMPLE} /></View>}
+          <ActionMenu open={menu} onClose={() => setMenu(false)} preview={<View style={{ marginHorizontal: -t.layout.gutter }}><PromiseCard item={SAMPLE} /></View>}
                       groups={[[{ label: 'Mark done', icon: 'checkmark', onPress: () => {} }, { label: 'Snooze a day', icon: 'time-outline', onPress: () => {} }, { label: 'Open chat', icon: 'chatbubble-outline', onPress: () => {} }],
                                [{ label: 'Not needed', icon: 'close', onPress: () => {} }]]} />
         </Specimen>
@@ -159,19 +181,19 @@ function Catalog() {
       </Section>
       <Section title="Status and choices" note="StatusBadge is the only place a state gets its word and colour. ChipGroup filters a list; OptionList is a choice that needs explaining, with soloyolo’s pick marked. ReviewStrip asks you to confirm what a signal suggests.">
         <Stack gap="lg">
-          <Row gap="md" padX="xl" style={{ flexWrap: 'wrap' }}>
+          <Row gap="md" padX="xl" wrap>
             {(Object.keys(STATUS) as Status[]).map((k) => <StatusBadge key={k} status={k} />)}
           </Row>
           <ChipGroup scroll label="Show" value={chip} onChange={setChip}
                      options={[{ value: 'all', label: 'All', count: 9 }, { value: 'me', label: 'You owe', count: 6 }, { value: 'them', label: 'Owed to you', count: 3 }, { value: 'money', label: 'Money', count: 1 }]} />
-          <View style={{ paddingHorizontal: t.space.lg }}>
+          <View style={{ paddingHorizontal: t.layout.gutter }}>
             <OptionList label="Snooze until" value={opt} onChange={setOpt} options={[
               { value: '1', label: 'Tomorrow', description: 'Back on Today first thing.', trailing: 'Tue 10 Nov' },
               { value: '3', label: 'In 3 days', trailing: 'Thu 12 Nov', suggested: 'The nudge looks again after three quiet days.' },
               { value: '7', label: 'Next week', trailing: 'Mon 16 Nov' },
             ]} />
           </View>
-          <View style={{ paddingHorizontal: t.space.lg }}>
+          <View style={{ paddingHorizontal: t.layout.gutter }}>
             <ReviewStrip message="Bank SMS: ₹14,500 sent to landlord@ybl on Nov 4" actionLabel="Mark done" onAction={() => {}} />
           </View>
           <StatRow>
@@ -202,13 +224,14 @@ function Catalog() {
       <Section title="Motion" note="Under 400ms, no bounce, off when the phone asks for reduced motion.">
         <Stack gap="md" padX="xl">
           <Row gap="lg"><CountUp key={replay} value={5602} format={(n) => n.toLocaleString('en-IN')} variant="display" /><Loader label="Reading your chats..." /></Row>
-          <View key={`s${replay}`}><Stagger>{['Rohan Mehta', 'Ma', 'Priya Nair'].map((n) => <Row key={n} gap="sm" style={{ paddingVertical: 4 }}><Avatar name={n} size="sm" /><Text>{n}</Text></Row>)}</Stagger></View>
+          <View key={`s${replay}`}><Stagger>{['Rohan Mehta', 'Ma', 'Priya Nair'].map((n) => <Row key={n} gap="sm" padY="xs"><Avatar name={n} size="sm" /><Text>{n}</Text></Row>)}</Stagger></View>
           <View style={{ alignSelf: 'flex-start' }}><Button label="Replay" size="sm" icon="refresh" onPress={() => setReplay((x) => x + 1)} /></View>
           <FadeIn><Text variant="small" tone="secondary">FadeIn, Stagger, CountUp, Loader</Text></FadeIn>
         </Stack>
+        <View style={{ marginTop: t.space.lg }}><TokenList title="Durations" tokens={t.motion} unit=" ms" /></View>
       </Section>
       <Section title="Format" note="One way to write numbers and time. Screens never format by hand.">
-        <View style={{ marginHorizontal: t.space.lg }}><SectionCard>
+        <View style={{ marginHorizontal: t.layout.gutter }}><SectionCard>
           <KeyValueList items={[{ label: 'formatINR(14500)', value: formatINR(14500) }, { label: 'formatCompact(15400)', value: formatCompact(15400) },
                                 { label: 'formatRelative(4 min)', value: formatRelative(now - 240) }, { label: 'formatRelative(3 days)', value: formatRelative(now - 3 * 86400) },
                                 { label: 'formatDate(2025)', value: formatDate(1744329600) }]} />
@@ -217,7 +240,7 @@ function Catalog() {
       <Section title="Patterns" note="Result screens: success, error, pending, info. Shown here in frames; in the app they fill the screen.">
         <Stack gap="md" padX="lg">
           {(['success', 'error', 'pending', 'info'] as const).map((tone) => (
-            <View key={tone} style={{ height: 360, borderRadius: t.radius.card, overflow: 'hidden', borderWidth: 1, borderColor: t.color.border }}>
+            <View key={tone} style={{ height: 360, borderRadius: t.radius.card, overflow: 'hidden', borderWidth: t.stroke.hairline, borderColor: t.color.border }}>
               <StatusScreen tone={tone} title={{ success: 'Chats imported', error: 'Import failed', pending: 'Reading your chats', info: 'Telegram not paired' }[tone]}
                             body={{ success: '312 messages read and 4 promises found.', error: 'We couldn’t read this file. Export it again as JSON.', pending: 'This takes a minute or two.', info: 'Pair it to get Today’s items every morning.' }[tone]}
                             primary={tone === 'pending' ? undefined : { label: { success: 'Go to Today', error: 'Try again', info: 'Pair Telegram' }[tone], onPress: () => {} }} />
@@ -226,39 +249,47 @@ function Catalog() {
         </Stack>
       </Section>
       <Section title="Blocks" note="Whole patterns, imported as they are. Screens are made of these.">
-        <Specimen name="TodayHeader"><View style={{ marginHorizontal: -t.space.xl }}><TodayHeader count={3} /></View></Specimen>
-        <View style={{ marginHorizontal: 0 }}><Text variant="label" tone="tertiary" style={{ paddingHorizontal: t.space.xl, marginBottom: t.space.sm }}>PromiseCard (swipe it)</Text>
-          <PromiseCard item={SAMPLE} onDone={() => {}} onDismiss={() => {}} /><PromiseCard item={WAITING} onDone={() => {}} onDismiss={() => {}} /></View>
-        <Text variant="label" tone="tertiary" style={{ paddingHorizontal: t.space.xl, marginVertical: t.space.sm }}>PromiseRow · PersonRow</Text>
-        <PromiseRow item={SAMPLE} state="today" /><PromiseRow item={WAITING} state="quiet" showPerson={false} /><PersonRow name="Ma" networks={['whatsapp']} youOwe={2} last={now - 2400} />
-        <Text variant="label" tone="tertiary" style={{ paddingHorizontal: t.space.xl, marginVertical: t.space.sm }}>QuietPile</Text>
-        <QuietPile names={['Kabir Anand', 'Arjun Sethi', 'Meera Iyer', 'Tanvi Rao', 'Ma']} />
-        <Text variant="label" tone="tertiary" style={{ paddingHorizontal: t.space.xl, marginTop: t.space.lg }}>PersonHeader · TimelineEvent</Text>
-        <PersonHeader name="Rohan Mehta" network="whatsapp" subtitle="last talked 3h ago" actions={[{ icon: 'chatbubble-outline', label: 'Open chat', onPress: () => {} }, { icon: 'notifications-off-outline', label: 'Mute', onPress: () => {} }]} />
-        <TimelineEvent who="Rohan" text="Agreement ka scan bhej dena kal tak" ts={now - 2 * 86400} fromMe={false} isSource />
-        <TimelineEvent who="Rohan" text="haan bhejta hoon" ts={now - 2 * 86400 + 600} fromMe />
-        <Text variant="label" tone="tertiary" style={{ paddingHorizontal: t.space.xl, marginVertical: t.space.sm }}>SourceRow</Text>
-        <View style={{ marginHorizontal: t.space.lg }}><Surface variant="outline" radius="xl" padded={false}><SourceRow icon="logo-whatsapp" name="WhatsApp" state="synced 4m ago" tone="on" note="5,602 messages" /><SourceRow icon="logo-slack" name="Slack" state="on hold" tone="hold" note="Waiting on your employer" last /></Surface></View>
-        <Text variant="label" tone="tertiary" style={{ paddingHorizontal: t.space.xl, marginTop: t.space.lg, marginBottom: t.space.sm }}>OnboardingStep: done · now · later</Text>
-        <View style={{ gap: t.space.md }}>
-          <OnboardingStep n={1} icon="logo-whatsapp" title="Link WhatsApp" state="done" body="" doneNote="5,602 messages read" />
-          <OnboardingStep n={2} icon="paper-plane-outline" title="Pair Telegram" state="now" how="python -m spike telegram pair" action={{ label: 'Check again', onPress: () => {} }}
-                          body="Each morning at 07:30 you get the one to three things that matter today." />
-          <OnboardingStep n={3} icon="cloud-upload-outline" title="Import your other chats" state="later" body="LinkedIn, Instagram and X come from their data exports." />
-        </View>
-        <Text variant="label" tone="tertiary" style={{ paddingHorizontal: t.space.xl, marginTop: t.space.lg, marginBottom: t.space.sm }}>ImportProgress</Text>
-        <ImportProgress network="linkedin" headline="Found 2 promises so far" detail="780 messages from 64 people" progress={0.6} skipped="46 messages skipped. Sponsored messages and group threads aren’t read."
-                        stages={[{ label: 'Reading messages', state: 'done', value: '780' }, { label: 'Matching people', state: 'done', value: '64' }, { label: 'Finding promises', state: 'now', value: '2' }]} />
-        <Text variant="label" tone="tertiary" style={{ paddingHorizontal: t.space.xl, marginTop: t.space.lg, marginBottom: t.space.sm }}>MergeSuggestion</Text>
-        <MergeSuggestion a={{ name: 'Priya Nair', networks: ['linkedin', 'whatsapp'], detail: 'Northwind Labs', messages: 312 }} b={{ name: 'Priya N', networks: ['instagram'], detail: 'Northwind Labs', messages: 14 }}
-                         reasons={['name: initial', 'context: northwind labs']} onSame={() => {}} onDifferent={() => {}} />
-        <Text variant="label" tone="tertiary" style={{ paddingHorizontal: t.space.xl, marginTop: t.space.lg, marginBottom: t.space.sm }}>EdgeRow</Text>
-        <SectionCard>
-          <EdgeRow first from="Priya Nair" to="Arjun Sethi" kind="referred" note="forwarding your profile to Arjun at Quill" quote="Sent your profile to Arjun too, he runs Quill and is hiring designers" ts={now - 3 * 86400} />
-          <EdgeRow from="Kabir Anand" to="Meera Iyer" kind="knows" note="treks with Meera" />
-        </SectionCard>
-        <Text variant="label" tone="tertiary" style={{ paddingHorizontal: t.space.xl, marginTop: t.space.lg, marginBottom: t.space.sm }}>WeekReview</Text>
-        <WeekReview range="Nov 3 to Nov 10" done={5} settled={1} quiet={2} />
+        <Specimen name="TodayHeader" bleed><TodayHeader count={3} /></Specimen>
+        <Specimen name="PromiseCard (swipe it)" bleed>
+          <PromiseCard item={SAMPLE} onDone={() => {}} onDismiss={() => {}} /><PromiseCard item={WAITING} onDone={() => {}} onDismiss={() => {}} />
+        </Specimen>
+        <Specimen name="PromiseRow · PersonRow" bleed>
+          <View><PromiseRow item={SAMPLE} state="today" /><PromiseRow item={WAITING} state="quiet" showPerson={false} /><PersonRow name="Ma" networks={['whatsapp']} youOwe={2} last={now - 2400} /></View>
+        </Specimen>
+        <Specimen name="QuietPile" bleed><QuietPile names={['Kabir Anand', 'Arjun Sethi', 'Meera Iyer', 'Tanvi Rao', 'Ma']} /></Specimen>
+        <Specimen name="PersonHeader · TimelineEvent" bleed>
+          <PersonHeader name="Rohan Mehta" network="whatsapp" subtitle="last talked 3h ago" actions={[{ icon: 'chatbubble-outline', label: 'Open chat', onPress: () => {} }, { icon: 'notifications-off-outline', label: 'Mute', onPress: () => {} }]} />
+          <View>
+            <TimelineEvent who="Rohan" text="Agreement ka scan bhej dena kal tak" ts={now - 2 * 86400} fromMe={false} isSource />
+            <TimelineEvent who="Rohan" text="haan bhejta hoon" ts={now - 2 * 86400 + 600} fromMe last />
+          </View>
+        </Specimen>
+        <Specimen name="SourceRow" bleed>
+          <SectionCard><SourceRow icon="logo-whatsapp" name="WhatsApp" state="synced 4m ago" tone="on" note="5,602 messages" /><SourceRow icon="logo-slack" name="Slack" state="on hold" tone="hold" note="Waiting on your employer" last /></SectionCard>
+        </Specimen>
+        <Specimen name="OnboardingStep: done · now · later" bleed>
+          <View style={{ gap: t.space.md }}>
+            <OnboardingStep n={1} icon="logo-whatsapp" title="Link WhatsApp" state="done" body="" doneNote="5,602 messages read" />
+            <OnboardingStep n={2} icon="paper-plane-outline" title="Pair Telegram" state="now" how="python -m spike telegram pair" action={{ label: 'Check again', onPress: () => {} }}
+                            body="Each morning at 07:30 you get the one to three things that matter today." />
+            <OnboardingStep n={3} icon="cloud-upload-outline" title="Import your other chats" state="later" body="LinkedIn, Instagram and X come from their data exports." />
+          </View>
+        </Specimen>
+        <Specimen name="ImportProgress" bleed>
+          <ImportProgress network="linkedin" headline="Found 2 promises so far" detail="780 messages from 64 people" progress={0.6} skipped="46 messages skipped. Sponsored messages and group threads aren’t read."
+                          stages={[{ label: 'Reading messages', state: 'done', value: '780' }, { label: 'Matching people', state: 'done', value: '64' }, { label: 'Finding promises', state: 'now', value: '2' }]} />
+        </Specimen>
+        <Specimen name="MergeSuggestion" bleed>
+          <MergeSuggestion a={{ name: 'Priya Nair', networks: ['linkedin', 'whatsapp'], detail: 'Northwind Labs', messages: 312 }} b={{ name: 'Priya N', networks: ['instagram'], detail: 'Northwind Labs', messages: 14 }}
+                           reasons={['name: initial', 'context: northwind labs']} onSame={() => {}} onDifferent={() => {}} />
+        </Specimen>
+        <Specimen name="EdgeRow" bleed>
+          <SectionCard>
+            <EdgeRow first from="Priya Nair" to="Arjun Sethi" kind="referred" note="forwarding your profile to Arjun at Quill" quote="Sent your profile to Arjun too, he runs Quill and is hiring designers" ts={now - 3 * 86400} />
+            <EdgeRow from="Kabir Anand" to="Meera Iyer" kind="knows" note="treks with Meera" />
+          </SectionCard>
+        </Specimen>
+        <Specimen name="WeekReview" bleed><WeekReview range="Nov 3 to Nov 10" done={5} settled={1} quiet={2} /></Specimen>
       </Section>
     </View>
   )
@@ -312,16 +343,16 @@ export default function DesignScreen() {
   const [scheme, setScheme] = useState<Scheme>(outer.scheme)
   return (
     <ThemeProvider scheme={scheme}>
-      <Themed scheme={scheme} setScheme={setScheme} top={insets.top} close={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+      <Themed scheme={scheme} setScheme={setScheme} top={insets.top} bottom={insets.bottom} close={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
     </ThemeProvider>
   )
 }
 
-function Themed({ scheme, setScheme, top, close }: { scheme: Scheme; setScheme: (s: Scheme) => void; top: number; close: () => void }) {
+function Themed({ scheme, setScheme, top, bottom, close }: { scheme: Scheme; setScheme: (s: Scheme) => void; top: number; bottom: number; close: () => void }) {
   const t = useTheme()
   return (
-    <ScrollView showsVerticalScrollIndicator={false} style={{ backgroundColor: t.color.background }} contentContainerStyle={{ paddingTop: top + t.space.md, paddingBottom: 80 }}>
-      <Row padX="lg" justify="space-between"><IconButton icon="chevron-down" label="Close" onPress={close} /></Row>
+    <ScrollView showsVerticalScrollIndicator={false} style={{ backgroundColor: t.color.background }} contentContainerStyle={{ paddingTop: top + t.space.md, paddingBottom: bottom + t.space.huge }}>
+      <Row padX="lg"><IconButton icon="chevron-down" label="Close" onPress={close} /></Row>
       <PageTitle title="Design system" subtitle="@soloyolo/design-system: tokens, components and blocks. Everything on every screen comes from here." />
       <View style={{ marginTop: t.space.md }}>
         <Tabs value={scheme} onChange={setScheme} items={[{ key: 'light', label: 'Light' }, { key: 'dark', label: 'Dark' }]} />

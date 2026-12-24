@@ -12,8 +12,8 @@ const INK = { neutral: 'secondary', hot: 'accent', success: 'success', danger: '
 export function Chip({ label, tone = 'neutral' }: { label: string; tone?: ChipTone }) {
   const t = useTheme()
   return (
-    <View style={{ alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 4, borderRadius: t.radius.pill, backgroundColor: t.color[FILL[tone]] }}>
-      <Text variant="caption" tone={INK[tone]} style={tone !== 'neutral' ? { fontWeight: '600' } : undefined}>{label}</Text>
+    <View style={{ alignSelf: 'flex-start', paddingHorizontal: t.space.sm, paddingVertical: t.space.xs, borderRadius: t.radius.pill, backgroundColor: t.color[FILL[tone]] }}>
+      <Text variant="caption" tone={INK[tone]}>{label}</Text>
     </View>
   )
 }
@@ -24,7 +24,7 @@ export function ReasonChips({ reasons, max = 3 }: { reasons?: string[]; max?: nu
   const t = useTheme()
   if (!reasons?.length) return null
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.xs + 2 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm }}>
       {reasons.slice(0, max).map((r) => <Chip key={r} label={r} tone={HOT.test(r) ? 'hot' : 'neutral'} />)}
     </View>
   )

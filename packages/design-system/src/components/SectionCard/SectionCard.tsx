@@ -1,21 +1,22 @@
 import type { ReactNode } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { View } from 'react-native'
+import { Press } from '../../motion'
 import { useTheme } from '../../theme'
 import { Icon, type IconName } from '../Icon/Icon'
 import { Text } from '../Text/Text'
 
-/** A titled group on the paper: settings, a person's details, an import summary. */
+/** A titled group on the paper: settings, a person's details, an import summary. The title sits on the page's gutter, with every other section label. */
 export function SectionCard({ title, action, children }: { title?: string; action?: { label: string; onPress: () => void }; children: ReactNode }) {
   const t = useTheme()
   return (
-    <View style={{ marginHorizontal: t.space.lg, gap: t.space.sm }}>
+    <View style={{ marginHorizontal: t.layout.gutter, gap: t.space.sm }}>
       {title || action ? (
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: t.space.xs }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           {title ? <Text variant="label" tone="tertiary">{title}</Text> : <View />}
-          {action ? <Pressable accessibilityRole="button" onPress={action.onPress} hitSlop={8}><Text variant="small" tone="accent" style={{ fontWeight: '600' }}>{action.label}</Text></Pressable> : null}
+          {action ? <Press accessibilityRole="button" onPress={action.onPress} hitSlop={8}><Text variant="smallStrong" tone="accent">{action.label}</Text></Press> : null}
         </View>
       ) : null}
-      <View style={{ backgroundColor: t.color.surface, borderRadius: t.radius.xl, borderWidth: StyleSheet.hairlineWidth, borderColor: t.color.border, overflow: 'hidden' }}>
+      <View style={{ backgroundColor: t.color.surface, borderRadius: t.radius.xl, borderWidth: t.stroke.hairline, borderColor: t.color.border, overflow: 'hidden' }}>
         {children}
       </View>
     </View>
@@ -28,10 +29,10 @@ export function KeyValueList({ items }: { items: { label: string; value: string;
   return (
     <View>
       {items.map((it, i) => (
-        <View key={it.label} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: t.space.md, paddingHorizontal: t.space.lg, paddingVertical: t.space.md,
-                                      borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: t.color.border }}>
+        <View key={it.label} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: t.space.md, paddingHorizontal: t.space.lg, paddingVertical: t.layout.rowPaddingY,
+                                      borderTopWidth: i ? t.stroke.hairline : 0, borderTopColor: t.color.border }}>
           <Text variant="body" tone="secondary">{it.label}</Text>
-          <Text variant={it.emphasis ? 'bodyStrong' : 'body'} tone={it.tone ?? 'primary'} style={{ flexShrink: 1, textAlign: 'right', fontWeight: it.emphasis ? undefined : '500' }}>{it.value}</Text>
+          <Text variant={it.emphasis ? 'bodyStrong' : 'body'} tone={it.tone ?? 'primary'} style={{ flexShrink: 1, textAlign: 'right' }}>{it.value}</Text>
         </View>
       ))}
     </View>
@@ -56,19 +57,19 @@ export type NavRowProps = {
 export function NavRow({ icon, lead, label, description, value, trailing, onPress, first }: NavRowProps) {
   const t = useTheme()
   return (
-    <Pressable accessibilityRole={onPress ? 'button' : undefined} onPress={onPress} disabled={!onPress}
-               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: t.space.md, paddingHorizontal: t.space.lg, paddingVertical: t.space.md + 1,
-                                          backgroundColor: pressed ? t.color.surfaceRaised : 'transparent',
-                                          borderTopWidth: first ? 0 : StyleSheet.hairlineWidth, borderTopColor: t.color.border })}>
+    <Press accessibilityRole={onPress ? 'button' : undefined} onPress={onPress} disabled={!onPress}
+           pressScale={1} pressedStyle={{ backgroundColor: t.color.surfaceRaised }}
+           style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.md, paddingHorizontal: t.space.lg, paddingVertical: t.layout.rowPaddingY,
+                    borderTopWidth: first ? 0 : t.stroke.hairline, borderTopColor: t.color.border }}>
       {lead ?? (icon ? <Icon name={icon} size="lg" tone="secondary" /> : null)}
-      <View style={{ flex: 1, gap: 2 }}>
+      <View style={{ flex: 1, gap: t.layout.tight }}>
         <Text variant="body" numberOfLines={1}>{label}</Text>
         {description ? <Text variant="small" tone="tertiary" numberOfLines={2}>{description}</Text> : null}
       </View>
       {value ? <Text variant="body" tone="tertiary">{value}</Text> : null}
       {trailing}
       {onPress ? <Icon name="chevron-forward" size="md" tone="tertiary" /> : null}
-    </Pressable>
+    </Press>
   )
 }
 

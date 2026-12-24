@@ -1,10 +1,13 @@
 import { LinearGradient } from 'expo-linear-gradient'
 import { View } from 'react-native'
-import { orbs } from '../../tokens'
+import { orbs, size, type TypeVariant } from '../../tokens'
 import { useTheme } from '../../theme'
 import { Text } from '../Text/Text'
 
-export const AVATAR_SIZE = { xs: 22, sm: 26, md: 34, lg: 40, xl: 76 } as const
+/** Kept as a name for the catalog and the skeletons; the values are the size.avatar token. */
+export const AVATAR_SIZE = size.avatar
+/** The initials' type step for each orb size: the nearest step to about 40% of its diameter, never below caption. */
+const INITIALS: Record<keyof typeof AVATAR_SIZE, TypeVariant> = { xs: 'caption', sm: 'caption', md: 'smallStrong', lg: 'bodyStrong', xl: 'heading' }
 
 export function initials(name: string): string {
   const words = name.replace(/[\uD800-\uDFFF()[\]{}.,!?'"@#*_~-]/g, '').trim().split(/\s+/)
@@ -24,7 +27,7 @@ export function Avatar({ name, size = 'md' }: { name: string; size?: keyof typeo
   return (
     <LinearGradient colors={[a, b]} start={{ x: 0.15, y: 0.1 }} end={{ x: 0.9, y: 0.95 }}
                     style={{ width: px, height: px, borderRadius: px / 2, alignItems: 'center', justifyContent: 'center' }}>
-      <Text tone="onColor" style={{ fontSize: Math.round(px * 0.38), lineHeight: Math.round(px * 0.5), fontWeight: '700' }}>{initials(name)}</Text>
+      <Text variant={INITIALS[size]} tone="onColor">{initials(name)}</Text>
     </LinearGradient>
   )
 }
@@ -35,7 +38,7 @@ export function Facepile({ names, size = 'md', max = 4 }: { names: string[]; siz
   return (
     <View style={{ flexDirection: 'row' }}>
       {names.slice(0, max).map((n, i) => (
-        <View key={`${n}${i}`} style={{ marginLeft: i ? -10 : 0, borderRadius: 99, borderWidth: 2, borderColor: t.color.surface }}>
+        <View key={`${n}${i}`} style={{ marginLeft: i ? -t.space.sm : 0, borderRadius: t.radius.pill, borderWidth: t.stroke.thick, borderColor: t.color.surface }}>
           <Avatar name={n} size={size} />
         </View>
       ))}

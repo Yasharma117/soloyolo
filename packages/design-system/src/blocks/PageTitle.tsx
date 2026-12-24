@@ -7,7 +7,7 @@ import { useTheme } from '../theme'
 export function PageTitle({ title, subtitle, children }: { title: string; subtitle?: string; children?: ReactNode }) {
   const t = useTheme()
   return (
-    <View style={{ paddingHorizontal: t.space.xl, paddingTop: t.space.md, paddingBottom: t.space.xs, gap: t.space.xs }}>
+    <View style={{ paddingHorizontal: t.layout.rowPaddingX, paddingTop: t.space.md, paddingBottom: t.space.xs, gap: t.layout.tight }}>
       <Text variant="title">{title}</Text>
       {subtitle ? <Text variant="body" tone="secondary">{subtitle}</Text> : null}
       {children}

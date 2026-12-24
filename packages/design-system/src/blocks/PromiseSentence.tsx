@@ -1,4 +1,5 @@
-import type { TextStyle } from 'react-native'
+import { useState } from 'react'
+import { SourceTooltip, type TouchPoint } from '../components/SourceTooltip/SourceTooltip'
 import { Text } from '../components/Text/Text'
 import { useTheme } from '../theme'
 import type { PromiseItem } from './types'
@@ -37,7 +38,7 @@ export function withoutName(action: string, name: string): string {
 }
 
 /** True when the lead (promiseLead) already says who: everything but "You said you'd". */
-export const leadNames = (item: Pick<PromiseItem, 'owner' | 'kind'>) => !(item.owner === 'me' && item.kind !== 'ask')
+const leadNames = (item: Pick<PromiseItem, 'owner' | 'kind'>) => !(item.owner === 'me' && item.kind !== 'ask')
 
 /** The action as the sentence says it: lower-cased, and without the person's name when the lead already has it. */
 export function sayAction(item: Pick<PromiseItem, 'name' | 'owner' | 'kind' | 'action'>): string {
@@ -46,20 +47,34 @@ export function sayAction(item: Pick<PromiseItem, 'name' | 'owner' | 'kind' | 'a
 }
 
 /** The core of the product: who owes what, said as a sentence, the owed part underlined. */
-export function promiseLead(item: Pick<PromiseItem, 'name' | 'owner' | 'kind'>): string {
+function promiseLead(item: Pick<PromiseItem, 'name' | 'owner' | 'kind'>): string {
   const first = item.name.split(' ')[0]!
   if (item.owner === 'me') return item.kind === 'ask' ? `${first} asked you to ` : 'You said you’d '
   return item.kind === 'ask' ? `You asked ${first} to ` : `Waiting on ${first} to `
 }
 
-export function PromiseSentence({ item, size = 'large', struck, style }: { item: PromiseItem; size?: 'large' | 'small'; struck?: boolean; style?: TextStyle }) {
+/**
+ * `showSource` makes the underlined phrase a link to where it came from: a tap shows the source quote in a tooltip
+ * that grows from the finger. Off by default, because on cards and rows a tap on the sentence opens the person or
+ * the snooze sheet, and flows rely on that; turn it on only where the sentence isn't itself the tap target.
+ */
+export function PromiseSentence({ item, size = 'large', struck, showSource }: { item: PromiseItem; size?: 'large' | 'small'; struck?: boolean; showSource?: boolean }) {
   const t = useTheme()
+  const variant = size === 'large' ? 'sentence' : 'sentenceSmall'
+  const [at, setAt] = useState<TouchPoint | null>(null)
+  const quote = showSource && !struck ? item.source_text?.trim() : undefined
   return (
-    <Text variant={size === 'large' ? 'sentence' : 'sentenceSmall'} tone={struck ? 'tertiary' : 'primary'}
-          style={[struck && { textDecorationLine: 'line-through' }, style]}>
-      <Text variant={size === 'large' ? 'sentence' : 'sentenceSmall'} tone={struck ? 'tertiary' : 'secondary'}>{promiseLead(item)}</Text>
-      <Text variant={size === 'large' ? 'sentence' : 'sentenceSmall'} tone={struck ? 'tertiary' : 'primary'}
-            style={{ textDecorationLine: struck ? 'line-through' : 'underline', textDecorationColor: t.color.accent }}>{sayAction(item)}</Text>
-    </Text>
+    <>
+      <Text variant={variant} tone={struck ? 'tertiary' : 'primary'} style={struck && { textDecorationLine: 'line-through' }}>
+        <Text variant={variant} tone={struck ? 'tertiary' : 'secondary'}>{promiseLead(item)}</Text>
+        <Text variant={variant} tone={struck ? 'tertiary' : 'primary'}
+              style={{ textDecorationLine: struck ? 'line-through' : 'underline', textDecorationColor: t.color.accent }}
+              {...(quote ? { accessibilityRole: 'link' as const, accessibilityHint: 'Shows what they wrote',
+                             onPress: (e: { nativeEvent: { pageX: number; pageY: number } }) => setAt({ x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }) } : null)}>
+          {sayAction(item)}
+        </Text>
+      </Text>
+      {quote ? <SourceTooltip quote={quote} at={at} onClose={() => setAt(null)} /> : null}
+    </>
   )
 }

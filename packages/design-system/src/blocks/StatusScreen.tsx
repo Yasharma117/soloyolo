@@ -16,6 +16,8 @@ const LOOK: Record<Exclude<StatusTone, 'pending'>, { icon: IconName; fill: 'succ
 
 type Action = { label: string; onPress: () => void }
 
+/** The round mark above the title, and the loader's box when pending, so the title doesn't jump between them. */
+
 /** Title is the object and its state ("Chats imported", "Sync stopped"). Body is the outcome and, for errors, the next step. */
 export function StatusScreen({ tone, title, body, primary, secondary }: { tone: StatusTone; title: string; body?: string; primary?: Action; secondary?: Action }) {
   const t = useTheme()
@@ -26,16 +28,18 @@ export function StatusScreen({ tone, title, body, primary, secondary }: { tone: 
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: t.space.xxl, gap: t.space.lg }}>
         <FadeIn>
           {look ? (
-            <View style={{ width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: t.color[look.fill] }}>
+            <View style={{ width: t.size.statusMark, height: t.size.statusMark, borderRadius: t.radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: t.color[look.fill] }}>
               <Icon name={look.icon} size="xxl" tone={look.ink} />
             </View>
-          ) : <View style={{ height: 88, justifyContent: 'center' }}><Loader /></View>}
+          ) : <View style={{ height: t.size.statusMark, justifyContent: 'center' }}><Loader /></View>}
         </FadeIn>
-        <Text variant="heading" align="center">{title}</Text>
-        {body ? <Text variant="body" tone="secondary" align="center">{body}</Text> : null}
+        <View style={{ alignItems: 'center', gap: t.space.sm }}>
+          <Text variant="heading" align="center">{title}</Text>
+          {body ? <Text variant="body" tone="secondary" align="center">{body}</Text> : null}
+        </View>
       </View>
       {primary || secondary ? (
-        <View style={{ paddingHorizontal: t.space.xl, gap: t.space.sm }}>
+        <View style={{ paddingHorizontal: t.layout.gutter, gap: t.space.sm }}>
           {primary ? <Button label={primary.label} variant="primary" onPress={primary.onPress} /> : null}
           {secondary ? <Button label={secondary.label} variant="ghost" onPress={secondary.onPress} /> : null}
         </View>
