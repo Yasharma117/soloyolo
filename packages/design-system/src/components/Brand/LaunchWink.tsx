@@ -11,7 +11,10 @@ import { MARK } from './paths'
 
 const APath = Animated.createAnimatedComponent(Path)
 const { check, lid, arms, stroke } = MARK
+// The fold as plain numbers, so the UI-thread worklet below captures nothing but numbers.
 const RAD = Math.PI / 180
+const VX0 = check.vertex[0], VY0 = check.vertex[1], VX1 = lid.vertex[0], VY1 = lid.vertex[1]
+const SA0 = arms.shortAngle, LA0 = arms.longAngle, SL0 = arms.short, LL0 = arms.long, SL1 = lid.short, LL1 = lid.long
 
 /** The width the native launch screen draws its image at (app.json, expo-splash-screen imageWidth). The overlay draws
  *  the same mark at the same width in the same place, so the hand-off from the native splash doesn't jump. */
@@ -52,12 +55,12 @@ export function LaunchWink() {
 
   const checkProps = useAnimatedProps(() => {
     const p = flat.value
-    const vx = check.vertex[0] + (lid.vertex[0] - check.vertex[0]) * p
-    const vy = check.vertex[1] + (lid.vertex[1] - check.vertex[1]) * p
-    const sa = (arms.shortAngle + (180 - arms.shortAngle) * p) * RAD
-    const la = (arms.longAngle + (0 - arms.longAngle) * p) * RAD
-    const sl = arms.short + (lid.short - arms.short) * p
-    const ll = arms.long + (lid.long - arms.long) * p
+    const vx = VX0 + (VX1 - VX0) * p
+    const vy = VY0 + (VY1 - VY0) * p
+    const sa = (SA0 + (180 - SA0) * p) * RAD
+    const la = (LA0 - LA0 * p) * RAD
+    const sl = SL0 + (SL1 - SL0) * p
+    const ll = LL0 + (LL1 - LL0) * p
     return { d: `M${vx + Math.cos(sa) * sl} ${vy + Math.sin(sa) * sl} L${vx} ${vy} L${vx + Math.cos(la) * ll} ${vy + Math.sin(la) * ll}` }
   })
   const veil = useAnimatedStyle(() => ({ opacity: fade.value }))
