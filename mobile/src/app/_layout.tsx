@@ -11,9 +11,11 @@ import { ReasonProvider } from '../lib/reasons'
 
 // Keep the native launch screen (the Wink mark on paper, app.json) up while the fonts load, then hand over to the
 // same mark drawn by the app, which winks once and fades into the first screen. If anything stalls, never strand it.
-void SplashScreen.preventAutoHideAsync().catch(() => {})
-const hideSplash = () => { void SplashScreen.hideAsync().catch(() => {}) }
-setTimeout(hideSplash, 6000)
+const T0 = Date.now()
+const mark = (m: string) => console.log(`[wink-clip] ${m} +${Date.now() - T0}ms`) // clips branch only
+void SplashScreen.preventAutoHideAsync().then((r) => mark(`prevent ${String(r)}`)).catch((e) => mark(`prevent failed ${String(e)}`))
+const hideSplash = () => { mark('hide called'); void SplashScreen.hideAsync().then(() => mark('hide done')).catch((e) => mark(`hide failed ${String(e)}`)) }
+setTimeout(() => { mark('fallback'); hideSplash() }, 6000)
 
 function Navigation() {
   const t = useTheme()

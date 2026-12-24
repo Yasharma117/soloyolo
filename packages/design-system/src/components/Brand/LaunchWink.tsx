@@ -30,7 +30,7 @@ export function LaunchWink({ onShown }: { onShown?: () => void }) {
   const fade = useSharedValue(1)
 
   useEffect(() => {
-    const finish = () => setGone(true)
+    const finish = () => { console.log(`[wink-clip] overlay gone reduced=${String(reduced)}`); setGone(true) } // clips branch only
     const out = () => { fade.value = withTiming(0, { duration: t.motion.base, easing: ease.exit }, (ok) => { if (ok) scheduleOnRN(finish) }) }
     if (reduced) out()
     else {
