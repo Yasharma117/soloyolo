@@ -83,11 +83,13 @@ let tries = 0
 let gen = 0 // bumped when the server changes, so a check still out about the old one is ignored
 let retryTimer: ReturnType<typeof setTimeout> | undefined
 let probing = false
+let again = false // asked for a check (back in the app) while one was out: run it as soon as that one ends
 
 function stopRetry(): void {
   clearTimeout(retryTimer)
   retryTimer = undefined
   tries = 0
+  again = false
 }
 
 function retryIfAway(): void {
@@ -103,12 +105,19 @@ function retryIfAway(): void {
 
 /** One background check, never two at once. */
 async function reprobe(): Promise<void> {
-  if (probing) return
+  if (probing) {
+    again = true
+    return
+  }
   probing = true
   try {
     await probe(8000)
   } finally {
     probing = false
+  }
+  if (again) {
+    again = false
+    if (mode === 'demo' && conn.paired && !conn.lost) return reprobe()
   }
   retryIfAway()
 }
