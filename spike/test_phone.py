@@ -120,6 +120,38 @@ class PhoneTest(unittest.TestCase):
         away = self.start(Remote, remote=False)
         self.assertEqual(self.call(away, "/api/phone/pair", {"code": "x"}, host="10.0.0.5:8765")[0], 403)
 
+    def test_listener_batch(self):
+        """The Android listener pairs with the same code, then posts its queue to /v1/notifications."""
+        mac = self.start()
+        away = self.start(Remote)
+        far = "mac.tail1234.ts.net:8765"
+        batch = {"schema": 1, "device": "Test phone", "messages": [
+            {"package": "com.whatsapp", "sender": "Asha Rao", "conversation": "Asha Rao", "ts": 1797000000000,
+             "text": "Can you send the deck by Friday?"},
+            {"package": "com.whatsapp", "sender": "Bank", "ts": 1797000001000, "text": "Your OTP is 482913"},
+            {"package": "com.example.bank", "sender": "x", "ts": 1797000002000, "text": "hello"}]}
+        self.assertEqual(self.call(away, "/v1/notifications", batch, host=far)[0], 401)
+        self.assertEqual(self.call(away, "/v1/notifications", batch, token="nope", host=far)[0], 401)
+        code = self.call(mac, "/api/phone/code", {})[1]["code"]
+        dev = self.call(away, "/api/phone/pair", {"code": code, "name": "Android listener"}, host=far)[1]
+        status, out = self.call(away, "/v1/notifications", batch, token=dev["token"], host=far)
+        self.assertEqual(status, 200)
+        self.assertEqual(out["messages"], 1)
+        self.assertEqual(out["skipped"], {"one-time code": 1, "app not on the allowlist": 1})
+        # The same batch again (the phone retried after a lost answer) adds nothing.
+        self.assertEqual(self.call(away, "/v1/notifications", batch, token=dev["token"], host=far)[1]["messages"], 0)
+        self.assertEqual(self.call(away, "/v1/notifications", ["not", "a", "batch"], token=dev["token"], host=far)[0], 400)
+        # The message is in the store, from a notif: person.
+        store = Store(self.db)
+        try:
+            row = store.conn.execute("SELECT network, text FROM message").fetchall()
+        finally:
+            store.close()
+        self.assertEqual([tuple(r) for r in row], [("whatsapp", "Can you send the deck by Friday?")])
+        # Without --phone, the route is closed off the Mac like every other one.
+        closed = self.start(Remote, remote=False)
+        self.assertEqual(self.call(closed, "/v1/notifications", batch, token=dev["token"], host=far)[0], 403)
+
     def test_code_expires_and_dies_after_wrong_tries(self):
         code = phone.new_code(self.db, now=1000)
         with self.assertRaisesRegex(ValueError, "expired"):

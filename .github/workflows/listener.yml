@@ -1,0 +1,53 @@
+name: Android listener APK
+
+# Builds the notification listener (android/), a separate sideloaded app from the phone app in mobile/.
+# It reads message notifications on the phone and sends them to your soloyolo (docs/ANDROID-LISTENER.md).
+# The APK is debug-signed and only uploaded as a workflow artifact; nothing is published.
+
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/listener.yml"]
+  pull_request:
+    paths: ["android/**", ".github/workflows/listener.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  listener:
+    name: Listener APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests and debug APK
+        working-directory: android
+        run: ./gradlew testDebugUnitTest assembleDebug --no-daemon
+
+      - name: Collect APK
+        id: apk
+        run: |
+          NAME="soloyolo-listener-${GITHUB_SHA::7}-debug.apk"
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk "dist/$NAME"
+          (cd dist && sha256sum "$NAME" > "$NAME.sha256")
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          ls -l dist && cat dist/*.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apk.outputs.name }}
+          path: dist/
+          if-no-files-found: error
