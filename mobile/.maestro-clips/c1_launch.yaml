@@ -1,0 +1,33 @@
+appId: dev.soloyolo.app
+name: 'Clip: launch and home screen'
+---
+- startRecording: ${CLIP}
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Connect to soloyolo"
+    timeout: 45000
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- takeScreenshot: ${CLIP}_first_screen
+- stopApp
+- pressKey: Home
+- runFlow: common/pause.yaml
+# the app drawer, where a fresh install shows its icon
+- swipe:
+    start: 50%, 85%
+    end: 50%, 25%
+    duration: 600
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- takeScreenshot: ${CLIP}_app_drawer
+# open it from its icon: a cold start, so the launch screen and the wink play again
+- tapOn:
+    text: "soloyolo"
+    index: 0
+- extendedWaitUntil:
+    visible: "Connect to soloyolo"
+    timeout: 45000
+- runFlow: common/pause.yaml
+- runFlow: common/pause.yaml
+- stopRecording

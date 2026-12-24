@@ -1,0 +1,7 @@
+# Holds still for about a second, so a recording shows what just happened
+appId: dev.soloyolo.app
+---
+- extendedWaitUntil:
+    visible: "zz no such text zz"
+    timeout: 1200
+    optional: true
