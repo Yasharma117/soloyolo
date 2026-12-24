@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"os"
 	"path/filepath"
 	"slices"
 	"sync"
@@ -25,10 +26,24 @@ import (
 	"github.com/yasharma117/soloyolo/connectord/internal/store"
 )
 
+// Store is where the daemon keeps accounts and events. *store.Store is the local-first one (the whole message
+// history on this machine); relay.Store keeps only what a connector needs to forward events to a hub
+// (docs/PROTOCOL.md).
+type Store interface {
+	Accounts(ctx context.Context) ([]store.Account, error)
+	PutAccount(ctx context.Context, a store.Account) error
+	AddEvent(ctx context.Context, e adapter.Event) (bool, error)
+}
+
 type Daemon struct {
 	reg     *adapter.Registry
-	store   *store.Store
+	store   Store
 	dataDir string
+
+	// OnStatus, when set, also gets every account.status notification (a relay forwards them to the hub).
+	OnStatus func(status map[string]any)
+	// OnAccounts, when set, is called after an account is linked (a relay says hello again).
+	OnAccounts func()
 
 	mu       sync.Mutex
 	adapters map[string]adapter.Adapter
@@ -38,7 +53,7 @@ type Daemon struct {
 	out   *json.Encoder
 }
 
-func New(reg *adapter.Registry, st *store.Store, dataDir string) *Daemon {
+func New(reg *adapter.Registry, st Store, dataDir string) *Daemon {
 	return &Daemon{reg: reg, store: st, dataDir: dataDir,
 		adapters: map[string]adapter.Adapter{}, pumping: map[string]bool{}}
 }
@@ -78,6 +93,26 @@ func (d *Daemon) write(v any) {
 
 func (d *Daemon) notify(method string, params any) {
 	d.write(notification{JSONRPC: "2.0", Method: method, Params: params})
+	if method == "account.status" && d.OnStatus != nil {
+		status := map[string]any{}
+		switch p := params.(type) {
+		case map[string]string:
+			for k, v := range p {
+				status[k] = v
+			}
+		case map[string]any:
+			for k, v := range p {
+				status[k] = v
+			}
+		}
+		d.OnStatus(status)
+	}
+}
+
+func (d *Daemon) accountsChanged() {
+	if d.OnAccounts != nil {
+		d.OnAccounts()
+	}
 }
 
 // Serve reads requests from r until EOF. Requests run in order, except accounts.login,
@@ -187,6 +222,7 @@ func (d *Daemon) call(ctx context.Context, method string, raw json.RawMessage) (
 			if err := d.store.PutAccount(ctx, store.Account{ID: p.Account, Network: a.Network(), RemoteUser: step.Payload}); err != nil {
 				return nil, err
 			}
+			d.accountsChanged()
 			err = d.connect(ctx, p.Account, a)
 		}
 		return step, err
@@ -203,6 +239,8 @@ func (d *Daemon) call(ctx context.Context, method string, raw json.RawMessage) (
 		}
 		id, err := a.Send(ctx, p.ChatID, adapter.Outgoing{Text: p.Text})
 		return map[string]string{"remote_id": id}, err
+	case "accounts.logout":
+		return nil, d.Logout(ctx, p.Network, p.Account)
 	case "contacts.list":
 		a, err := d.adapterFor(p.Account)
 		if err != nil {
@@ -230,6 +268,60 @@ func (d *Daemon) addAccount(ctx context.Context, network string) (store.Account,
 		return store.Account{}, fmt.Errorf("unknown network %q", network)
 	}
 	return acct, d.store.PutAccount(ctx, acct)
+}
+
+// Logout unlinks every account of network (or just the one named), wipes its keys and folder, and forgets it.
+// It returns adapter.ErrWipedNotUnlinked (wrapped) when the keys are gone but the network couldn't be told.
+func (d *Daemon) Logout(ctx context.Context, network, account string) error {
+	accts, err := d.store.Accounts(ctx)
+	if err != nil {
+		return err
+	}
+	var errs []error
+	found := false
+	for _, acct := range accts {
+		if (account != "" && acct.ID != account) || (account == "" && acct.Network != network) {
+			continue
+		}
+		found = true
+		a, err := d.adapterFor(acct.ID)
+		if err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		lo, ok := a.(adapter.LogoutAdapter)
+		if !ok {
+			errs = append(errs, fmt.Errorf("%s: %w", acct.Network, adapter.ErrUnsupported))
+			continue
+		}
+		if err := lo.Logout(ctx); err != nil {
+			if !errors.Is(err, adapter.ErrWipedNotUnlinked) {
+				errs = append(errs, err)
+				continue
+			}
+			errs = append(errs, err) // wiped: go on and forget the account
+		}
+		a.Close()
+		d.mu.Lock()
+		delete(d.adapters, acct.ID)
+		delete(d.pumping, acct.ID)
+		d.mu.Unlock()
+		if err := os.RemoveAll(d.accountDir(acct.ID)); err != nil {
+			errs = append(errs, err)
+		}
+		if del, ok := d.store.(interface {
+			DeleteAccount(context.Context, string) error
+		}); ok {
+			if err := del.DeleteAccount(ctx, acct.ID); err != nil {
+				errs = append(errs, err)
+			}
+		}
+	}
+	if !found {
+		return fmt.Errorf("no linked %s account", network+account)
+	}
+	d.accountsChanged()
+	return errors.Join(errs...)
 }
 
 func (d *Daemon) accountDir(id string) string { return filepath.Join(d.dataDir, "accounts", id) }
@@ -283,7 +375,7 @@ func (d *Daemon) pump(id string, a adapter.Adapter) {
 			d.notify("account.status", map[string]string{"account": id, "state": "logged_out"})
 			continue
 		}
-		isNew, err := d.store.AddEvent(ctx, ev)
+		isNew, err := d.addEvent(ctx, id, ev)
 		if err != nil {
 			log.Printf("%s: store: %v", id, err)
 			continue
@@ -299,6 +391,16 @@ func (d *Daemon) pump(id string, a adapter.Adapter) {
 		}
 		d.notify("event", map[string]any{"account": id, "event": ev})
 	}
+}
+
+// addEvent stores an event, telling a store that wants it which account saw it (a relay forwards that).
+func (d *Daemon) addEvent(ctx context.Context, account string, ev adapter.Event) (bool, error) {
+	if q, ok := d.store.(interface {
+		Enqueue(context.Context, string, adapter.Event) (bool, error)
+	}); ok {
+		return q.Enqueue(ctx, account, ev)
+	}
+	return d.store.AddEvent(ctx, ev)
 }
 
 // resume reconnects accounts that are already linked, so a restart needs no user action.
@@ -362,6 +464,7 @@ func (d *Daemon) Link(ctx context.Context, w io.Writer, network, phone string, s
 	if err := d.store.PutAccount(ctx, acct); err != nil {
 		return store.Account{}, err
 	}
+	d.accountsChanged()
 	show(step)
 	return acct, d.connect(ctx, acct.ID, a)
 }

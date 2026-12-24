@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -120,6 +121,13 @@ func (f *fake) History(_ context.Context, req *tg.MessagesGetHistoryRequest) (tg
 
 func (f *fake) Live(ctx context.Context, _ int64) error { <-ctx.Done(); return nil }
 func (f *fake) Close()                                  {}
+func (f *fake) LogOut(context.Context) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls = append(f.calls, "logout")
+	f.in = false
+	return nil
+}
 
 var t0 = time.Date(2026, 11, 10, 9, 0, 0, 0, time.UTC)
 
@@ -569,5 +577,50 @@ func TestEmitNeverBlocksAndKeepsOrder(t *testing.T) {
 		if ev := <-a.Events(); ev.RemoteID != fmt.Sprint(i) {
 			t.Fatalf("event %d out of order: %s", i, ev.RemoteID)
 		}
+	}
+}
+
+func TestSealedSessionAndLogout(t *testing.T) {
+	ctx := context.Background()
+	key := make([]byte, 32)
+	for i := range key {
+		key[i] = byte(i * 7)
+	}
+	keyFile := filepath.Join(t.TempDir(), "master.key")
+	os.WriteFile(keyFile, key, 0o600)
+	t.Setenv("SOLOYOLO_KEY_SERVICE", "file:"+keyFile)
+
+	f := &fake{in: true}
+	a, _ := newTest(t, f)
+	os.MkdirAll(a.dataDir, 0o700)
+	// An older plain session is moved in, sealed and deleted.
+	os.WriteFile(a.sessionPath(), []byte(`{"made-up":"session key"}`), 0o600)
+	st, err := a.sessionStorage(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(a.sessionPath()); !os.IsNotExist(err) {
+		t.Fatal("plain session still on disk")
+	}
+	if got, err := st.LoadSession(ctx); err != nil || string(got) != `{"made-up":"session key"}` {
+		t.Fatalf("load: %q %v", got, err)
+	}
+	if raw, _ := os.ReadFile(a.sealedPath()); strings.Contains(string(raw), "session key") {
+		t.Fatal("plaintext in the sealed session")
+	}
+	t.Setenv("SOLOYOLO_KEY_SERVICE", "")
+	if _, err := a.sessionStorage(ctx); err == nil {
+		t.Fatal("opened a sealed session without the key service")
+	}
+	t.Setenv("SOLOYOLO_KEY_SERVICE", "file:"+keyFile)
+
+	if err := a.Logout(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(strings.Join(f.calls, ","), "logout") {
+		t.Fatalf("Telegram wasn't told: %v", f.calls)
+	}
+	if left, _ := filepath.Glob(filepath.Join(a.dataDir, "*session*")); len(left) != 0 {
+		t.Fatalf("left after logout: %v", left)
 	}
 }

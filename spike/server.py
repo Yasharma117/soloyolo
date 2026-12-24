@@ -215,7 +215,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/viewer":
             return self._send(INDEX.read_bytes(), "text/html; charset=utf-8")
         if path == "/api/setup":
-            return self._json(setup.get(self.db).status())
+            return self._json(self._setup_for().status())
         if path == "/api/live/status":  # how the extension's sync is going, per network
             return self._json(live.status(self.db))
         if path == "/api/phone":  # the setup screen's Phone card
@@ -280,7 +280,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"token": live.token(self.db, create=True)})
         if route not in ("/api/mark", "/api/mute", "/api/merge", "/api/merge/undo",
                          "/api/setup/whatsapp", "/api/setup/sync", "/api/setup/import", "/api/setup/read", "/api/setup/telegram", "/api/setup/telegram-code",
-                         "/api/phone/pair", "/api/phone/code", "/api/phone/revoke"):
+                         "/api/setup/unlink", "/api/phone/pair", "/api/phone/code", "/api/phone/revoke"):
             return self._send(b"not found", "text/plain", 404)
         try:
             length = int(self.headers.get("Content-Length", "0"))
@@ -349,7 +349,7 @@ class Handler(BaseHTTPRequestHandler):
             req = json.loads(self.rfile.read(length))
             if not isinstance(req, dict):
                 raise ValueError
-            st = setup.get(self.db)
+            st = self._setup_for()
             if what == "whatsapp":
                 if not isinstance(req.get("phone"), str):
                     raise ValueError
@@ -364,6 +364,10 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(req.get("code"), str):
                     raise ValueError
                 return self._json(st.tg_answer(req["code"]))
+            if what == "unlink":
+                if req.get("network") not in ("whatsapp", "telegram"):
+                    raise ValueError("Say which: whatsapp or telegram.")
+                return self._json(st.unlink(req["network"]))
             if what == "read":
                 if not isinstance(req.get("extractor"), str):
                     raise ValueError
@@ -375,6 +379,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(b"no such export", "text/plain", 404)
         except (ValueError, KeyError, TypeError) as err:
             return self._send((str(err) or "bad request").encode(), "text/plain", 400)
+
+    def _setup_for(self) -> setup.Setup:
+        """The Setup this request acts on: the one for this store (the cloud server picks one per person)."""
+        return setup.get(self.db)
 
     def _phone(self, what: str, length: int) -> None:
         """Show a pairing code (from the Mac), trade one for a device token (from the phone), or revoke a phone."""

@@ -196,6 +196,12 @@ func (s *Store) PutAccount(ctx context.Context, a Account) error {
 	return err
 }
 
+// DeleteAccount forgets an account (after it was logged out). Messages already stored stay.
+func (s *Store) DeleteAccount(ctx context.Context, id string) error {
+	_, err := s.db.ExecContext(ctx, `DELETE FROM account WHERE id = ?`, id)
+	return err
+}
+
 func (s *Store) Accounts(ctx context.Context) ([]Account, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT id, network, COALESCE(remote_user, '') FROM account ORDER BY created_at, id`)
 	if err != nil {

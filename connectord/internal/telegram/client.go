@@ -11,7 +11,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gotd/td/session"
 	gotd "github.com/gotd/td/telegram"
 	"github.com/gotd/td/telegram/auth"
 	"github.com/gotd/td/telegram/updates"
@@ -69,6 +68,10 @@ func (a *Adapter) dialMTProto(ctx context.Context) (remote, error) {
 	if err := os.MkdirAll(a.dataDir, 0o700); err != nil {
 		return nil, err
 	}
+	storage, err := a.sessionStorage(ctx)
+	if err != nil {
+		return nil, err
+	}
 	d := tg.NewUpdateDispatcher()
 	d.OnNewMessage(func(_ context.Context, e tg.Entities, u *tg.UpdateNewMessage) error {
 		a.live(e, u.Message, false)
@@ -82,7 +85,7 @@ func (a *Adapter) dialMTProto(ctx context.Context) (remote, error) {
 	gaps := updates.New(updates.Config{Handler: d, MaxChannelDifferenceConcurrency: 1})
 	m := &mtproto{gaps: gaps, done: make(chan error, 1)}
 	m.c = gotd.NewClient(id, hash, gotd.Options{
-		SessionStorage: &session.FileStorage{Path: a.sessionPath()}, // written 0600
+		SessionStorage: storage,
 		UpdateHandler:  noChannels{gaps},
 		// What you see under Settings → Devices. Honest on purpose: gotd can pose as Telegram
 		// Desktop, and the API terms ask apps not to pass themselves off as official ones.
@@ -178,6 +181,11 @@ func (m *mtproto) History(ctx context.Context, req *tg.MessagesGetHistoryRequest
 
 func (m *mtproto) Live(ctx context.Context, self int64) error {
 	return m.gaps.Run(ctx, m.c.API(), self, updates.AuthOptions{})
+}
+
+func (m *mtproto) LogOut(ctx context.Context) error {
+	_, err := m.c.API().AuthLogOut(ctx)
+	return err
 }
 
 func (m *mtproto) Close() {
