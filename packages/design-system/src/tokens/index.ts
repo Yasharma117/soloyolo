@@ -251,9 +251,12 @@ export const motion = {
   toast: 3000, // a toast with nothing to undo stays this long
   toastUndo: 5000, // a toast with Undo stays longer, so there is time to press it
   splashFade: 160, // the native launch screen fading into the app's first frame (Android; iOS cuts)
-  launchBeat: 120, // at launch, once the native screen has gone, the mark rests this long before it winks
-  blink: 100, // the wink closing: the check drops flat onto the lid line
-  fold: 250, // and folding back up into the check
+  launchBeat: 1500, // clips branch only: 12x slow, so the emulator's slow screen recording catches it
+  _launchBeatReal: 120, // at launch, once the native screen has gone, the mark rests this long before it winks
+  blink: 1200, // clips branch only: 12x slow
+  _blinkReal: 100, // the wink closing: the check drops flat onto the lid line
+  fold: 3000, // clips branch only: 12x slow
+  _foldReal: 250, // and folding back up into the check
 } as const
 
 /** Cubic-bezier curves, [x1, y1, x2, y2]. Use with Easing.bezier(...curve.out). */
