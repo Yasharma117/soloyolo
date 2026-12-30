@@ -113,6 +113,10 @@ check "job: phone mode passes --phone" grep -q "serve --port 9998 --phone" "$D/f
 run_install SOLOYOLO_OS=linux SOLOYOLO_PHONE=0 bash "$REPO/install.sh" >/dev/null 2>&1
 check "SOLOYOLO_PHONE=0: turned off" bash -c "grep -qx SOLOYOLO_PHONE=0 '$D/env' && [ \$(grep -c SOLOYOLO_PHONE '$D/env') = 1 ]"
 
+run_install SOLOYOLO_OS=linux SOLOYOLO_PORT=8766 bash "$REPO/install.sh" >/dev/null 2>&1
+run_install SOLOYOLO_OS=linux bash "$REPO/install.sh" >/dev/null 2>&1
+check "an update keeps the port" grep -q '"SOLOYOLO_PORT=8766"' "$U/soloyolo-serve.service"
+
 # --- 4. macOS: the launchd agents, the serve one included ------------------------------------------
 run_install SOLOYOLO_OS=darwin SOLOYOLO_ARCH=arm64 bash "$REPO/install.sh" >"$T/mac.out" 2>&1 || { cat "$T/mac.out"; fail "mac install exits 0"; }
 A=$H/Library/LaunchAgents
@@ -120,6 +124,10 @@ for l in serve connectord watch digest telegram; do check "plist com.soloyolo.$l
 check "mac: connectord for darwin-arm64" grep -q "darwin-arm64" "$D/app/connectord/connectord"
 check "mac: no unfilled placeholders" bash -c "! grep -l '@[A-Z_]*@' '$A'/com.soloyolo.*"
 check "mac: serve plist has the port" grep -q "<string>8765</string>" "$A/com.soloyolo.serve.plist"
+run_install SOLOYOLO_OS=darwin SOLOYOLO_ARCH=arm64 SOLOYOLO_PORT=8766 bash "$REPO/install.sh" >/dev/null 2>&1
+check "mac: SOLOYOLO_PORT sets the port" grep -q "<string>8766</string>" "$A/com.soloyolo.serve.plist"
+run_install SOLOYOLO_OS=darwin SOLOYOLO_ARCH=arm64 bash "$REPO/install.sh" >/dev/null 2>&1
+check "mac: an update keeps the port" grep -q "<string>8766</string>" "$A/com.soloyolo.serve.plist"
 if command -v plutil >/dev/null 2>&1; then check "mac: plutil -lint" plutil -lint -s "$A"/com.soloyolo.*.plist; fi
 
 # --- 5. a bad checksum stops the install before anything changes -------------------------------------
