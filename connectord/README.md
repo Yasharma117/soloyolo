@@ -57,6 +57,23 @@ your own api_id and api_hash from my.telegram.org in `TELEGRAM_API_ID` / `TELEGR
 `~/.soloyolo/telegram-api.json`. From a terminal: `connectord link --network telegram --phone 919800000000`, which asks
 for the code (and password) on stdin. Details, limits and the ban risk: `docs/TELEGRAM.md`.
 
+## As a connector for a cloud hub
+
+The same binary can send to a server instead of keeping messages itself, over the protocol in
+`docs/PROTOCOL.md` (SCP/1):
+
+```bash
+# on the server: one store per person under users/<person>/
+./bin/connectord hub --root /srv/soloyolo/users --listen 127.0.0.1:8766
+
+# on a Mac, for iMessage (token from `python -m spike cloud connector-token <person> --networks imessage`)
+SOLOYOLO_CONNECTOR_TOKEN=... ./bin/connectord --server https://soloyolo.example.com link --network imessage
+```
+
+With `--server`, the data folder keeps only the accounts, a hash of each message id it has sent, and an outbox
+that empties as the hub confirms each batch (`relay.db`). Plain `http://` is refused except to this machine or a
+container name. `internal/relay` is the sending side and `internal/protocol` the hub.
+
 ## What works, what doesn't
 
 Verified here: the build, all unit tests (`-race`), the stdio protocol, and a WhatsApp login that returns a real

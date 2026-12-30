@@ -384,6 +384,8 @@ class OpenModelExtractor:
         self.name, self.timeout, self.pause = self.model, timeout, 8.0
         self.model, _, effort = self.model.partition("@")
         self.effort = effort or os.environ.get("SOLOYOLO_LLM_EFFORT")
+        # Counts only, from the server's own `usage` (some servers send none): what a run cost.
+        self.usage = {"calls": 0, "tokens_in": 0, "tokens_out": 0}
 
     def extract(self, thread: Sequence, prior: Sequence[dict] | None = None) -> Extraction:
         result = self.ask(SYSTEM, f"Today is {_today()}. List the promises and asks in the thread.", _stdin(thread, prior), Extraction)
@@ -413,6 +415,10 @@ class OpenModelExtractor:
                 with urllib.request.urlopen(req, timeout=self.timeout) as r:
                     out = json.loads(r.read())
                 if out.get("choices"):  # OpenRouter reports an upstream failure as 200 with an "error" body
+                    used = out.get("usage") or {}
+                    self.usage["calls"] += 1
+                    self.usage["tokens_in"] += int(used.get("prompt_tokens") or 0)
+                    self.usage["tokens_out"] += int(used.get("completion_tokens") or 0)
                     return out["choices"][0]["message"].get("content") or ""
                 err, busy = str(out.get("error"))[:200], True
             except urllib.error.HTTPError as e:

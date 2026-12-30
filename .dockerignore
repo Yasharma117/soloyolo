@@ -1,0 +1,16 @@
+.git
+**/node_modules
+**/__pycache__
+**/*.db
+**/*.db-wal
+**/*.db-shm
+**/.DS_Store
+.env
+.env.*
+refs/
+android/
+extension/
+site/
+connectord/bin/
+connectord/connectord
+mobile/dist-web/

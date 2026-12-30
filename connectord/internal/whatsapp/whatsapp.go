@@ -1,7 +1,8 @@
 // Package whatsapp links to your WhatsApp account as a companion device (like WhatsApp Web)
 // using whatsmeow (MPL-2.0). Device keys live in a per-account SQLite file in dataDir, apart
 // from the shared message store. Losing that file means relinking; leaking it means someone
-// else can read your WhatsApp. Moving it into the macOS Keychain is on the list.
+// else can read your WhatsApp. With SOLOYOLO_KEY_SERVICE set (the cloud), the store lives in
+// memory and the disk holds only a copy sealed with a key the key service wraps (see seal).
 //
 // Ban risk: normal personal use as a linked device is low risk. Bulk or automated sending is not.
 package whatsapp
@@ -28,6 +29,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/yasharma117/soloyolo/connectord/internal/adapter"
+	"github.com/yasharma117/soloyolo/connectord/internal/seal"
 	_ "modernc.org/sqlite"
 )
 
@@ -66,6 +68,55 @@ type Adapter struct {
 	// pnForLID maps a privacy LID to the phone-number JID, so one person keeps one handle.
 	// Tests replace it; in use it reads the device's LID map.
 	pnForLID func(types.JID) types.JID
+
+	// sealed holds the key store in memory when SOLOYOLO_KEY_SERVICE is set; the disk holds only a sealed copy.
+	sealed   *seal.DB
+	stopKeep context.CancelFunc
+}
+
+// SaveEvery is how often a sealed key store writes changed keys back to disk.
+var SaveEvery = 15 * time.Second
+
+func (a *Adapter) keysPath() string   { return filepath.Join(a.dataDir, a.accountID+".keys.db") }
+func (a *Adapter) sealedPath() string { return filepath.Join(a.dataDir, a.accountID+".keys.sealed") }
+
+// keyContext names whose keys a sealed file holds. The key service binds the wrapped key to it, so a file
+// copied to another person's slot won't open.
+func (a *Adapter) keyContext() string {
+	if p := os.Getenv("SOLOYOLO_KEY_CONTEXT"); p != "" {
+		return p + "/" + Network + "/" + a.accountID
+	}
+	return Network + "/" + a.accountID
+}
+
+const pragmas = "_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)"
+
+// openStore opens the device key store: sealed in memory when a key service is set, else a plain file.
+func (a *Adapter) openStore(ctx context.Context) (*sqlstore.Container, error) {
+	ks, err := seal.FromEnv()
+	if err != nil {
+		return nil, err
+	}
+	if ks == nil {
+		if _, err := os.Stat(a.sealedPath()); err == nil {
+			return nil, errors.New("these WhatsApp keys are sealed: set SOLOYOLO_KEY_SERVICE to open them")
+		}
+		return sqlstore.New(ctx, "sqlite", "file:"+a.keysPath()+"?"+pragmas, logger("store")) // never stdout: that's the JSON-RPC channel
+	}
+	db, err := seal.OpenDB(ctx, seal.NewBox(ks, a.sealedPath(), a.keyContext()), a.keysPath(), pragmas)
+	if err != nil {
+		return nil, err
+	}
+	container := sqlstore.NewWithDB(db.DB, "sqlite", logger("store"))
+	if err := container.Upgrade(ctx); err != nil {
+		db.Close(ctx)
+		return nil, err
+	}
+	a.sealed = db
+	keepCtx, cancel := context.WithCancel(context.Background())
+	a.stopKeep = cancel
+	go db.Keep(keepCtx, SaveEvery, log.New(os.Stderr, "connectord whatsapp: ", 0))
+	return container, nil
 }
 
 func New(accountID, dataDir string) (adapter.Adapter, error) {
@@ -120,9 +171,7 @@ func (a *Adapter) ensureClient(ctx context.Context) (*whatsmeow.Client, error) {
 	if err := os.MkdirAll(a.dataDir, 0o700); err != nil {
 		return nil, err
 	}
-	path := filepath.Join(a.dataDir, a.accountID+".keys.db")
-	container, err := sqlstore.New(ctx, "sqlite",
-		"file:"+path+"?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)", logger("store")) // never stdout: that's the JSON-RPC channel
+	container, err := a.openStore(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("whatsapp key store: %w", err)
 	}
@@ -182,6 +231,7 @@ func (a *Adapter) Login(ctx context.Context, in adapter.LoginInput) (adapter.Log
 				if cli.Store.ID == nil {
 					return adapter.LoginStep{}, errors.New("whatsapp: linking ended before it succeeded")
 				}
+				a.saveNow(ctx) // a fresh link shouldn't wait for the next timed save
 				return adapter.LoginStep{Kind: "done", Payload: cli.Store.ID.ToNonAD().String()}, nil
 			}
 			if item.Event == "code" {
@@ -532,6 +582,69 @@ func (a *Adapter) Close() error {
 	defer a.mu.Unlock()
 	if a.client != nil {
 		a.client.Disconnect()
+	}
+	if a.sealed != nil {
+		a.stopKeep()
+		err := a.sealed.Close(context.Background())
+		a.sealed, a.client = nil, nil
+		return err
+	}
+	return nil
+}
+
+// unlink tells WhatsApp to drop this linked device. Tests replace it so they never reach WhatsApp.
+var unlink = func(ctx context.Context, cli *whatsmeow.Client) error {
+	if !cli.IsConnected() {
+		if err := cli.Connect(); err != nil {
+			return err
+		}
+	}
+	return cli.Logout(ctx)
+}
+
+func (a *Adapter) saveNow(ctx context.Context) {
+	a.mu.Lock()
+	db := a.sealed
+	a.mu.Unlock()
+	if db != nil {
+		if err := db.Save(ctx); err != nil {
+			log.Printf("connectord whatsapp: saving sealed keys: %v", err)
+		}
+	}
+}
+
+// Logout unlinks this device from the person's WhatsApp (it leaves their Linked devices list) and wipes its
+// keys from this machine, sealed or not. If WhatsApp can't be reached the keys are still wiped; the phone
+// then shows the device until the person removes it under Linked devices.
+func (a *Adapter) Logout(ctx context.Context) error {
+	var unlinkErr error
+	if cli, err := a.ensureClient(ctx); err != nil {
+		unlinkErr = err
+	} else if cli.Store.ID != nil {
+		unlinkErr = unlink(ctx, cli)
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.client != nil {
+		a.client.Disconnect()
+		a.client = nil
+	}
+	var wipeErr error
+	if a.sealed != nil {
+		a.stopKeep()
+		wipeErr = a.sealed.Wipe()
+		a.sealed = nil
+	}
+	for _, p := range []string{a.sealedPath(), a.keysPath(), a.keysPath() + "-wal", a.keysPath() + "-shm", a.keysPath() + "-journal"} {
+		if err := os.Remove(p); err != nil && !os.IsNotExist(err) && wipeErr == nil {
+			wipeErr = err
+		}
+	}
+	if wipeErr != nil {
+		return fmt.Errorf("whatsapp: wiping keys: %w", wipeErr)
+	}
+	if unlinkErr != nil {
+		return fmt.Errorf("%w: %v", adapter.ErrWipedNotUnlinked, unlinkErr)
 	}
 	return nil
 }

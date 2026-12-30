@@ -1,0 +1,15 @@
+# Caddy gets and renews the TLS certificate for $DOMAIN by itself (ports 80 and 443 must be open).
+# Connectors (docs/PROTOCOL.md) go to the hub; everything else is the app and its API.
+{$DOMAIN} {
+	encode gzip
+	header Strict-Transport-Security "max-age=31536000"
+	request_body /v1/connector/* {
+		max_size 8MB
+	}
+	handle /v1/connector/* {
+		reverse_proxy hub:8766
+	}
+	handle {
+		reverse_proxy api:8765
+	}
+}

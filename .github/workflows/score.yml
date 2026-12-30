@@ -1,0 +1,62 @@
+# Scores hosted Gemma 4 sizes on the 30 made-up eval chats (spike/eval/hosted.py) and shows the table in the run's
+# summary. Run it by hand from the Actions tab once the SOLOYOLO_LLM_KEY secret exists; until then it says so and
+# does nothing. Only the made-up eval chats are sent. One run costs a few cents at list prices.
+name: Score hosted models
+
+on:
+  workflow_dispatch:
+    inputs:
+      setups:
+        description: "Setups, one per line: a model id, or reader=<model>,checker=<model>. Empty: the four defaults"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check for a model key
+        id: check
+        env:
+          SOLOYOLO_LLM_KEY: ${{ secrets.SOLOYOLO_LLM_KEY }}
+        run: |
+          if [ -z "$SOLOYOLO_LLM_KEY" ]; then
+            echo "::notice::Scoring skipped: add the SOLOYOLO_LLM_KEY secret first (docs/DEPLOY.md)"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.ready == 'true'
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.ready == 'true'
+        with:
+          python-version: "3.12"
+      - name: Score
+        if: steps.check.outputs.ready == 'true'
+        env:
+          SOLOYOLO_LLM_KEY: ${{ secrets.SOLOYOLO_LLM_KEY }}
+          SOLOYOLO_LLM_URL: ${{ vars.SOLOYOLO_LLM_URL || 'https://api.deepinfra.com/v1/openai' }}
+          SOLOYOLO_GEMMA_26B: ${{ vars.SOLOYOLO_GEMMA_26B }}
+          SOLOYOLO_GEMMA_31B: ${{ vars.SOLOYOLO_GEMMA_31B }}
+          SOLOYOLO_LLM_PRICES: ${{ vars.SOLOYOLO_LLM_PRICES }}
+          SETUPS: ${{ inputs.setups }}
+        run: |
+          pip install -r spike/requirements.txt
+          args=()
+          while IFS= read -r line; do
+            line="${line//[[:space:]]/}"
+            [ -z "$line" ] || args+=(--setup "$line")
+          done <<< "$SETUPS"
+          python -m spike.eval.hosted "${args[@]}" --out score.json --markdown score.md
+          cat score.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.ready == 'true' && always()
+        with:
+          name: score
+          path: score.*
+          if-no-files-found: ignore

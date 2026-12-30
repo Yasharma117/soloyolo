@@ -53,6 +53,26 @@ def score(case: dict, predicted: list) -> dict:
             "extra": extra, "missed": missed}
 
 
+def evaluate(ex, jobs: int = 4, cases: list[dict] | None = None):
+    """Run every case through `ex`; (rows, (precision, recall, F1, matched, status right, kind right))."""
+    now = time.time()
+
+    def run(case):
+        try:
+            return score(case, ex.extract(thread_of(case, now)).commitments)
+        except Exception as err:  # one failed case is reported, not fatal
+            return {"id": case["id"], "error": str(err)[:200], "tp": 0, "fp": 0, "fn": len(case["expected"]),
+                    "status_ok": 0, "kind_ok": 0, "extra": [], "missed": ["(error)"]}
+
+    with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
+        rows = list(pool.map(run, cases if cases is not None else CASES))
+    tp, fp, fn, ok, kind_ok = (sum(r[k] for r in rows) for k in ("tp", "fp", "fn", "status_ok", "kind_ok"))
+    precision = tp / (tp + fp) if tp + fp else 1.0
+    recall = tp / (tp + fn) if tp + fn else 1.0
+    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    return rows, (precision, recall, f1, tp, ok, kind_ok)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m spike.eval")
     ap.add_argument("--extractor", choices=EXTRACTORS, default="heuristic")
@@ -62,22 +82,9 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
 
     ex = EXTRACTORS[a.extractor](model=a.model) if a.model else EXTRACTORS[a.extractor]()
-    now = started = time.time()
-
-    def run(case):
-        try:
-            return score(case, ex.extract(thread_of(case, now)).commitments)
-        except Exception as err:  # one failed case is reported, not fatal
-            return {"id": case["id"], "error": str(err)[:200], "tp": 0, "fp": 0, "fn": len(case["expected"]),
-                    "status_ok": 0, "kind_ok": 0, "extra": [], "missed": ["(error)"]}
-
-    with ThreadPoolExecutor(max_workers=max(1, a.jobs)) as pool:
-        rows = list(pool.map(run, CASES))
-
-    tp, fp, fn, ok, kind_ok = (sum(r[k] for r in rows) for k in ("tp", "fp", "fn", "status_ok", "kind_ok"))
-    precision = tp / (tp + fp) if tp + fp else 1.0
-    recall = tp / (tp + fn) if tp + fn else 1.0
-    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    started = time.time()
+    rows, (precision, recall, f1, tp, ok, kind_ok) = evaluate(ex, a.jobs)
+    fn = sum(r["fn"] for r in rows)
     errors = [r for r in rows if "error" in r]
     print(f"extractor: {ex.name}   cases: {len(rows)}   expected items: {tp + fn}")
     print(f"precision {precision:.2f}   recall {recall:.2f}   F1 {f1:.2f}   "

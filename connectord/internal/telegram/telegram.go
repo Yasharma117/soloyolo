@@ -10,7 +10,8 @@
 // Telegram service chat (login codes) and auto-deleting messages are skipped. Secret chats live
 // only on the device that started them and are not reachable at all.
 //
-// The session key lives in dataDir/<account>.session.json (mode 0600, dir 0700). Leaking it
+// The session key lives in dataDir/<account>.session.json (mode 0600, dir 0700), or sealed in
+// <account>.session.sealed when SOLOYOLO_KEY_SERVICE is set (the cloud). Leaking it
 // means someone else can read your Telegram. api_id and api_hash are yours, from
 // my.telegram.org: TELEGRAM_API_ID / TELEGRAM_API_HASH, or telegram-api.json beside the store (telegram.json there is the morning-message bot's).
 package telegram
@@ -54,8 +55,12 @@ type remote interface {
 	History(ctx context.Context, req *tg.MessagesGetHistoryRequest) (tg.MessagesMessagesClass, error)
 	// Live delivers new and edited messages to the adapter's live method until ctx ends.
 	Live(ctx context.Context, self int64) error
+	// LogOut ends this session on Telegram's side.
+	LogOut(ctx context.Context) error
 	Close()
 }
+
+var errWipedNotUnlinked = adapter.ErrWipedNotUnlinked
 
 var errNotLinked = errors.New("telegram: not linked yet, run login first")
 
