@@ -1,0 +1,42 @@
+# A paired phone whose Mac answers slower than the 2.5 s the app waits at launch opens on the demo, then keeps asking
+# in the background and switches to the real data on its own, with no restart.
+# Needs the slow proxy and a soloyolo server on the machine running Maestro (the CI workflow starts both);
+# without them it skips.
+appId: dev.soloyolo.app
+name: Slow Mac, then live
+tags: [connect]
+---
+- runScript: server/fresh_code.js
+- runFlow:
+    when:
+      true: ${output.pairCode != ''}
+    commands:
+      - runFlow: common/launch_demo.yaml
+      # 10.0.2.2 is the computer running the emulator; the proxy holds /api/today for 5 s
+      - openLink: "soloyolo://pair?url=10.0.2.2:8766&code=${output.pairCode}"
+      - extendedWaitUntil:
+          visible: "Phone connected"
+          timeout: 20000
+          optional: true
+      # the first check timed out, so it opens on the demo
+      - extendedWaitUntil:
+          visible: "Demo: made-up people"
+          timeout: 20000
+      # a screen opened on the demo, which has to close when the real data arrives
+      - openLink: "soloyolo://person/1"
+      - extendedWaitUntil:
+          visible: "Rohan Mehta"
+          timeout: 10000
+      - takeScreenshot: 19_slow_mac_demo
+      # then it finds the Mac on its own (first retry after 3 s, waiting up to 8 s for the answer) and says so
+      - extendedWaitUntil:
+          visible: "Connected to your Mac"
+          timeout: 45000
+      # the demo person closed, Today is the server's (Ana's loan is in the server's made-up store, not the app's demo)
+      - extendedWaitUntil:
+          visible: ".*[Pp]ay you back.*"
+          timeout: 20000
+      - assertNotVisible: "Demo: made-up people"
+      - assertNotVisible: "Rohan Mehta"
+      - assertNotVisible: "We couldn.t load today.s list\\."
+      - takeScreenshot: 19_slow_mac_live
