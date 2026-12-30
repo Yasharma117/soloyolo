@@ -20,7 +20,7 @@
 #   SOLOYOLO_LLM_KEY      for api: the key (asked, not echoed, when it isn't set)
 #   SOLOYOLO_LLM_MODEL    for api and ollama: the model id       [api: google/gemma-4-26b-a4b-it; ollama: one you have]
 #   SOLOYOLO_VERSION      a release tag, e.g. v0.1.0             [latest]
-#   SOLOYOLO_PORT         the app's port on 127.0.0.1            [8765]
+#   SOLOYOLO_PORT         the app's port on 127.0.0.1            [the one it's on already, else 8765]
 #   SOLOYOLO_DATA         where everything goes                  [~/.soloyolo]
 #   SOLOYOLO_RELEASE_DIR  a folder holding the release files and SHA256SUMS, used instead of downloading
 #   SOLOYOLO_GITHUB       owner/repo to download from            [Yasharma117/soloyolo]
@@ -39,7 +39,7 @@ DATA=${SOLOYOLO_DATA:-$HOME/.soloyolo}
 APP=$DATA/app
 VENV=$DATA/venv
 ENV_FILE=$DATA/env
-PORT=${SOLOYOLO_PORT:-8765}
+PORT=${SOLOYOLO_PORT:-}
 RELEASE_DIR=${SOLOYOLO_RELEASE_DIR:-}
 REF=${SOLOYOLO_REF:-}
 READER=${SOLOYOLO_READER:-}
@@ -336,6 +336,24 @@ write_phone() {
 	if [ "$PHONE" = 1 ]; then say "  phone: on (pair it from the setup page, Phone card)"; else say "  phone: off"; fi
 }
 
+# An update keeps the port the installed app is on: a paired phone has it in its address.
+choose_port() {
+	local f
+	[ -z "$PORT" ] || return 0
+	if [ "$OS" = darwin ]; then
+		f=${SOLOYOLO_AGENTS_DIR:-$HOME/Library/LaunchAgents}/com.soloyolo.serve.plist
+	else
+		f=${SOLOYOLO_UNITS_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user}/soloyolo-serve.service
+	fi
+	PORT=$(env_get SOLOYOLO_PORT)
+	if [ -z "$PORT" ] && [ -f "$f" ]; then
+		PORT=$(sed -n -e 's|.*<key>SOLOYOLO_PORT</key><string>\([0-9][0-9]*\)</string>.*|\1|p' \
+			-e 's|.*"SOLOYOLO_PORT=\([0-9][0-9]*\)".*|\1|p' "$f" | head -n 1)
+	fi
+	PORT=${PORT:-8765}
+	[ "$PORT" = 8765 ] || say "  keeping your port: $PORT  (SOLOYOLO_PORT changes it)"
+}
+
 # --- services ----------------------------------------------------------------------------------------
 install_services() {
 	local extractor
@@ -425,6 +443,7 @@ main() {
 	write_phone
 
 	step "Background services"
+	choose_port
 	install_services
 
 	if [ ! -f "$APP/mobile/dist-web/app.html" ]; then
