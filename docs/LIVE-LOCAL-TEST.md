@@ -15,8 +15,6 @@ Each step says how far it has been checked:
 | What | Why | Status |
 |---|---|---|
 | Python 3.10+ (`python3 --version`; else `brew install python`) | runs the server | Tested |
-| Go (`brew install go`) | no release is published, so the installer builds connectord (WhatsApp) itself | Tested |
-| Node (`brew install node`) | builds the setup page; without it you get the old page, which can't link WhatsApp or pair a phone | Tested |
 | Claude Code, logged in (`claude` runs) | only if you want Claude to read your chats (sends chat text to Anthropic). Otherwise pick "Decide later" | Not tested on the Mac |
 | Tailscale on the Mac and the phone, same account, both on | the phone reaches the Mac anywhere | Not tested |
 
@@ -25,22 +23,14 @@ later, restart it: `launchctl kickstart -k gui/$(id -u)/com.soloyolo.serve`.
 
 ## 1. Install on the Mac, with phone mode on
 
-After the live-test PR merges into main:
-
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Yasharma117/soloyolo/main/install.sh | bash -s -- --phone
 ```
 
-Before it merges, the same from the branch:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/Yasharma117/soloyolo/claude/live-local-test/install.sh | SOLOYOLO_REF=claude/live-local-test bash -s -- --phone
-```
-
-It clones the code into `~/.soloyolo/app`, builds connectord with Go and the setup page with Node (a few
-minutes), makes `~/.soloyolo/venv`, asks which reader to use, starts five background agents and opens
-http://127.0.0.1:8765/welcome. **Tested** (dry run: files, agents and env written; launchd loading itself
-not tested). macOS shows "Background item added" once; that's expected.
+It downloads the latest release (checking every file against SHA256SUMS) into `~/.soloyolo/app`, makes
+`~/.soloyolo/venv`, asks which reader to use, starts five background agents and opens
+http://127.0.0.1:8765/welcome. You don't need Go or Node. **Tested** against the published v0.1.0 (dry run:
+files, agents and env written; launchd loading itself not tested). macOS shows "Background item added" once; that's expected.
 
 If macOS asks whether Python may accept incoming connections, allow it: that's the phone's way in.
 **Not tested.**
@@ -79,8 +69,11 @@ data; Claude reader **not tested** on the Mac.
 
 ## 5. Install the phone app (Android)
 
-1. On GitHub, open the run of **Mobile (Android APK)** named in the PR (it's built from the bug-fix branch,
-   PR #4), sign in, download the artifact. It arrives as a zip; unzip it to get the `.apk`.
+1. If the [latest release](https://github.com/Yasharma117/soloyolo/releases/latest) has a `soloyolo-<version>.apk`,
+   download that. v0.1.0 has none yet, because the signing key isn't in the repository's secrets. Until then use
+   the test build: sign in to GitHub, open [this run](https://github.com/Yasharma117/soloyolo/actions/runs/51609912606)
+   (the same app code as v0.1.0) and download its artifact, a zip with the `.apk` inside. It is signed with the
+   debug key, so you'll have to uninstall it before installing the signed one later, and pair again.
 2. Send the `.apk` to the phone (Drive, Quick Share, a cable) and open it. Allow installs from that app
    when Android asks.
 3. If an older soloyolo is on the phone and Android refuses with "package conflicts", uninstall the old
