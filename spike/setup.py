@@ -40,11 +40,22 @@ EXPORTS = {
     "whatsapp": ("WhatsApp Chat*.zip", "WhatsApp Chat*.txt"),
 }
 PHONE = re.compile(r"\d{8,15}")  # country code and number, digits only: 919800000000
+# An Indian mobile number typed without its 91. WhatsApp gives a pairing code for it all the same, and then the
+# phone says "Couldn't link device". Left out: starts that can be a whole number of ten digits elsewhere (65 is
+# Singapore, 64 New Zealand, 95 Myanmar, 96x the Gulf and Maldives, 67-69 the Pacific).
+NO_COUNTRY = re.compile(r"(?!64|65|67|68|69|95|96)[6-9]\d{9}")
 READERS = ("claude-code", "heuristic")  # Claude through your Claude Code login, or regexes on this Mac
 READ_TOP = 15  # chats per pass, most active first: what the launchd job reads too (SOLOYOLO_TOP)
 READ_MIN = 4  # shorter threads are never read (`watch --min-messages`), so they don't count as waiting
 IDLE_READ = {"state": "idle", "extractor": None, "total": 0, "done": 0, "failed": 0, "new": 0, "message": None, "finished": None}
 NOT_BUILT = "connectord isn't installed yet. Run the install line from the README again, then try again."
+
+
+def check_phone(phone: str) -> None:
+    if not PHONE.fullmatch(phone):
+        raise ValueError("Enter your number with the country code, digits only, like 919800000000.")
+    if NO_COUNTRY.fullmatch(phone):
+        raise ValueError("That number has no country code. Put it in front: 91 for India, like 919800000000.")
 
 
 class Setup:
@@ -90,8 +101,7 @@ class Setup:
 
     def link(self, phone: str) -> dict:
         """Start linking. The pairing code arrives a few seconds later: read it from status()."""
-        if not PHONE.fullmatch(phone):
-            raise ValueError("Enter your number with the country code, digits only, like 919800000000.")
+        check_phone(phone)
         with self.lock:
             if not self.connectord.exists():
                 self.wa = {"state": "error", "code": None, "message": NOT_BUILT}
@@ -159,8 +169,7 @@ class Setup:
 
     def tg_link(self, phone: str) -> dict:
         """Ask Telegram for a login code. It arrives in your Telegram app; type it with tg_answer()."""
-        if not PHONE.fullmatch(phone):
-            raise ValueError("Enter your number with the country code, digits only, like 919800000000.")
+        check_phone(phone)
         with self.lock:
             if not self.connectord.exists():
                 self.tg = {"state": "error", "hint": None, "message": NOT_BUILT}
