@@ -21,3 +21,5 @@ connectord/bin/
 # built by scripts/setup-mac.sh
 connectord/connectord
 mobile/dist-web/
+# downloaded Python packages
+*.whl

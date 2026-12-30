@@ -1,7 +1,38 @@
-# Status: overnight run, 11 November 2026
+# Status: 30 December 2026
 
-Kept current as work lands, so this is true even if the session stopped part-way. Newest first under each heading.
-Nothing here is in a pull request: everything is committed and pushed to `claude/gifted-fermi-3xfkyc`.
+`v0.1.0` is the first release: the Mac and Linux installer works from it. Everything below has run on made-up chats,
+emulators and fake servers only. Nobody has run it on a real Mac with real chats yet.
+
+## Next, in order
+
+1. **Live test on a Mac and a phone**, following `docs/LIVE-LOCAL-TEST.md`. It also gives the first real read volume
+   (the `read N chats` lines in `~/.soloyolo/logs/watch.log`) and memory use, which the hosting costs depend on.
+2. **Signed Android APK on the release.** Needs the four `ANDROID_*` secrets (`docs/MOBILE-RELEASE.md`). Then run
+   **Mobile (Android APK)** by hand with the tag `v0.1.0` chosen: on a tag it attaches the APK to that release.
+3. **Score the hosted models** on the 30 made-up chats (workflow in #5). Needs a model-service key.
+4. **Decide the hosting** in #5: which confidential VM and region, consent wording, how much chat text to keep,
+   which model. Oracle's free machines can't be confidential VMs.
+5. **Merge #5, then #6**, deploy, invite testers in batches.
+
+## Open pull requests
+
+| PR | What |
+|---|---|
+| #5 | Hosted server for several people, deploy and scoring workflows |
+| #6 | App side of #5: consent, hosted pairing, Disconnect WhatsApp |
+| #12 | Eleven features: jump to the message, nudge drafts, Track this, snooze with a date, private notes |
+| #15 | Delight pass: reward keeping a promise and clearing Today |
+
+## Not started
+
+Encrypted storage on the Mac (SQLCipher), backups and monitoring for the hosted server, transcribing voice notes,
+onboarding from a screenshot. Never tried on a real account: Telegram sign-in, the browser extension signed in.
+
+---
+
+# Earlier: overnight run, 11 November 2026
+
+Kept as it was written that night. All of it has since been merged.
 
 ## To do
 
