@@ -7,7 +7,7 @@ import { Banner, Button, ConfirmDialog, InlineError, QRCode, Loader, NavList, Ro
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Platform, View } from 'react-native'
-import { liveToken, phoneCode, refresh, revokePhone, setupAct, useData } from '../lib/api'
+import { liveToken, phoneCode, refresh, revokePhone, setupAct, unlinkNetwork, useData } from '../lib/api'
 import { NETWORK_NAMES, type LiveStatus, type PhoneCode, type PhoneStatus, type SetupStatus, type Status } from '../lib/types'
 
 const SCAN = (url: string) => [`Or open soloyolo on your phone, tap Connect and type ${url}.`, 'Then type this code. It works once, for 10 minutes.']
@@ -30,6 +30,8 @@ export default function Welcome() {
   const phones = useData<PhoneStatus>('/api/phone').data
   const [shown, setShown] = useState<{ code: PhoneCode; had: number } | null>(null) // the code on screen, and how many phones there were then
   const [revoking, setRevoking] = useState<PhoneStatus['devices'][number] | null>(null)
+  const [unlinking, setUnlinking] = useState(false)
+  const [unlinked, setUnlinked] = useState<{ told: boolean; note: string } | null>(null)
   const paired = phones?.devices.length ?? 0
   const pcode = shown && paired <= shown.had ? shown.code : null // a phone used it: stop showing it
   const justPaired = !!shown && paired > shown.had
@@ -100,6 +102,26 @@ export default function Welcome() {
                        hint="With the country code. WhatsApp shows soloyolo as a linked device, like WhatsApp Web." />
           ) : null}
         </OnboardingStep>
+        {(setup && wa?.linked) || (unlinked && !wa?.linked) ? (
+          <Stack pad="lg" gap="sm">
+            {unlinked && !wa?.linked ? (
+              <Text variant="small" tone="secondary">
+                {`${unlinked.told ? 'soloyolo logged out of WhatsApp and wiped its keys.' : 'soloyolo wiped its keys, but couldn’t reach WhatsApp to log out.'} ${unlinked.note}`}
+              </Text>
+            ) : null}
+            {setup && wa?.linked ? <Row><Button label="Disconnect WhatsApp" variant="ghost" disabled={asking} onPress={() => setUnlinking(true)} /></Row> : null}
+          </Stack>
+        ) : null}
+        <ConfirmDialog open={unlinking} title="Disconnect WhatsApp?" destructive
+                       body="soloyolo logs out of WhatsApp and wipes its keys, so it stops reading your chats. Promises already found stay on your list."
+                       confirmLabel="Disconnect WhatsApp" onCancel={() => setUnlinking(false)}
+                       onConfirm={async () => {
+                         setUnlinking(false)
+                         setAsking(true)
+                         try { setUnlinked(await unlinkNetwork('whatsapp')) } catch (e) {
+                           toast.show(e instanceof Error && e.message ? e.message : 'Couldn’t disconnect WhatsApp. Check soloyolo is running, then try again.')
+                         } finally { setAsking(false) }
+                       }} />
         {read && (unread || read.state !== 'idle') ? (
           <SectionCard title="Find your promises">
             <Stack pad="lg" gap="md">
