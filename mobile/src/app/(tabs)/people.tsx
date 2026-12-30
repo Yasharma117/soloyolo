@@ -31,12 +31,13 @@ export default function People() {
     <View style={{ flex: 1, backgroundColor: t.color.background }}>
     <Animated.FlatList
       showsVerticalScrollIndicator={false} onScroll={chrome.onScroll} scrollEventThrottle={16}
-      contentContainerStyle={{ paddingTop: insets.top, paddingBottom: t.layout.tabBarClearance }}
+      contentContainerStyle={{ paddingBottom: t.layout.tabBarClearance }}
       data={list}
       keyExtractor={(p) => String(p.id)}
       keyboardDismissMode="on-drag"
       ListHeaderComponent={
-        <View>
+        // the status bar's inset goes here, not on the list, so the wash starts at the very top of the screen
+        <View style={{ paddingTop: insets.top, paddingBottom: list.length || !data ? 0 : t.space.lg }}>
           <Wash />
           <PageTitle title="People" subtitle="Everyone you talk to, closest first, with what you owe each other." />
           {error ? <View style={{ marginTop: t.space.md }}><InlineError title="We couldn’t load your people." body={failBody(preview ? 'live' : mode)} onRetry={refresh} /></View> : null}
