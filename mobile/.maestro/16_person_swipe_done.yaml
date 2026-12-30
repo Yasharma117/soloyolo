@@ -20,7 +20,7 @@ tags: [person]
       index: 1
     direction: LEFT
 - extendedWaitUntil:   # toast
-    visible: "Marked done"
+    visible: "Kept|Done"
     timeout: 5000
     optional: true
 - takeScreenshot: 04_rohan_after_done

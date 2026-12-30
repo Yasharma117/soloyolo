@@ -12,7 +12,6 @@ import { Row } from '../components/Stack/Stack'
 import { Surface } from '../components/Surface/Surface'
 import { SwipeRow, useSwipeTap } from '../components/SwipeRow/SwipeRow'
 import { Text } from '../components/Text/Text'
-import type { FlyFrom } from '../components/Toast/Toast'
 import { ease } from '../motion'
 import { useTheme } from '../theme'
 import { PromiseSentence } from './PromiseSentence'
@@ -31,29 +30,19 @@ export function Quote({ text }: { text?: string | null }) {
 
 /** Today's card. Swipe left: Done. Swipe right: Not needed. Tap: open the person. Long-press: every action (ActionMenu).
  *  The long-press passes where the card is on screen, so the menu can lift it in place (ActionMenu's `anchor`), and
- *  where its avatar is, for a Done picked from the menu.
- *  Done (swipe or `onSettle`) passes where the person's avatar is, so it can fly into the Undo toast (`FlyFrom`). */
-export function PromiseCard({ item, onPress, onDone, onDismiss, onSettle, onLongPress }: { item: PromiseItem; onPress?: () => void; onLongPress?: (at?: MenuAnchor, from?: FlyFrom) => void; onDone?: (from?: FlyFrom) => void; onDismiss?: () => void; onSettle?: (from?: FlyFrom) => void }) {
+ *  Done (swipe or `onSettle`) is told by a "Kept" toast, which counts the week's kept promises (useToast). */
+export function PromiseCard({ item, onPress, onDone, onDismiss, onSettle, onLongPress }: { item: PromiseItem; onPress?: () => void; onLongPress?: (at?: MenuAnchor) => void; onDone?: () => void; onDismiss?: () => void; onSettle?: () => void }) {
   const t = useTheme()
   const reduced = useReducedMotion()
   const swipe = useSwipeTap(onPress)
   const box = useRef<ComponentRef<typeof Animated.View>>(null)
-  const orb = useRef<ComponentRef<typeof View>>(null)
-  // Where the avatar is, for the Done flight. Measured at the moment of Done; a card that can't be measured just
-  // doesn't fly (the toast still shows).
-  const where = (then: (from?: FlyFrom) => void) => {
-    if (!orb.current) return then()
-    const size = t.size.avatar.sm
-    orb.current.measureInWindow((x, y, w, h) => then(w && h ? { x: x + w / 2, y: y + h / 2, size, name: item.name } : undefined))
-  }
-  const fly = (then?: (from?: FlyFrom) => void) => (then ? () => where(then) : undefined)
   // Hold: the card draws in by `gesture.holdShrink` points of its width over `motion.shrink`, then the menu opens
   // (its own Medium haptic). Measured before it shrinks, so the menu's lifted copy lands exactly over the card.
   const shrink = useSharedValue(1)
   const held = useAnimatedStyle(() => ({ transform: [{ scale: shrink.value }] }))
   const holding = useSharedValue(false)
-  const opened = (at?: MenuAnchor, from?: FlyFrom) => {
-    onLongPress?.(at, from)
+  const opened = (at?: MenuAnchor) => {
+    onLongPress?.(at)
     if (!reduced) shrink.value = withSpring(1, t.spring.press) // under the lifted copy, back to its size
     else shrink.value = 1
   }
@@ -61,13 +50,11 @@ export function PromiseCard({ item, onPress, onDone, onDismiss, onSettle, onLong
     if (!onLongPress) return
     holding.value = true
     holdFinger.begin(x, y)
-    where((from) => {
-      if (!box.current) return opened(undefined, from)
-      box.current.measureInWindow((bx, by, width, height) => {
-        const at = width && height ? { x: bx, y: by, width, height } : undefined
-        if (reduced || !at) return opened(at, from)
-        shrink.value = withTiming((width - t.gesture.holdShrink) / width, { duration: t.motion.shrink, easing: ease.focus }, () => scheduleOnRN(opened, at, from))
-      })
+    if (!box.current) return opened()
+    box.current.measureInWindow((bx, by, width, height) => {
+      const at = width && height ? { x: bx, y: by, width, height } : undefined
+      if (reduced || !at) return opened(at)
+      shrink.value = withTiming((width - t.gesture.holdShrink) / width, { duration: t.motion.shrink, easing: ease.focus }, () => scheduleOnRN(opened, at))
     })
   }
   // The hold is recognised natively, not by a JS timer. On a busy JS thread (a slow phone, the CI emulator) the
@@ -99,13 +86,13 @@ export function PromiseCard({ item, onPress, onDone, onDismiss, onSettle, onLong
   return (
     <Animated.View ref={box} collapsable={false} style={[{ marginHorizontal: t.layout.gutter, marginBottom: t.layout.cardGap }, held]}>
       <SwipeRow radius={t.radius.card} onDragStart={swipe.dragStart}
-                trailing={onDone ? { label: 'Done', icon: 'checkmark', tone: 'success', onAction: fly(onDone)! } : undefined}
+                trailing={onDone ? { label: 'Done', icon: 'checkmark', tone: 'success', onAction: onDone } : undefined}
                 leading={onDismiss ? { label: 'Not needed', icon: 'close', tone: 'neutralAction', onAction: onDismiss } : undefined}>
         <GestureDetector gesture={gestures}>
         <View collapsable={false}>
         <Surface onPress={swipe.tap} style={{ gap: t.layout.stackGap }}>
           <Row gap="sm">
-            <View ref={orb} collapsable={false}><Avatar name={item.name} size="sm" /></View>
+            <Avatar name={item.name} size="sm" />
             <Text variant="smallStrong" style={{ flexShrink: 1 }} numberOfLines={1}>{item.name}</Text>
             {item.networks?.[0] ? <NetworkIcon network={item.networks[0]} /> : null}
             <Text variant="caption" tone="tertiary" style={{ marginLeft: 'auto' }}>{ago(item.source_ts)}</Text>
@@ -113,7 +100,7 @@ export function PromiseCard({ item, onPress, onDone, onDismiss, onSettle, onLong
           <PromiseSentence item={item} />
           <Quote text={item.source_text?.slice(0, 160)} />
           <ReasonChips reasons={item.reasons} />
-          {item.suggestion ? <ReviewStrip message={item.suggestion} actionLabel={onSettle ? 'Mark done' : undefined} onAction={fly(onSettle)} /> : null}
+          {item.suggestion ? <ReviewStrip message={item.suggestion} actionLabel={onSettle ? 'Mark done' : undefined} onAction={onSettle} /> : null}
         </Surface>
         </View>
         </GestureDetector>

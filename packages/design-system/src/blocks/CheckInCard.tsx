@@ -1,16 +1,18 @@
-import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react'
-import { useWindowDimensions, View } from 'react-native'
+import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { useWindowDimensions, View, type TextLayoutEvent } from 'react-native'
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler'
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, type EntryAnimationsValues } from 'react-native-reanimated'
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming, type EntryAnimationsValues } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { Button } from '../components/Button/Button'
 import { Icon } from '../components/Icon/Icon'
 import { Text } from '../components/Text/Text'
-import { haptic, Press } from '../motion'
+import { ease, haptic, Press } from '../motion'
 import type { spring as springs } from '../tokens'
 import { useTheme } from '../theme'
 import { withoutName } from './PromiseSentence'
 import { ago, type PromiseItem } from './types'
+
+type TextLayoutLine = TextLayoutEvent['nativeEvent']['lines'][number]
 
 const lower = (s: string) => (s.length > 1 && s[1] === s[1]!.toLowerCase() ? s[0]!.toLowerCase() + s.slice(1) : s)
 
@@ -41,8 +43,14 @@ export type CheckInAction = { label: string; onPress: () => void }
  * `gesture.deckCommit` or faster than `gesture.deckVelocity` (one tick at the line) and flies off; short of that it
  * springs back. Skip and both answers still work by tap. A vertical drag stays the screen's scroll.
  */
-export function CheckInCard({ item, waiting = 0, yes, no, onSkip }: {
+export function CheckInCard({ item, waiting = 0, yes, no, onSkip, crossed, onCrossed }: {
   item: PromiseItem
+  /** Just answered "It's done": a pen line crosses the question off, line by line, left to right, over
+   *  `motion.crossOff`, so you see it go as done rather than just vanish. Drawn as its own line, because Android draws no
+   *  strike-through on text here. With reduced motion the line is simply there. */
+  crossed?: boolean
+  /** Called once the line is drawn and has held for `motion.slow`: the time to bring the next card. */
+  onCrossed?: () => void
   /** How many more are behind this one: draws up to two cards in the stack. */
   waiting?: number
   /** The warm action: "Still on". */
@@ -58,6 +66,7 @@ export function CheckInCard({ item, waiting = 0, yes, no, onSkip }: {
   const behind = Math.min(2, waiting)
   const peek = t.space.md // how far each card behind shows below the one in front, and how much narrower it is per side
   const reduced = useReducedMotion()
+  const [lines, setLines] = useState<TextLayoutLine[]>([])
   // "Is Arjun still going to send Arjun the link" says the name twice: the question already has it
   const action = item.owner === 'me' ? lower(item.action) : withoutName(lower(item.action), item.name)
   return (
@@ -79,11 +88,14 @@ export function CheckInCard({ item, waiting = 0, yes, no, onSkip }: {
           ) : null}
         </View>
         <View style={{ alignItems: 'center', gap: t.space.sm }}>
-          <Text variant="heading" align="center">
-            {item.owner === 'me' ? 'Are you still going to ' : `Is ${first} still going to `}
-            <Text variant="heading" tone="accent">{action}</Text>
-            ?
-          </Text>
+          <View>
+            <Text variant="heading" align="center" tone={crossed ? 'tertiary' : 'primary'} onTextLayout={(e) => setLines(e.nativeEvent.lines)}>
+              {item.owner === 'me' ? 'Are you still going to ' : `Is ${first} still going to `}
+              <Text variant="heading" tone={crossed ? 'success' : 'accent'}>{action}</Text>
+              ?
+            </Text>
+            {crossed ? <Strike lines={strikeLines(lines)} onDone={onCrossed} /> : null}
+          </View>
           {item.source_text ? (
             <Text variant="small" tone="tertiary" align="center" numberOfLines={2}>“{item.source_text}”</Text>
           ) : null}
@@ -182,5 +194,62 @@ function Front({ children, style, enter, onSkip }: {
         </Animated.View>
       </GestureDetector>
     </Animated.View>
+  )
+}
+
+type Stroke = { x: number; y: number; width: number }
+
+/**
+ * Where each stroke goes: one per line of the question, from its leftmost to its rightmost glyph. On Android
+ * `onTextLayout` reports a line in pieces, one per styled run ("Are you still going to " and "send" apart), so the
+ * pieces that share a line are joined.
+ */
+function strikeLines(lines: TextLayoutLine[]): Stroke[] {
+  const rows = new Map<number, { x: number; end: number; y: number }>()
+  for (const l of lines) {
+    if (!l.width) continue
+    const key = Math.round(l.y)
+    const row = rows.get(key)
+    if (row) { row.x = Math.min(row.x, l.x); row.end = Math.max(row.end, l.x + l.width) }
+    else rows.set(key, { x: l.x, end: l.x + l.width, y: l.y })
+  }
+  return [...rows.values()].sort((p, q) => p.y - q.y).map((r) => ({ x: r.x, y: r.y, width: r.end - r.x }))
+}
+
+/** The pen line crossing the question off: one stroke per line of text, drawn in reading order across `motion.crossOff`. */
+function Strike({ lines, onDone }: { lines: Stroke[]; onDone?: () => void }) {
+  const t = useTheme()
+  const reduced = useReducedMotion()
+  const total = lines.reduce((n, l) => n + l.width, 0)
+  const done = useRef(onDone)
+  useEffect(() => { done.current = onDone }, [onDone])
+  const beat = t.motion.slow
+  // after the last line is drawn, a beat to see it; with nothing to draw (or reduced motion), just the beat
+  const finish = useCallback(() => { setTimeout(() => done.current?.(), beat) }, [beat])
+  useEffect(() => { if (reduced || !total) finish() }, [reduced, total, finish])
+  let start = 0
+  return (
+    <>
+      {lines.map((l, i) => {
+        const at = total ? (start / total) * t.motion.crossOff : 0
+        const span = total ? (l.width / total) * t.motion.crossOff : 0
+        start += l.width
+        return <StrikeLine key={i} line={l} delay={at} duration={span} reduced={reduced} onDrawn={i === lines.length - 1 ? finish : undefined} />
+      })}
+    </>
+  )
+}
+
+function StrikeLine({ line, delay, duration, reduced, onDrawn }: { line: Stroke; delay: number; duration: number; reduced: boolean; onDrawn?: () => void }) {
+  const t = useTheme()
+  const p = useSharedValue(reduced ? 1 : 0)
+  useEffect(() => {
+    if (reduced) return
+    p.value = withDelay(delay, withTiming(1, { duration, easing: ease.focus }, (ok) => { if (ok && onDrawn) scheduleOnRN(onDrawn) }))
+  }, [p, delay, duration, reduced, onDrawn])
+  const draw = useAnimatedStyle(() => ({ width: line.width * p.value }))
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: line.x, top: line.y + t.type.heading.lineHeight * 0.55,
+                                                  height: t.stroke.thick, borderRadius: t.radius.pill, backgroundColor: t.color.success }, draw]} />
   )
 }

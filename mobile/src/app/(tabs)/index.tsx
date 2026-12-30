@@ -1,4 +1,4 @@
-import { ActionMenu, type FlyFrom, type MenuAnchor, Banner, CardSkeleton, CheckInCard, Chip, InsightCard, EmptyState, Icon, InlineError, PromiseCard, TopBar, Wash, useScrollChrome, QuietPile, Row, SectionLabel, Text, TodayHeader, formatRelative, plural, useTheme } from '@soloyolo/design-system'
+import { ActionMenu, type MenuAnchor, Banner, CardSkeleton, CheckInCard, Chip, InsightCard, EmptyState, Icon, InlineError, PromiseCard, TopBar, Wash, useScrollChrome, QuietPile, Row, SectionLabel, Text, TodayHeader, formatRelative, plural, useTheme } from '@soloyolo/design-system'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { RefreshControl, View } from 'react-native'
@@ -37,19 +37,35 @@ export default function Today() {
   const [seen, setSeen] = useState<string[]>([])
   const deck = quiet.filter((x) => !x.suggestion && !seen.includes(keyOf(x)))
   const next = (it: Item) => setSeen((s) => [...s, keyOf(it)])
+  // "It's done" crosses the promise off on its card (CheckInCard `crossed`), then the next one steps up. The card
+  // being crossed off stays in front while its line is drawn: once marked done it is no longer quiet, so the list
+  // drops it as soon as the data refreshes, and the deck would skip ahead mid-stroke.
+  const [crossing, setCrossing] = useState<Item | null>(null)
+  const front = crossing ?? deck[0]
+  const crossOff = (it: Item) => {
+    if (crossing) return
+    setCrossing(it)
+    void marks.done(it)
+  }
+  const crossed = (it: Item) => { next(it); setCrossing(null) }
   // "Still on" makes a quiet promise live, so it joins Today's list above the deck. Shown there at once, it pushed the
   // deck a card's height down mid-tap and the next tap landed on another card. It joins once the deck is through.
   const [kept, setKept] = useState<string[]>([])
   const today = (s.data?.today ?? []).filter((x) => !(deck.length && kept.includes(keyOf(x))))
-  const [menu, setMenu] = useState<{ item: Item; at?: MenuAnchor; from?: FlyFrom } | null>(null) // the card a long-press lifted, where it is, and its avatar
+  const [menu, setMenu] = useState<{ item: Item; at?: MenuAnchor } | null>(null) // the card a long-press lifted, and where it is
   const n = s.data?.today.length ?? 0
+  // Today emptied by your own hand, while you watched: the one moment it celebrates. Opening the app to an empty
+  // Today is calm, not a celebration, because nothing was done to earn it.
+  const [hadSome, setHadSome] = useState(false)
+  if (n && !hadSome) setHadSome(true)
+  const cleared = !!s.data && !n && hadSome
   const open = (it: Item) => router.push({ pathname: '/person/[id]', params: { id: String(it.person_id), focus: String(it.source_message_id) } })
   return (
     <View style={{ flex: 1, backgroundColor: t.color.background }}>
     <Animated.ScrollView showsVerticalScrollIndicator={false} onScroll={chrome.onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: t.layout.tabBarClearance }}
                 refreshControl={<RefreshControl refreshing={false} onRefresh={refresh} />}>
       <Wash />
-      <TodayHeader count={s.data ? n : null} failed={!!s.error && !s.data} />
+      <TodayHeader count={s.data ? n : null} failed={!!s.error && !s.data} cleared={cleared} />
       {mode === 'demo' && (
         <Row padX="xl" gap="xs" style={{ marginBottom: t.space.lg }}>
           <Icon name="flask-outline" size="xs" tone="secondary" /><Chip label="Demo: made-up people" />
@@ -72,20 +88,23 @@ export default function Today() {
       {s.loading && !s.data && !s.error ? <><CardSkeleton /><CardSkeleton /><CardSkeleton /></> : null}
       {today.map((it) => (
         <Animated.View key={keyOf(it)} {...gap}>
-          <PromiseCard item={it} onPress={() => open(it)} onDone={(from) => marks.done(it, from)} onDismiss={() => marks.dismiss(it)} onSettle={(from) => marks.done(it, from)} onLongPress={(at, from) => setMenu({ item: it, at, from })} />
+          <PromiseCard item={it} onPress={() => open(it)} onDone={() => marks.done(it)} onDismiss={() => marks.dismiss(it)} onSettle={() => marks.done(it)} onLongPress={(at) => setMenu({ item: it, at })} />
         </Animated.View>
       ))}
       <Animated.View layout={gap.layout}>
       {s.data && !n ? (
-        <EmptyState title="Nothing you said you’d do needs you today." body="Older things are assumed done, unless someone chases you about them." />
+        cleared
+          ? <EmptyState title="Today is clear." body="Everything that needed you is done or let go. New promises show up here as your chats come in." />
+          : <EmptyState title="Nothing you said you’d do needs you today." body="Older things are assumed done, unless someone chases you about them." />
       ) : null}
       {n ? <Text variant="small" tone="tertiary" style={{ paddingHorizontal: t.space.xl }}>Swipe left when it’s done, right if it’s not needed. Hold a card for more.</Text> : null}
-      {deck.length && s.data ? (
+      {front && s.data ? (
         <>
-          <SectionLabel>{`Still on? · ${deck.length}`}</SectionLabel>
-          <CheckInCard item={deck[0]!} waiting={deck.length - 1} onSkip={() => next(deck[0]!)}
-                       yes={{ label: 'Still on', onPress: () => { const it = deck[0]!; setKept((k) => [...k, keyOf(it)]); void marks.keep(it); next(it) } }}
-                       no={{ label: 'It’s done', onPress: () => { void marks.done(deck[0]!); next(deck[0]!) } }} />
+          <SectionLabel>{`Still on? · ${crossing && !deck.some((x) => keyOf(x) === keyOf(crossing)) ? deck.length + 1 : deck.length}`}</SectionLabel>
+          <CheckInCard item={front} waiting={deck.filter((x) => keyOf(x) !== keyOf(front)).length} onSkip={() => next(front)}
+                       crossed={!!crossing} onCrossed={() => crossed(front)}
+                       yes={{ label: 'Still on', onPress: () => { setKept((k) => [...k, keyOf(front)]); void marks.keep(front); next(front) } }}
+                       no={{ label: 'It’s done', onPress: () => crossOff(front) }} />
         </>
       ) : null}
       {insight && s.data ? <View style={{ marginTop: t.layout.sectionGap }}><InsightCard {...insight} /></View> : null}
@@ -102,7 +121,7 @@ export default function Today() {
     <ActionMenu open={!!menu} onClose={() => setMenu(null)} anchor={menu?.at} aboveTabBar
                 preview={menu ? (menu.at ? <PromiseCard item={menu.item} /> : <View style={{ marginHorizontal: -t.layout.gutter }}><PromiseCard item={menu.item} /></View>) : null}
                 groups={menu ? [
-                  [{ label: 'Mark done', icon: 'checkmark', onPress: () => marks.done(menu.item, menu.from) },
+                  [{ label: 'Mark done', icon: 'checkmark', onPress: () => marks.done(menu.item) },
                    { label: 'Snooze a day', icon: 'time-outline', onPress: () => marks.snooze(menu.item, 1) },
                    { label: 'Open chat', icon: 'chatbubble-outline', onPress: () => open(menu.item) }],
                   [{ label: 'Not needed', icon: 'close', onPress: () => marks.dismiss(menu.item) }],

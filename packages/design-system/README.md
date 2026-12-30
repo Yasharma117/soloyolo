@@ -74,6 +74,11 @@ From the references the design was built on (Mobbin: Mesh, HEY, Atoms, Joi):
   (`glowWarm`, `glowCool`), gone a quarter of the way down.
 - **Motion is quick and calm:** 160ms toasts, 220ms leaving cards, 400ms sheets. No bounce. Swipes follow the
   finger 1:1 and confirm with a light haptic.
+- **Delight is earned, not sprinkled.** Motion that only decorates is cut. soloyolo rewards three moments, and only
+  these: a promise kept (the toast's check pops, "Kept" with the week's count rolling up by one, the one Success
+  haptic in the app), "It's done" on a check-in (a pen line crosses the question off, then it holds before the next
+  steps up), and Today emptied by your own hand (the greeting says you're all clear and warm light blooms behind it
+  once). Opening an already empty Today is calm. A new flourish has to name the moment it rewards.
 
 ## Layers
 

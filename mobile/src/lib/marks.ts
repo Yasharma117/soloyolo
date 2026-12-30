@@ -1,13 +1,13 @@
 // What a swipe or tap does to an item: save the mark, say so, offer Undo. And how a list moves when a marked item
 // leaves it: the rows under it close the gap.
-import { ease, useTheme, useToast, type FlyFrom } from '@soloyolo/design-system'
+import { ease, useTheme, useToast } from '@soloyolo/design-system'
 import { FadeOut, LinearTransition, ReduceMotion, useReducedMotion } from 'react-native-reanimated'
-import { mark } from './api'
+import { mark, useData } from './api'
 import { useAskWhy, type ReasonKey } from './reasons'
-import type { Item, Mark } from './types'
+import { keyOf, type Item, type Mark, type Week } from './types'
 
 const SAID: Record<Mark, string> = {
-  done: 'Marked done', dismissed: 'Marked not needed', open: 'Kept on for 3 more days', snoozed: 'Snoozed for 3 days', clear: 'Undone',
+  done: 'Kept', dismissed: 'Marked not needed', open: 'Kept on for 3 more days', snoozed: 'Snoozed for 3 days', clear: 'Undone',
 }
 const SAID_WHY: Record<ReasonKey, string> = {
   off_chat: 'Marked done', not_needed: 'Marked not needed', let_go: 'Let go', misread: 'Marked not a promise',
@@ -17,11 +17,16 @@ const FAILED = 'Couldn’t save that. Check soloyolo is running on your Mac, the
 export function useMarks() {
   const toast = useToast()
   const askWhy = useAskWhy()
-  // `from`: where the person's avatar was when Done was picked, so it flies into the toast's Undo. Only Done flies.
-  const act = async (item: Item, state: Mark, from?: FlyFrom) => {
+  // Done is the moment soloyolo rewards: its toast counts the promises kept in the last seven days, this one
+  // included, and rolls that count up by one. Read before the mark, so a refresh mid-way can't count it twice.
+  const week = useData<Week>('/api/week').data
+  const keptBefore = (item: Item) => (week ? week.done.filter((x) => keyOf(x) !== keyOf(item)).length : null)
+  const act = async (item: Item, state: Mark) => {
+    const before = state === 'done' ? keptBefore(item) : null
     try {
       await mark(item, state)
-      toast.show(SAID[state], state === 'clear' ? undefined : () => mark(item, 'clear'), state === 'done' && from ? { from } : undefined)
+      const said = state === 'done' && item.owner !== 'me' ? 'Done' : SAID[state] // theirs, kept: done, not "Kept" by you
+      toast.show(said, state === 'clear' ? undefined : () => mark(item, 'clear'), before !== null ? { kept: before + 1 } : undefined)
     } catch {
       toast.show(FAILED)
     }
@@ -50,7 +55,7 @@ export function useMarks() {
     }
   }
   return {
-    done: (i: Item, from?: FlyFrom) => act(i, 'done', from),
+    done: (i: Item) => act(i, 'done'),
     snooze,
     dismiss,
     keep: (i: Item) => act(i, 'open'),

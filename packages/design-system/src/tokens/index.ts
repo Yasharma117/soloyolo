@@ -233,14 +233,14 @@ export const shadow = {
   floating: { shadowOpacity: 0.12, shadowRadius: 20, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
 } as const
 
-/** Durations in ms. Nothing that answers a touch runs past `slow` (400); the two named exceptions are the Done flight
- *  (`flight`, about 460 ms with its landing) and idle loops on screens that are waiting. */
+/** Durations in ms. Nothing that answers a touch runs past `slow` (400); the named exceptions are idle loops on
+ *  screens that are waiting, `crossOff` (a pen line, read as it is drawn) and `cleared`, the one celebration
+ *  (Today emptied by your own hand). */
 export const motion = {
   press: 100, // a press going in
   fast: 160, // small things: a toast leaving, a chip, an icon swap
   base: 220, // cards leaving, tabs, a fade between two states
   move: 250, // rows closing the gap a removed row left (Telegram Android ChatListItemAnimator)
-  flight: 310, // the avatar arcing into the Undo toast after Done
   slow: 400, // sheets
   stagger: 40, // between items arriving one after another
   loaderBeat: 450, // one hop of the waiting dots
@@ -250,6 +250,8 @@ export const motion = {
   pulse: 1600, // one ring of the import stage that is working
   toast: 3000, // a toast with nothing to undo stays this long
   toastUndo: 5000, // a toast with Undo stays longer, so there is time to press it
+  crossOff: 600, // the pen line crossing a check-in off, across all its lines; then it holds for `slow`
+  cleared: 1400, // Today emptied by your own hand: the warm bloom behind the greeting rises and settles
   splashFade: 160, // the native launch screen fading into the app's first frame (Android; iOS cuts)
   launchBeat: 120, // at launch, once the native screen has gone, the mark rests this long before it winks
   blink: 100, // the wink closing: the check drops flat onto the lid line
@@ -277,11 +279,10 @@ export const spring = {
   dismiss: { dampingRatio: 0.92, duration: 233 }, // a sheet flicked away, seeded with the finger's speed
 } as const
 
-/** Scales a press, a pop or a flight lands on. */
+/** Scales a press or a pop starts or peaks at. */
 export const scale = { pressed: 0.97, menuFrom: 0.95, dialogFrom: 0.95, toastFrom: 0.96, popFrom: 0.8, popPeak: 1.1, swipeIconFrom: 0.65, swipeIconPeak: 1.1,
   tooltipFrom: 0.6, // a source tooltip grows from the touch
   ringTo: 2.4, // the import ring's pulse at its widest
-  squashX: 1.07, squashY: 0.91, // the flying avatar landing on the toast
 } as const
 
 /** Gesture thresholds in points (and points per second), shared so every swipe commits at the same place. */
@@ -297,7 +298,6 @@ export const gesture = {
   slideDisarm: 5, // and this far back off disarms it, so a row does not flicker on its edge
   deckTilt: 0.12, // radians of tilt per card width dragged
   shake: 4, // points a failed thing shakes side to side
-  arc: 0.32, arcMin: 38, arcMax: 100, // the flight's arc: 0.32 of the distance, clamped to 38..100 points
   roll: 0.4, // a changed digit moves this much of its line height
   hop: 0.9, // a loader dot rises this much of its pitch (its size plus the gap)
 } as const

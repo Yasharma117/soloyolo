@@ -11,7 +11,7 @@ export const haptic = {
   hold: () => { if (on) quiet(Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)) },
   /** A swipe crossed its commit line, or the finger slid onto another row of a menu. */
   tick: () => { if (on) quiet(Haptics.selectionAsync()) },
-  /** Done, and only Done: when the flying avatar lands on its Undo. */
+  /** Done, and only Done: as its "Kept" toast arrives. */
   success: () => { if (on) quiet(Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)) },
   /** An action failed (with a 4 pt shake on what failed). */
   error: () => { if (on) quiet(Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)) },

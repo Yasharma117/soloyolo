@@ -36,7 +36,7 @@ tags: [today]
     timeout: 5000
 - tapOn: "It.s done"
 - extendedWaitUntil:   # toast
-    visible: "Marked done"
+    visible: "Kept|Done"
     timeout: 5000
     optional: true
 
