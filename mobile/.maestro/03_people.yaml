@@ -45,6 +45,9 @@ tags: [people]
     element: "Kabir trek"
     direction: DOWN
     timeout: 10000
+# On a tall phone the row already counts as visible behind the tab bar, where a tap hits the bar: go to the end
+- scroll
+- waitForAnimationToEnd
 - takeScreenshot: 03_people_bottom
 - tapOn: "Kabir trek"
 - extendedWaitUntil:
