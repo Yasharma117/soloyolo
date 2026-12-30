@@ -24,6 +24,8 @@
 #   SOLOYOLO_DATA         where everything goes                  [~/.soloyolo]
 #   SOLOYOLO_RELEASE_DIR  a folder holding the release files and SHA256SUMS, used instead of downloading
 #   SOLOYOLO_GITHUB       owner/repo to download from            [Yasharma117/soloyolo]
+#   SOLOYOLO_REF          a branch to install from with git instead of a release, e.g. to try one before it merges
+#   SOLOYOLO_PHONE=1      also serve the phone app beyond this machine (pair it once: docs/PHONE.md); 0 turns it off
 #   DRY_RUN=1             install files and write the services, but don't start them or open anything
 # Plus the service settings in scripts/install-mac.sh (SOLOYOLO_DIGEST_AT, SOLOYOLO_TOP, ...), passed on.
 #
@@ -39,8 +41,10 @@ VENV=$DATA/venv
 ENV_FILE=$DATA/env
 PORT=${SOLOYOLO_PORT:-8765}
 RELEASE_DIR=${SOLOYOLO_RELEASE_DIR:-}
+REF=${SOLOYOLO_REF:-}
 READER=${SOLOYOLO_READER:-}
 DRY_RUN=${DRY_RUN:-0}
+PHONE=${SOLOYOLO_PHONE:-}
 GO=${SOLOYOLO_GO:-go}
 DEFAULT_API_URL=https://openrouter.ai/api/v1
 DEFAULT_API_MODEL=google/gemma-4-26b-a4b-it
@@ -115,7 +119,7 @@ get_verified() { # get_verified <asset>: 1 if the release doesn't have it; dies 
 # Puts the code, connectord and the web app into $NEW, a fresh folder next to $APP.
 stage_app() {
 	local bin=connectord-$OS-$ARCH tag
-	if fetch SHA256SUMS "$DL"; then
+	if [ -z "$REF" ] && fetch SHA256SUMS "$DL"; then
 		get_verified soloyolo-src.tar.gz || die "this release has no soloyolo-src.tar.gz"
 		tar -xzf "$DL/soloyolo-src.tar.gz" -C "$NEW" --strip-components=1
 		tag=$(cat "$NEW/VERSION" 2>/dev/null || echo "$VERSION")
@@ -133,9 +137,14 @@ stage_app() {
 		# but over HTTPS from GitHub, and build connectord below. The web app needs Node then: see the end.
 		[ -z "$RELEASE_DIR" ] || die "no SHA256SUMS in SOLOYOLO_RELEASE_DIR=$RELEASE_DIR"
 		command -v git >/dev/null 2>&1 || die "no soloyolo release found at github.com/$SLUG, and git isn't installed to fetch the code instead"
-		say "  no release found at github.com/$SLUG; using the main branch with git"
+		if [ -n "$REF" ]; then
+			say "  SOLOYOLO_REF=$REF: using that branch with git"
+		else
+			say "  no release found at github.com/$SLUG; using the main branch with git"
+		fi
 		rm -rf "$NEW"
-		git clone --quiet --depth 1 "https://github.com/$SLUG.git" "$NEW" </dev/null || die "git clone failed"
+		git clone --quiet --depth 1 ${REF:+--branch "$REF"} "https://github.com/$SLUG.git" "$NEW" </dev/null ||
+			die "git clone failed${REF:+ (is $REF a branch of github.com/$SLUG?)}"
 		git -C "$NEW" rev-parse --short HEAD >"$NEW/VERSION"
 	fi
 	[ -f "$NEW/spike/__main__.py" ] || die "the download doesn't look like soloyolo (no spike/__main__.py)"
@@ -147,6 +156,15 @@ stage_app() {
 		else
 			die "no prebuilt connectord for $OS-$ARCH in this release, and Go isn't installed to build one. Install Go (https://go.dev/dl/) and re-run"
 		fi
+	fi
+	if [ ! -f "$NEW/mobile/dist-web/app.html" ] && command -v npm >/dev/null 2>&1; then
+		# No release web app: build it, since the setup page (link WhatsApp, pair the phone) lives in it.
+		say "  building the app with Node (a few minutes the first time)"
+		if ! bash "$NEW/scripts/build-app.sh" </dev/null >"$DL/build-app.log" 2>&1; then
+			say "  the app build failed; the end of its log:"
+			tail -n 15 "$DL/build-app.log" | sed 's/^/    /'
+		fi
+		rm -rf "$NEW/node_modules" "$NEW/mobile/node_modules" "$NEW/mobile/.expo" # only app.html is used
 	fi
 	if [ ! -f "$NEW/mobile/dist-web/app.html" ] && [ -f "$APP/mobile/dist-web/app.html" ]; then
 		mkdir -p "$NEW/mobile/dist-web" # keep the one built earlier rather than fall back to the classic page
@@ -302,6 +320,22 @@ write_env() {
 	chmod 600 "$ENV_FILE"
 }
 
+# SOLOYOLO_PHONE (or --phone) is kept in $ENV_FILE, where the serve job reads it; unset leaves it as it was.
+write_phone() {
+	local tmp
+	[ -n "$PHONE" ] || return 0
+	case $PHONE in 0 | 1) ;; *) die "SOLOYOLO_PHONE must be 1 or 0 (got '$PHONE')" ;; esac
+	tmp=$(mktemp "$DATA/.env.XXXXXX")
+	chmod 600 "$tmp"
+	{
+		[ ! -f "$ENV_FILE" ] || grep -v -e '^SOLOYOLO_PHONE=' "$ENV_FILE" || true
+		say "SOLOYOLO_PHONE=$PHONE"
+	} >"$tmp"
+	mv "$tmp" "$ENV_FILE"
+	chmod 600 "$ENV_FILE"
+	if [ "$PHONE" = 1 ]; then say "  phone: on (pair it from the setup page, Phone card)"; else say "  phone: off"; fi
+}
+
 # --- services ----------------------------------------------------------------------------------------
 install_services() {
 	local extractor
@@ -343,16 +377,19 @@ main() {
 		--reader) READER=${2:?--reader needs a value}; shift ;;
 		--version) VERSION=${2:?--version needs a tag}; shift ;;
 		--dry-run) DRY_RUN=1 ;;
+		--phone) PHONE=1 ;;
 		-h | --help)
 			if [ -f "${BASH_SOURCE[0]:-}" ]; then sed -n '2,30p' "${BASH_SOURCE[0]}"; else say "Settings: see the top of install.sh"; fi
 			exit 0
 			;;
-		*) die "unknown option $1 (--reader, --version, --dry-run)" ;;
+		*) die "unknown option $1 (--reader, --version, --phone, --dry-run)" ;;
 		esac
 		shift
 	done
 	case $DATA in /*) ;; *) die "SOLOYOLO_DATA must be an absolute path" ;; esac
 	case $VERSION in latest | v[0-9]*) ;; *) die "SOLOYOLO_VERSION must be latest or a tag like v0.1.0" ;; esac
+	case $REF in '' | [A-Za-z0-9]*) ;; *) die "SOLOYOLO_REF must be a branch name" ;; esac
+	case $REF in *[!A-Za-z0-9._/-]* | *..*) die "SOLOYOLO_REF must be a branch name" ;; esac
 	[ -z "$RELEASE_DIR" ] || RELEASE_DIR=$(cd "$RELEASE_DIR" && pwd)
 
 	detect_platform
@@ -385,12 +422,15 @@ main() {
 	step "Reader"
 	choose_reader
 	write_env
+	write_phone
 
 	step "Background services"
 	install_services
 
 	if [ ! -f "$APP/mobile/dist-web/app.html" ]; then
-		say "note: the app isn't built (no release web app), so you'll see the classic page. With Node: $APP/scripts/build-app.sh"
+		say "note: the app isn't built (no release web app, and Node wasn't found to build it), so you'll see the"
+		say "  classic page, which can't link WhatsApp or pair a phone. Install Node (brew install node), then run"
+		say "  this line again, or build it in place: $APP/scripts/build-app.sh"
 	fi
 	if [ "$DRY_RUN" = 1 ]; then
 		say ""

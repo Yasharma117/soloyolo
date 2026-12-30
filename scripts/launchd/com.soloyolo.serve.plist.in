@@ -4,7 +4,8 @@
 <plist version="1.0">
 <dict>
 	<key>Label</key><string>com.soloyolo.serve</string>
-	<!-- The app and its setup screen on http://127.0.0.1:@PORT@ (never another interface), always on.
+	<!-- The app and its setup screen on http://127.0.0.1:@PORT@, always on. Only with SOLOYOLO_PHONE=1 in
+	     @DATA@/env does it also listen beyond this Mac, for a paired phone (scripts/soloyolo-job.sh).
 	     A connectord it starts to link an account belongs to it: launchd stops both together. -->
 	<key>ProgramArguments</key>
 	<array>
