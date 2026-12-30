@@ -28,6 +28,7 @@ export default function Welcome() {
   const [token, setToken] = useState<string | null>(null)
   // The Phone card: only in the browser on the computer soloyolo runs on (a phone can't pair more phones).
   const phones = useData<PhoneStatus>('/api/phone').data
+  const [again, setAgain] = useState(false) // a code is out, but the number was wrong: ask for it again
   const [shown, setShown] = useState<{ code: PhoneCode; had: number } | null>(null) // the code on screen, and how many phones there were then
   const [revoking, setRevoking] = useState<PhoneStatus['devices'][number] | null>(null)
   const paired = phones?.devices.length ?? 0
@@ -68,8 +69,10 @@ export default function Welcome() {
     setAsking(true)
     try {
       await setupAct(what, body)
+      return true
     } catch (e) {
       toast.show(e instanceof Error && e.message ? e.message : 'Couldn’t reach soloyolo on your Mac. Check it’s running, then try again.')
+      return false
     } finally {
       setAsking(false)
     }
@@ -90,14 +93,19 @@ export default function Welcome() {
                         body="soloyolo reads your chats to find what you said you’d do, and what people said they’d do for you."
                         how={setup ? undefined : 'connectord link --phone 91…'}
                         doneNote={has.whatsapp ? `${formatCount(has.whatsapp.messages)} messages read` : 'Linked. Your chats are coming in.'}
-                        action={!setup ? check : wa?.state === 'code' || wa?.state === 'starting' ? undefined
-                          : { label: 'Get code', onPress: () => act('whatsapp', { phone }), loading: asking, disabled: phone.replace(/\D/g, '').length < 8 }}>
+                        action={!setup ? check : (wa?.state === 'code' && !again) || wa?.state === 'starting' ? undefined
+                          : { label: 'Get code', onPress: async () => { if (await act('whatsapp', { phone })) setAgain(false) }, loading: asking, disabled: phone.replace(/\D/g, '').length < 8 }}>
           {setup && wa?.state === 'error' && wa.message ? <View style={{ marginHorizontal: -t.space.lg }}><InlineError title="WhatsApp didn’t link." body={wa.message} /></View> : null}
           {setup && wa?.state === 'starting' ? <Loader label="Asking WhatsApp for a code..." /> : null}
-          {setup && wa?.state === 'code' && wa.code ? <PairingCode code={wa.code} steps={ON_PHONE} /> : null}
-          {setup && wa?.state !== 'code' && wa?.state !== 'starting' ? (
+          {setup && wa?.state === 'code' && wa.code && !again ? (
+            <>
+              <PairingCode code={wa.code} steps={ON_PHONE} />
+              <Button label="Change number" onPress={() => setAgain(true)} />
+            </>
+          ) : null}
+          {setup && (wa?.state !== 'code' || again) && wa?.state !== 'starting' ? (
             <TextField label="Your WhatsApp number" value={phone} onChangeText={setPhone} placeholder="919800000000" keyboardType="phone-pad"
-                       hint="With the country code. WhatsApp shows soloyolo as a linked device, like WhatsApp Web." />
+                       hint="With the country code: 91 for India. WhatsApp shows soloyolo as a linked device, like WhatsApp Web." />
           ) : null}
         </OnboardingStep>
         {read && (unread || read.state !== 'idle') ? (
@@ -155,7 +163,7 @@ export default function Welcome() {
                   <>
                     {tg.state === 'error' && tg.message ? <View style={{ marginHorizontal: -t.space.lg }}><InlineError title="Telegram didn’t link." body={tg.message} /></View> : null}
                     <Text variant="body" tone="secondary">soloyolo reads your one-to-one Telegram chats too. It never sends or marks anything read.</Text>
-                    <TextField label="Your Telegram number" value={tgPhone} onChangeText={setTgPhone} placeholder="919800000000" keyboardType="phone-pad" hint="With the country code." />
+                    <TextField label="Your Telegram number" value={tgPhone} onChangeText={setTgPhone} placeholder="919800000000" keyboardType="phone-pad" hint="With the country code: 91 for India." />
                     <Button label="Get code" variant="primary" loading={asking} disabled={tgPhone.replace(/\D/g, '').length < 8} onPress={() => act('telegram', { phone: tgPhone })} />
                   </>
                 )}

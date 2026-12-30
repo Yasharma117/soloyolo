@@ -93,6 +93,11 @@ class SetupTest(unittest.TestCase):
         code, why = self.post("whatsapp", {"phone": "98000"})
         self.assertEqual(code, 400)
         self.assertIn("country code", why)
+        for net in ("whatsapp", "telegram"):  # ten digits, no 91: WhatsApp would give a code the phone then refuses
+            code, why = self.post(net, {"phone": "98000 00000"})
+            self.assertEqual(code, 400)
+            self.assertIn("no country code", str(why))
+        setup.check_phone("6581234567")  # Singapore, country code included: ten digits and complete
         self.assertEqual(self.post("whatsapp", {"phone": "+91 98000-00000"})[0], 200)  # spaces, + and dashes are fine
         s = self.until(lambda s: s["whatsapp"]["state"] == "code")
         self.assertEqual(s["whatsapp"]["code"], "ABCD-EFGH")
