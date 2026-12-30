@@ -24,7 +24,7 @@ export function Quote({ text }: { text?: string | null }) {
   return (
     <Row gap="sm" align="stretch">
       <View style={{ width: t.stroke.thick, borderRadius: t.radius.xs, backgroundColor: t.color.border }} />
-      <Text variant="small" tone="secondary" numberOfLines={2} style={{ flex: 1 }}>“{text}”</Text>
+      <Text variant="body" numberOfLines={2} style={{ flex: 1 }}>“{text}”</Text>
     </Row>
   )
 }

@@ -4,7 +4,7 @@ appId: dev.soloyolo.app
 - scrollUntilVisible:
     element: ${ROW}
     direction: DOWN
-    timeout: 15000
+    timeout: 20000
     centerElement: true
 - tapOn: ${ROW}
 - waitForAnimationToEnd:

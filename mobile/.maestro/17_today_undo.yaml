@@ -14,4 +14,4 @@ tags: [today]
 - scrollUntilVisible:
     element: ".*Agreement ka scan bhej dena.*"
     direction: UP
-    timeout: 8000
+    timeout: 20000

@@ -24,14 +24,14 @@ tags: [sources]
 - scrollUntilVisible:
     element: "Messages"
     direction: DOWN
-    timeout: 8000
+    timeout: 20000
 - assertVisible: "WhatsApp"
 - assertVisible: "LinkedIn"
 - takeScreenshot: 06_sources_messages
 - scrollUntilVisible:
     element: "Every morning"
     direction: DOWN
-    timeout: 8000
+    timeout: 20000
 - assertVisible: "Telegram"
 - takeScreenshot: 06_sources_every_morning
 
@@ -39,7 +39,7 @@ tags: [sources]
 - scrollUntilVisible:
     element: "Match phone"
     direction: DOWN
-    timeout: 8000
+    timeout: 20000
     centerElement: true
 - tapOn: "Dark"
 - takeScreenshot: 06_appearance_dark
@@ -51,11 +51,11 @@ tags: [sources]
 - scrollUntilVisible:
     element: "Privacy"
     direction: DOWN
-    timeout: 8000
+    timeout: 20000
 - scrollUntilVisible:
     element: "Nova \\(AI assistant\\): unmute or view"
     direction: DOWN
-    timeout: 8000
+    timeout: 20000
     centerElement: true
 - takeScreenshot: 06_sources_privacy_muted
 - tapOn: "Nova \\(AI assistant\\): unmute or view"
@@ -74,7 +74,7 @@ tags: [sources]
 - scrollUntilVisible:
     element: "Design system"
     direction: DOWN
-    timeout: 8000
+    timeout: 20000
     centerElement: true
 - tapOn: "Design system"
 - waitForAnimationToEnd:

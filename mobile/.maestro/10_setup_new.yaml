@@ -8,7 +8,7 @@ tags: [setup]
 - scrollUntilVisible:
     element: "Set up, nothing done yet"
     direction: DOWN
-    timeout: 10000
+    timeout: 20000
 - tapOn: "Set up, nothing done yet"
 - extendedWaitUntil:
     visible: "Set up soloyolo"

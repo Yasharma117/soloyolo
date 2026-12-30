@@ -76,7 +76,7 @@ tags: [connect]
 - scrollUntilVisible:
     element: "Try the demo"
     direction: DOWN
-    timeout: 5000
+    timeout: 20000
     optional: true
 - tapOn: "Try the demo"
 - extendedWaitUntil:

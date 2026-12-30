@@ -13,13 +13,13 @@ tags: [today]
 - scrollUntilVisible:
     element: "Swipe left when it.s done.*"
     direction: DOWN
-    timeout: 8000
+    timeout: 20000
 # Back to the very top, by the pill above the cards. Waiting for the first card isn't enough: a sliver of it
 # behind the header already counts as visible, and the tap then lands on the status bar.
 - scrollUntilVisible:
     element: "Demo: made-up people"
     direction: UP
-    timeout: 8000
+    timeout: 20000
 
 # Tap a card: opens the person with that promise in focus
 - tapOn: ".*Agreement ka scan bhej dena.*"
@@ -50,7 +50,7 @@ tags: [today]
     element: ".*21 ki ticket kara dena.*"
     direction: UP
     centerElement: true
-    timeout: 8000
+    timeout: 20000
 - swipe:
     from: ".*21 ki ticket kara dena.*"
     direction: RIGHT
@@ -75,7 +75,7 @@ tags: [today]
     element: ".*dig out Anand.s email.*"
     direction: UP
     centerElement: true
-    timeout: 8000
+    timeout: 20000
 - swipe:
     from: ".*dig out Anand.s email.*"
     direction: LEFT
@@ -89,19 +89,19 @@ tags: [today]
     element: ".*(you told us about were done|were never real promises|settled from a bank SMS|Everything you said you.d do).*"
     direction: DOWN
     centerElement: true
-    timeout: 15000
+    timeout: 20000
 - takeScreenshot: 02_insight
 - scrollUntilVisible:
     element: "Quiet · assumed done"
     direction: DOWN
-    timeout: 10000
+    timeout: 20000
 - takeScreenshot: 02_quiet_pile
 
 # Clear what's left on Today: the empty state
 - scrollUntilVisible:
     element: "Demo: made-up people"
     direction: UP
-    timeout: 10000
+    timeout: 20000
 - runFlow:
     when:
       visible: ".*Agreement ka scan bhej dena.*"

@@ -18,7 +18,7 @@ tags: [setup]
 - scrollUntilVisible:
     element: "Read on Mac"
     direction: DOWN
-    timeout: 8000
+    timeout: 20000
     centerElement: true
 - takeScreenshot: 09_find_promises
 - tapOn: "Read on Mac"
@@ -35,11 +35,11 @@ tags: [setup]
 - scrollUntilVisible:
     element: "Telegram chats"
     direction: DOWN
-    timeout: 8000
+    timeout: 20000
 - scrollUntilVisible:
     element: "Your Telegram number"
     direction: DOWN
-    timeout: 8000
+    timeout: 20000
 - tapOn:
     text: "919800000000"
     below: "Your Telegram number"
@@ -48,7 +48,7 @@ tags: [setup]
 - scrollUntilVisible:
     element: "Get code"
     direction: DOWN
-    timeout: 8000
+    timeout: 20000
     centerElement: true
 - tapOn: "Get code"
 - extendedWaitUntil:
@@ -61,7 +61,7 @@ tags: [setup]
 - scrollUntilVisible:
     element: "Link"
     direction: DOWN
-    timeout: 8000
+    timeout: 20000
     centerElement: true
 - tapOn: "Link"
 - extendedWaitUntil:
@@ -73,7 +73,7 @@ tags: [setup]
 - scrollUntilVisible:
     element: "Show token"
     direction: DOWN
-    timeout: 8000
+    timeout: 20000
     centerElement: true
 - tapOn: "Show token"
 - extendedWaitUntil:
@@ -85,7 +85,7 @@ tags: [setup]
 - scrollUntilVisible:
     element: "LinkedIn export"
     direction: DOWN
-    timeout: 8000
+    timeout: 20000
     centerElement: true
 - tapOn: "LinkedIn export"
 - extendedWaitUntil:

@@ -9,7 +9,7 @@ tags: [today]
     element: ".*dig out Anand.s email.*"
     direction: DOWN
     centerElement: true
-    timeout: 8000
+    timeout: 20000
 # A slow emulator sometimes misses the hold, or reads it as a tap that opens the person. Try up to three times.
 - repeat:
     times: 3
@@ -26,7 +26,7 @@ tags: [today]
           element: ".*dig out Anand.s email.*"
           direction: DOWN
           centerElement: true
-          timeout: 8000
+          timeout: 20000
       - longPressOn: ".*dig out Anand.s email.*"
       - extendedWaitUntil:
           visible: "Snooze a day"

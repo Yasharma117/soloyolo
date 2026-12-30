@@ -8,10 +8,10 @@
 import { StyleSheet } from 'react-native'
 
 export const palette = {
-  paper: { 0: '#ffffff', 50: '#f6f4ef', 100: '#ece9e2', 200: '#e6e2d9', 300: '#d9d4c8', 500: '#a8a399', 700: '#6b675e', 900: '#16150f' },
-  night: { 0: '#0e0d0b', 50: '#1a1916', 100: '#26241f', 200: '#2c2a25', 300: '#24221d', 500: '#6a665d', 700: '#a19c91', 900: '#f2efe8' },
-  marigold: { 50: '#fbf1dc', 100: '#fbeccb', 200: '#fddca0', 300: '#f2b33d', 500: '#e8a317', 700: '#a35c00', 900: '#3a2b10', 950: '#ffc35a' },
-  leaf: { 500: '#2fa864', 600: '#35c272', 700: '#2e7d5b', 400: '#5cc08e' },
+  paper: { 0: '#ffffff', 50: '#f6f4ef', 100: '#ece9e2', 200: '#e6e2d9', 300: '#d9d4c8', 500: '#66625a', 700: '#4d4a42', 900: '#16150f' },
+  night: { 0: '#0e0d0b', 50: '#1a1916', 100: '#26241f', 200: '#2c2a25', 300: '#24221d', 500: '#9a958a', 700: '#c2bdb2', 900: '#f2efe8' },
+  marigold: { 50: '#fbf1dc', 100: '#fbeccb', 200: '#fddca0', 300: '#f2b33d', 500: '#e8a317', 700: '#935300', 900: '#3a2b10', 950: '#ffc35a' },
+  leaf: { 500: '#2fa864', 600: '#35c272', 700: '#276d4f', 400: '#5cc08e' },
   violet: { 100: '#ebe2ff', 500: '#6a5acd', 400: '#8b7dff', 900: '#231c35' },
   amber: { 200: '#fdd086', 400: '#fbad41' }, // the warm gradient on the one action that matters (from the Atoms redesign)
   // the Atoms redesign's accents: sun, tangerine and orchid for counts; indigo to lilac for a headline worth stopping on
@@ -49,9 +49,10 @@ const light = {
   surfaceRaised: palette.paper[100], // chips, search fields, pressed rows
   surfaceFloating: 'rgba(255,255,255,0.92)', // the tab bar over content
   surfaceFloatingOpaque: palette.paper[0], // the same bars on Android, where expo-blur doesn't blur, so a tint lets text show through
-  textPrimary: palette.paper[900],
-  textSecondary: palette.paper[700],
-  textTertiary: palette.paper[500],
+  // Text tones hold these contrasts on every background they sit on; scripts/check.mjs measures them in both themes.
+  textPrimary: palette.paper[900], // and anything a person wrote: a quoted message is never quieter than this
+  textSecondary: palette.paper[700], // 7:1 on the page and on cards
+  textTertiary: palette.paper[500], // the quietest text there is: 4.5:1 everywhere (WCAG AA)
   border: palette.paper[200],
   texture: palette.paper[300], // the dot grid
   accent: palette.marigold[500], // what's urgent; the owed words in a sentence

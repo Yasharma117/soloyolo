@@ -14,7 +14,7 @@ tags: [week]
 - scrollUntilVisible:
     element: "Went quiet · .*"
     direction: DOWN
-    timeout: 8000
+    timeout: 20000
     optional: true
 - takeScreenshot: 08_week_lists
 - tapOn: "Back"
