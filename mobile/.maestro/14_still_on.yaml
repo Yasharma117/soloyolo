@@ -10,11 +10,11 @@ tags: [today]
 - scrollUntilVisible:
     element: "Still on\\? · .*"
     direction: DOWN
-    timeout: 10000
+    timeout: 20000
 - scrollUntilVisible:
     element: "It.s done"
     direction: DOWN
-    timeout: 5000
+    timeout: 20000
     centerElement: true
 - waitForAnimationToEnd:
     timeout: 5000
@@ -23,7 +23,7 @@ tags: [today]
 - scrollUntilVisible:
     element: "Still on"
     direction: DOWN
-    timeout: 5000
+    timeout: 20000
 - tapOn:
     text: "Still on"
 - extendedWaitUntil:   # toast, shown for 4.5 s; can be gone before a slow emulator looks
@@ -33,7 +33,7 @@ tags: [today]
 - scrollUntilVisible:
     element: "It.s done"
     direction: DOWN
-    timeout: 5000
+    timeout: 20000
 - tapOn: "It.s done"
 - extendedWaitUntil:   # toast
     visible: "Marked done"

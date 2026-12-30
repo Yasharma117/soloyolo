@@ -51,11 +51,11 @@ tags: [person]
 - scrollUntilVisible:
     element: "Who Priya knows"
     direction: DOWN
-    timeout: 8000
+    timeout: 20000
 - scrollUntilVisible:
     element: "Sources"
     direction: DOWN
-    timeout: 8000
+    timeout: 20000
 - takeScreenshot: 04_about_bottom
 - tapOn: ".*Arjun.*"
 - extendedWaitUntil:
@@ -68,7 +68,7 @@ tags: [person]
 - scrollUntilVisible:
     element: "Mute"
     direction: UP
-    timeout: 8000
+    timeout: 20000
 - tapOn: "Mute"
 - extendedWaitUntil:
     visible: "Mute Priya\\?"

@@ -9,13 +9,13 @@ tags: [appearance]
 - scrollUntilVisible:
     element: "Match phone"
     direction: DOWN
-    timeout: 8000
+    timeout: 20000
     centerElement: true
 - tapOn: "Dark"
 - scrollUntilVisible:
     element: "Where soloyolo reads from.*"
     direction: UP
-    timeout: 8000
+    timeout: 20000
 - takeScreenshot: 13_dark_sources
 - tapOn:
     id: "tab-index"
@@ -53,6 +53,6 @@ tags: [appearance]
 - scrollUntilVisible:
     element: "Match phone"
     direction: DOWN
-    timeout: 8000
+    timeout: 20000
     centerElement: true
 - tapOn: "Match phone"

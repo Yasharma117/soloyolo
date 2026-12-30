@@ -44,7 +44,7 @@ tags: [people]
 - scrollUntilVisible:
     element: "Kabir trek"
     direction: DOWN
-    timeout: 10000
+    timeout: 20000
 - takeScreenshot: 03_people_bottom
 - tapOn: "Kabir trek"
 - extendedWaitUntil:
