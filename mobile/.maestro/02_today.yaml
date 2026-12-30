@@ -14,8 +14,10 @@ tags: [today]
     element: "Swipe left when it.s done.*"
     direction: DOWN
     timeout: 8000
+# Back to the very top, by the pill above the cards. Waiting for the first card isn't enough: a sliver of it
+# behind the header already counts as visible, and the tap then lands on the status bar.
 - scrollUntilVisible:
-    element: ".*Agreement ka scan bhej dena.*"
+    element: "Demo: made-up people"
     direction: UP
     timeout: 8000
 
