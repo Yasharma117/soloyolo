@@ -63,6 +63,8 @@ From the references the design was built on (Mobbin: Mesh, HEY, Atoms, Joi):
   stay sans (`heading`).
 - **Hierarchy from size and weight**, one step at a time: display (the date), title (a screen), heading (the
   greeting), body, small, caption, label.
+- **Readable by default.** What a person wrote (a quote, a message) is `body` in `textPrimary`, never a quieter tone.
+  `textSecondary` holds 7:1 on the page and cards, and `textTertiary`, the quietest, 4.5:1 everywhere, in both themes.
 - **Space on a 4-point grid** (`space.*`). Gaps between siblings come from the parent's `gap`, never from margins.
 - **Radius grows with the object:** 6 small chips, 10–14 fields and groups, 18 piles, 28 cards, pill for buttons and
   the tab bar.
@@ -130,7 +132,8 @@ Every screen and state is listed in the app at `/screens` (Sources → Every scr
 - imports from inside the package (`@soloyolo/design-system/src/...`)
 - writes a hex or rgba color, or sets `fontFamily`
 
-`npm run check -w @soloyolo/design-system` fails when any color is written outside `src/tokens`.
+`npm run check -w @soloyolo/design-system` fails when any color is written outside `src/tokens`, and when a text color
+drops below its contrast on a background it sits on, in light or dark (`CONTRAST` in `scripts/check.mjs`).
 
 ## Adding to it
 

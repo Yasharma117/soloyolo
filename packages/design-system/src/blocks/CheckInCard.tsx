@@ -85,7 +85,7 @@ export function CheckInCard({ item, waiting = 0, yes, no, onSkip }: {
             ?
           </Text>
           {item.source_text ? (
-            <Text variant="small" tone="tertiary" align="center" numberOfLines={2}>“{item.source_text}”</Text>
+            <Text variant="body" align="center" numberOfLines={2}>“{item.source_text}”</Text>
           ) : null}
         </View>
         <View style={{ flexDirection: 'row', backgroundColor: t.color.background, borderRadius: t.radius.lg, borderWidth: t.stroke.hairline,
